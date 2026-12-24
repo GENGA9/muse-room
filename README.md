@@ -7,7 +7,7 @@ AI 에이전트에게 설치를 맡길 때는 [AGENTS.md](AGENTS.md)를 읽게 �
 ## 설치
 
 ```bash
-git clone <저장소 주소> muse-room && bash muse-room/install.sh
+git clone https://github.com/GENGA9/muse-room muse-room && bash muse-room/install.sh
 ```
 
 `install.sh`는 Node 확인, 설치 파일 점검, 데이터 폴더와 접근 암호 준비, 서버 시작, 자체 점검까지 합니다. `sudo`를 쓰지 않으며 다시 실행해도 됩니다(암호와 데이터는 그대로입니다). `./install.sh`처럼 바로 실행하려면 `chmod +x muse-room/*.sh`를 먼저 하세요.
