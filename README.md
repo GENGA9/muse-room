@@ -7,12 +7,27 @@ AI 에이전트에게 설치를 맡길 때는 [AGENTS.md](AGENTS.md)를 읽게 �
 ## 설치
 
 ```bash
-git clone https://github.com/GENGA9/muse-room.git muse-room && bash muse-room/install.sh
+git clone https://github.com/GENGA9/muse-room muse-room && bash muse-room/install.sh
 ```
 
 `install.sh`는 Node 확인, 설치 파일 점검, 데이터 폴더와 접근 암호 준비, 서버 시작, 자체 점검을 한 뒤 음성을 설치합니다(새로 약 1.7GB, `--no-voice`로 건너뜀). `sudo`를 쓰지 않으며 다시 실행해도 됩니다(암호와 데이터는 그대로입니다). `./install.sh`처럼 바로 실행하려면 `chmod +x muse-room/*.sh`를 먼저 하세요.
 
 서버는 기본으로 `http://127.0.0.1:8787/` 에서 이 컴퓨터 안에서만 듣습니다.
+
+### 클라우드 VM에서 SSH로 받을 때
+
+뮤즈의 컴퓨터에서 알려진 점입니다(뮤즈의 보고). 22번 포트가 막히면 `ssh.github.com`의 443 포트를 쓰고, VM의 git 보호 장치가 `.git/config`의 `core.sshCommand`를 지우므로 배포 키는 `~/.ssh/config`의 호스트 별칭으로 지정합니다.
+
+```
+Host muse-room-github
+  HostName ssh.github.com
+  Port 443
+  User git
+  IdentityFile ~/.ssh/<배포 키 파일>
+  IdentitiesOnly yes
+```
+
+그다음 `git clone muse-room-github:<계정>/<저장소>.git muse-room`. 이미 받은 폴더는 `git -C muse-room remote set-url origin muse-room-github:<계정>/<저장소>.git` 로 바꿉니다.
 
 ## 접속 암호
 
@@ -20,7 +35,7 @@ git clone https://github.com/GENGA9/muse-room.git muse-room && bash muse-room/in
 
 ## 밖에서 열기
 
-VM의 화면을 여는 방법(포트 공개, 미리보기 등)은 VM 서비스마다 다릅니다. 방법이 정해지면 데이터 폴더 `settings.json`의 `publicUrl`에 **브라우저 주소창에 보이는 주소**를 그대로 적고 `install.sh`를 다시 실행하세요. 이 주소와 다른 곳에서 보낸 저장·전송 요청은 거절합니다.
+뮤즈의 컴퓨터에는 포트 미리보기·공개 기능이 없다고 합니다(뮤즈의 보고). Tailscale을 쓰는 NAS가 있으면 [뮤즈 룸 다리](#뮤즈-룸-다리-nas로-보기)를 쓰세요. 다른 VM 서비스의 포트 공개·미리보기를 쓸 때는, 방법이 정해지면 데이터 폴더 `settings.json`의 `publicUrl`에 **브라우저 주소창에 보이는 주소**를 그대로 적고 `install.sh`를 다시 실행하세요. 이 주소와 다른 곳에서 보낸 저장·전송 요청은 거절합니다.
 
 ```json
 { "host": "127.0.0.1", "port": 8787, "publicUrl": "https://여기에-공개-주소", "trustLoopback": false, "voice": true, "voiceDecoder": "fast-24k" }
@@ -29,6 +44,18 @@ VM의 화면을 여는 방법(포트 공개, 미리보기 등)은 VM 서비스�
 `trustLoopback`은 `false`로 두세요. `true`로 하면 이 컴퓨터에서 온 명령줄 요청을 암호 없이 받는데, 앞단 프록시가 전달 표시 없이 요청을 넘기면 바깥 사람도 암호 없이 들어옵니다.
 
 `host`를 `0.0.0.0`처럼 바깥에 여는 값으로 바꾸면 암호가 있어야만 켜집니다. 평문 `http`로 인터넷에 열면 암호가 그대로 오가므로 `https`를 제공하는 앞단을 쓰세요.
+
+## 뮤즈 룸 다리 (NAS로 보기)
+
+VM은 밖에서 들어오는 연결을 받지 못하므로, VM이 먼저 NAS의 중계 컨테이너로 연결을 걸고 PC·휴대폰은 Tailscale 안에서 NAS 주소를 엽니다. NAS 쪽 안내는 NAS 묶음의 `README.md`(`docs/MUSE-ROOM-BRIDGE.md`)에 있습니다.
+
+| 하는 일 | 명령 |
+| --- | --- |
+| 뮤즈 공개 키 보기 | `bash muse-room/bridge.sh pair` |
+| 짝짓기 | `bash muse-room/bridge.sh pair <NAS 공개 키> <NAS 주소>:8790` |
+| 켜기 / 끄기 / 상태 | `bash muse-room/bridge.sh start` / `stop` / `status` |
+
+짝짓기를 하면 `start.sh`, `stop.sh`, `status.sh`, `doctor.sh`, `update.sh`가 다리도 함께 켜고 끄고 알려 줍니다. 짝짓기를 하지 않으면 다리는 켜지지 않고 방은 전과 같습니다. 다리는 `HTTPS_PROXY`의 주소에서 포트만 3130으로 바꾼 CONNECT 프록시를 지나 연결하며(외부 자료, 확인하지 않음), 프록시 주소와 암호는 저장하지 않고 켤 때의 환경에서 읽습니다. 비밀 키는 데이터 폴더의 `bridge/`(권한 600)에만 있습니다.
 
 ## 켜고 끄기
 
@@ -84,6 +111,7 @@ VM의 화면을 여는 방법(포트 공개, 미리보기 등)은 VM 서비스�
 
 ## 확인하지 않은 것
 
-- 리눅스에서의 설치·실행은 만든 쪽에서 시험하지 않았습니다(Windows의 Git Bash와 Node 24에서만 확인). Node 20에서도 시험하지 않았습니다.
-- 특정 클라우드 서비스의 화면 공개 방법, 서버가 계속 켜져 있는지, 데이터 폴더가 다음 세션까지 남는지.
-- **음성은 리눅스에서도 뮤즈의 컴퓨터에서도 실행해 본 적이 없습니다.** 공식 v0.2.1의 문서·소스를 읽고, 가짜 엔진으로만 시험했습니다. 설치, 첫 준비 시간, 생성 속도, 메모리, 음질은 모두 확인하지 않았습니다.
+- 만든 쪽은 리눅스에서의 설치·실행을 시험하지 않았습니다(Windows의 Git Bash와 Node 24에서만 확인). Node 20에서도 시험하지 않았습니다.
+- 음성은 뮤즈의 컴퓨터에서 설치와 합성 점검을 통과했다는 뮤즈의 보고가 있습니다(소리 1.84초를 0.29초에 생성, 첫 준비 15.44초, 메모리 783MB). 만든 쪽이 직접 확인한 값이 아니고, 음질과 긴 문장은 확인하지 않았습니다.
+- 서버가 계속 켜져 있는지, 데이터 폴더가 다음 세션까지 남는지.
+- 뮤즈 룸 다리는 진짜 뮤즈의 컴퓨터, 시놀로지, Docker에서 실행해 보지 못했습니다.

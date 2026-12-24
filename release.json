@@ -1,7 +1,7 @@
 {
  "name": "muse-room",
- "source": "8dd5f1d",
- "builtAt": "2026-12-24T10:24:51.548Z",
+ "source": "22f9da1",
+ "builtAt": "2026-12-24T12:41:22.881Z",
  "generated": [
   ".gitattributes",
   "AGENTS.md",
@@ -10,6 +10,18 @@
   "app/server/apps/library.js",
   "app/server/apps/today.js",
   "app/server/apps/watch.js",
+  "app/server/bridge/commands.js",
+  "app/server/bridge/healthcheck.js",
+  "app/server/bridge/home.js",
+  "app/server/bridge/http-rules.js",
+  "app/server/bridge/media-cache.js",
+  "app/server/bridge/messages.js",
+  "app/server/bridge/pages.js",
+  "app/server/bridge/protocol.js",
+  "app/server/bridge/relay-main.js",
+  "app/server/bridge/relay.js",
+  "app/server/bridge/sender-main.js",
+  "app/server/bridge/sender.js",
   "app/server/cue-app.js",
   "app/server/files.js",
   "app/server/home-apps.js",
@@ -38,6 +50,7 @@
   "app/server/watch/robots.js",
   "app/server/watch/service.js",
   "app/server/watch/settings.js",
+  "bridge.sh",
   "common.sh",
   "doctor.sh",
   "home.sh",
@@ -62,6 +75,7 @@
   "web/assets/home-Dq5mIFzy.js",
   "web/assets/home-GH5fYP_d.css",
   "web/assets/muse-portrait-IWjZgx7A.webp",
+  "web/assets/secure-context.js",
   "web/assets/steady-timer-worker-DPZTstfx.js",
   "web/config.json",
   "web/home-clips/prone-v1/idle.mp4",
@@ -116,6 +130,66 @@
    "sha256": "d62eac90283e941c6655b555fabf1a6ad5ffb7314f642cc831dbd52a96137a3e"
   },
   {
+   "path": "app/server/bridge/commands.js",
+   "size": 5593,
+   "sha256": "030d9919f85815e666f46b7ddbf95962370823179b206c59a1f766a65481b87f"
+  },
+  {
+   "path": "app/server/bridge/healthcheck.js",
+   "size": 398,
+   "sha256": "13cb2f3cbff41bf4fade91ee00dd6650e86cc8d4637c564fb315a3cc94736407"
+  },
+  {
+   "path": "app/server/bridge/home.js",
+   "size": 2680,
+   "sha256": "13959934e26509388c661dadd7ff538fab856ae33bd4cfa945eaf8ba6bc74657"
+  },
+  {
+   "path": "app/server/bridge/http-rules.js",
+   "size": 1165,
+   "sha256": "4ee57fd59b0b49505454b19a72d5da6ff081816615cbb98a0b208cb8243e418b"
+  },
+  {
+   "path": "app/server/bridge/media-cache.js",
+   "size": 10606,
+   "sha256": "435d672feb2514b3b7006d7acf70cf0308a5b4fd0bc90bcbdceaaf445eba741c"
+  },
+  {
+   "path": "app/server/bridge/messages.js",
+   "size": 1624,
+   "sha256": "c0f7e1f0bba4ef79767b17f84368fe79540afe38394adffc4c28310bc112bafd"
+  },
+  {
+   "path": "app/server/bridge/pages.js",
+   "size": 4935,
+   "sha256": "2af86bf1bbac0417b91745c203a68a743b7ba4b33edad1365f7dafb643164b90"
+  },
+  {
+   "path": "app/server/bridge/protocol.js",
+   "size": 7763,
+   "sha256": "1ea02aacfff69f9d15da66ac98093b174bf933364798aafc4c311e64a57341fb"
+  },
+  {
+   "path": "app/server/bridge/relay-main.js",
+   "size": 2690,
+   "sha256": "8a300a388b462895a046a24a8871d1d271cf7eb51ea2baec36d9f370f4ea1917"
+  },
+  {
+   "path": "app/server/bridge/relay.js",
+   "size": 20035,
+   "sha256": "ad2486c902942a67b91505d74208186a8432e047e7bad3f55c4b0680c790fa56"
+  },
+  {
+   "path": "app/server/bridge/sender-main.js",
+   "size": 2942,
+   "sha256": "fe7eb0ca3d826c398cdd44120fa5d7a9d1df1560e4b6988ea4f50c458fdd8212"
+  },
+  {
+   "path": "app/server/bridge/sender.js",
+   "size": 9338,
+   "sha256": "a79130244cebb2075d8922cb98939259c83c1149ff3e3b8879aa5735ecfd2801"
+  },
+  {
    "path": "app/server/cue-app.js",
    "size": 9475,
    "sha256": "8469795ae538e1e68e9b35837e079e4c11a66c655d00f2c0f0ad3c0acd8df6ee"
@@ -162,8 +236,8 @@
   },
   {
    "path": "app/server/room/access.js",
-   "size": 9240,
-   "sha256": "83f4297dd85c8f48fc217b128e4a9a4248d4dc8a3f841b3eaf21847feadccbb4"
+   "size": 10085,
+   "sha256": "14837648133d2f7e61d032185999a2c3baca628e2422715bcb082b2c84014d17"
   },
   {
    "path": "app/server/room/client.js",
@@ -172,8 +246,8 @@
   },
   {
    "path": "app/server/room/ctl.js",
-   "size": 10580,
-   "sha256": "47043c63b032ac78070a5ad294cfb7cb8214c3eea6edfe8c31e8ab5f02c77277"
+   "size": 11246,
+   "sha256": "88cf443fcc08921deb6e152b30907c31dd39bba6ed5806ba3bb766dc02e6fea3"
   },
   {
    "path": "app/server/room/doctor.js",
@@ -254,6 +328,11 @@
    "path": "app/server/watch/settings.js",
    "size": 4949,
    "sha256": "3a558bc789396be801396b848fb91c3b276efc396919e5b8b3ca905282250e50"
+  },
+  {
+   "path": "bridge.sh",
+   "size": 104,
+   "sha256": "d83b17bd57b17795f656fcae113428bd9cd48ccc50461a3e52bffe0bcf97d822"
   },
   {
    "path": "common.sh",
@@ -371,6 +450,11 @@
    "sha256": "6c8a60326a12962362d105e198d74f83c26e9667c637dde9452890606511a3c0"
   },
   {
+   "path": "web/assets/secure-context.js",
+   "size": 409,
+   "sha256": "bd98a14c93e7ada50f74bb99a217d6d5bf0bc4adf935586464a7b8b17015e9f2"
+  },
+  {
    "path": "web/assets/steady-timer-worker-DPZTstfx.js",
    "size": 112,
    "sha256": "9db7a92cadabb1f88dab9c74fcc789f780ce7aa6edd120f5f427f64dc0d865e6"
@@ -472,8 +556,8 @@
   },
   {
    "path": "web/home.html",
-   "size": 1102,
-   "sha256": "c2492ff80833f892b0b766ee3c81ec46b00018d3ec473f4d6713cb1db5d503ea"
+   "size": 1157,
+   "sha256": "1d3fed2c5bb0badd4b7bd821c39ad26893ef005b257bedd7f2ae613873948d2c"
   }
  ]
 }

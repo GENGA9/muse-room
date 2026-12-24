@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { closeSync, existsSync, openSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { bridgeCommand, bridgeStatus, isPaired, startBridge, stopBridge } from "../bridge/commands.js";
 import { installVoice } from "../voice/install.js";
 import { addressOf, authorization, callRoom } from "./client.js";
 import { runDoctor } from "./doctor.js";
@@ -71,6 +72,13 @@ function describe(settings, record) {
 }
 
 async function start() {
+  const started = await startRoom();
+  const home = dataHome(process.env);
+  if (started && isPaired(home)) await startBridge(home);
+  return started;
+}
+
+async function startRoom() {
   const home = dataHome(process.env);
   ensureDataHome(home);
   if (!process.env.MUSE_ROOM_PASSWORD) ensurePassword(home);
@@ -108,6 +116,7 @@ async function start() {
 
 async function stop() {
   const home = dataHome(process.env);
+  if (isPaired(home) && !(await stopBridge(home))) return false;
   const record = await runningServer(home);
   if (!record) {
     rmSync(runFile(home), { force: true });
@@ -133,6 +142,7 @@ async function status() {
   const record = await runningServer(home);
   if (!record) {
     console.log(`꺼져 있습니다.\n데이터 폴더: ${home}`);
+    if (isPaired(home)) bridgeStatus(home);
     return false;
   }
   const settings = loadSettings(process.env);
@@ -142,6 +152,7 @@ async function status() {
   } catch (error) {
     console.log(`음성: 상태를 읽지 못했습니다 (${error.message})`);
   }
+  if (isPaired(home)) bridgeStatus(home);
   return true;
 }
 
@@ -160,6 +171,8 @@ async function doctor() {
   const passed = await checkRoom();
   const record = await runningServer(dataHome(process.env));
   if (record) await reportVoice(record, loadSettings(process.env).password, { waitMs: DOCTOR_VOICE_WAIT_MS });
+  const home = dataHome(process.env);
+  if (isPaired(home)) bridgeStatus(home);
   return passed;
 }
 
@@ -190,6 +203,12 @@ async function voice() {
   }
   await reportVoice(record, password, { waitMs: VOICE_LOAD_LIMIT_MS });
   return true;
+}
+
+async function bridge(...args) {
+  const folder = dataHome(process.env);
+  ensureDataHome(folder);
+  return bridgeCommand(folder, args);
 }
 
 async function home() {
@@ -275,7 +294,7 @@ async function api(method, path, body) {
   return response.status < 300;
 }
 
-const COMMANDS = { install, start, stop, restart, status, doctor, voice, home, api };
+const COMMANDS = { install, start, stop, restart, status, doctor, voice, home, api, bridge };
 
 async function main([command, ...args]) {
   if (!Object.hasOwn(COMMANDS, command ?? "")) {

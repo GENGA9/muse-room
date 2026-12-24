@@ -69,17 +69,19 @@ function createFailureLimit(now) {
   };
 }
 
-function loginPage(message) {
+const ROOM_LOGIN = { title: "뮤즈 룸 로그인", heading: "뮤즈 룸", prompt: "접근 암호를 입력해 주세요.", label: "접근 암호", action: "login" };
+
+function loginPage(message, { title, heading, prompt, label, action }) {
   return `<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>뮤즈 룸 로그인</title>
+<title>${title}</title>
 <link rel="icon" href="data:,">
 <style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,#eef4ff,#f8f6fb);font:16px/1.6 system-ui,sans-serif;color:#2b3245}
-form{width:min(22rem,86vw);padding:2rem;border-radius:1.25rem;background:#ffffffd9;box-shadow:0 1rem 3rem #5a6b9a26;display:grid;gap:.85rem}
+form{box-sizing:border-box;width:min(22rem,92vw);padding:2rem;border-radius:1.25rem;background:#ffffffd9;box-shadow:0 1rem 3rem #5a6b9a26;display:grid;gap:.85rem}
 h1{margin:0;font-size:1.35rem}
 p{margin:0;font-size:.9rem;color:#5b6478}
 p.error{color:#b3261e}
@@ -88,11 +90,11 @@ button{border:0;background:#4a67c8;color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
-<form method="post" action="login">
-<h1>뮤즈 룸</h1>
-<p>접근 암호를 입력해 주세요.</p>
+<form method="post" action="${action}">
+<h1>${heading}</h1>
+<p>${prompt}</p>
 ${message ? `<p class="error" role="alert">${message}</p>` : ""}
-<input type="password" name="password" autocomplete="current-password" aria-label="접근 암호" required autofocus>
+<input type="password" name="password" autocomplete="current-password" aria-label="${label}" required autofocus>
 <button type="submit">들어가기</button>
 </form>
 </body>
@@ -100,10 +102,10 @@ ${message ? `<p class="error" role="alert">${message}</p>` : ""}
 `;
 }
 
-function sendPage(response, status, message) {
+function sendPage(response, status, message, page) {
   response.statusCode = status;
   response.setHeader("Content-Type", "text/html; charset=utf-8");
-  response.end(loginPage(message));
+  response.end(loginPage(message, page));
 }
 
 function sendJson(response, status, message) {
@@ -112,24 +114,39 @@ function sendJson(response, status, message) {
   response.end(JSON.stringify({ error: message }));
 }
 
-export function createAccess({ password, secret, publicOrigin, trustLoopback, now = Date.now, report = console.warn }) {
+export function createAccess({
+  password,
+  secret,
+  publicOrigin,
+  trustLoopback,
+  allowHeaderAuth = true,
+  now = Date.now,
+  report = console.warn,
+  acceptsOrigin,
+  cookieName = SESSION_COOKIE,
+  sessionMs = SESSION_MS,
+  page = ROOM_LOGIN,
+}) {
   const failures = createFailureLimit(now);
   const sessionKey = password === null ? null : createHmac("sha256", secret).update(password).digest();
   const sign = (expires) => createHmac("sha256", sessionKey).update(String(expires)).digest("base64url");
 
   function hasSession(request) {
-    const [expires, signature] = (cookieValue(request, SESSION_COOKIE) ?? "").split(".");
+    const [expires, signature] = (cookieValue(request, cookieName) ?? "").split(".");
     return Boolean(signature) && Number(expires) > now() && sameText(signature, sign(expires));
   }
 
   function isOwnOrigin(request) {
+    if (acceptsOrigin) return acceptsOrigin(request);
     const { origin, host } = request.headers;
     if (origin === publicOrigin) return true;
     return isDirectLoopback(request) && origin === `http://${host}`;
   }
 
   const attemptKey = (request, channel) =>
-    `${channel}|${isDirectLoopback(request) ? "local" : "remote"}|${request.socket.remoteAddress}`;
+    channel === "header"
+      ? `header|${isDirectLoopback(request) ? "local" : "remote"}|${request.socket.remoteAddress}`
+      : `login|${request.socket.remoteAddress}`;
 
   function authenticate(request) {
     if (password === null) {
@@ -137,7 +154,7 @@ export function createAccess({ password, secret, publicOrigin, trustLoopback, no
         ? { via: "local" }
         : { status: 403, message: "접근 암호가 설정되지 않아 외부 접속을 받지 않습니다." };
     }
-    const offered = headerPassword(request);
+    const offered = allowHeaderAuth ? headerPassword(request) : null;
     const key = attemptKey(request, "header");
     const retryAfter = offered === null ? 0 : failures.retryAfter(key);
     if (offered !== null && !retryAfter && sameText(offered, password)) return { via: "header" };
@@ -167,11 +184,11 @@ export function createAccess({ password, secret, publicOrigin, trustLoopback, no
   }
 
   function sessionCookie(request) {
-    const expires = now() + SESSION_MS;
+    const expires = now() + sessionMs;
     const secure =
       request.headers["x-forwarded-proto"] === "https" ||
       (publicOrigin?.startsWith("https:") && !LOOPBACK_HOST.test(request.headers.host ?? ""));
-    return `${SESSION_COOKIE}=${expires}.${sign(expires)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}${secure ? "; Secure" : ""}`;
+    return `${cookieName}=${expires}.${sign(expires)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${sessionMs / 1000}${secure ? "; Secure" : ""}`;
   }
 
   function receiveLogin(request, response, body) {
@@ -179,11 +196,11 @@ export function createAccess({ password, secret, publicOrigin, trustLoopback, no
     const retryAfter = failures.retryAfter(key);
     if (retryAfter) {
       response.setHeader("Retry-After", String(retryAfter));
-      return sendPage(response, 429, "시도가 너무 많습니다. 10분 뒤에 다시 시도하세요.");
+      return sendPage(response, 429, "시도가 너무 많습니다. 10분 뒤에 다시 시도하세요.", page);
     }
     if (!sameText(new URLSearchParams(body).get("password") ?? "", password)) {
       failures.fail(key);
-      return sendPage(response, 401, "암호가 맞지 않습니다.");
+      return sendPage(response, 401, "암호가 맞지 않습니다.", page);
     }
     response.statusCode = 303;
     response.setHeader("Set-Cookie", sessionCookie(request));
@@ -197,11 +214,11 @@ export function createAccess({ password, secret, publicOrigin, trustLoopback, no
       response.setHeader("Location", "./");
       return response.end();
     }
-    if (request.method === "GET" || request.method === "HEAD") return sendPage(response, 200, "");
+    if (request.method === "GET" || request.method === "HEAD") return sendPage(response, 200, "", page);
     if (request.method !== "POST") return sendJson(response, 405, "method not allowed");
     if (!isOwnOrigin(request)) {
       report(`로그인 요청의 출처가 다릅니다. 받은 주소: ${JSON.stringify(request.headers.origin ?? null)}, 설정한 publicUrl: ${publicOrigin ?? "없음"}`);
-      return sendPage(response, 403, "이 주소는 뮤즈 룸에 등록된 공개 주소가 아닙니다. 설정의 publicUrl을 확인하세요.");
+      return sendPage(response, 403, "이 주소는 뮤즈 룸에 등록된 공개 주소가 아닙니다. 설정의 publicUrl을 확인하세요.", page);
     }
     const chunks = [];
     let size = 0;
@@ -218,9 +235,18 @@ export function createAccess({ password, secret, publicOrigin, trustLoopback, no
   function deny(request, response, { status, message, retryAfter }) {
     if (retryAfter) response.setHeader("Retry-After", String(retryAfter));
     const wantsPage = request.method === "GET" && /\btext\/html\b/.test(request.headers.accept ?? "");
-    if (wantsPage && status === 401) return sendPage(response, status, "");
+    if (wantsPage && status === 401) return sendPage(response, status, "", page);
     sendJson(response, status, message);
   }
 
-  return { check, deny, handleLogin };
+  function confirmPassword(request, offered) {
+    const key = attemptKey(request, "confirm");
+    const retryAfter = failures.retryAfter(key);
+    if (retryAfter) return { status: 429, retryAfter };
+    if (sameText(offered, password)) return { status: 200 };
+    failures.fail(key);
+    return { status: 401 };
+  }
+
+  return { check, deny, handleLogin, confirmPassword };
 }
