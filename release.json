@@ -1,7 +1,7 @@
 {
  "name": "muse-room",
- "source": "22f9da1",
- "builtAt": "2026-12-24T12:41:22.881Z",
+ "source": "c3b7435",
+ "builtAt": "2026-12-24T13:02:07.121Z",
  "generated": [
   ".gitattributes",
   "AGENTS.md",
@@ -9,6 +9,7 @@
   "app/server/apps/ledger.js",
   "app/server/apps/library.js",
   "app/server/apps/today.js",
+  "app/server/apps/usage.js",
   "app/server/apps/watch.js",
   "app/server/bridge/commands.js",
   "app/server/bridge/healthcheck.js",
@@ -39,6 +40,10 @@
   "app/server/room/settings.js",
   "app/server/room/voice-report.js",
   "app/server/say.js",
+  "app/server/usage/command.js",
+  "app/server/usage/history.js",
+  "app/server/usage/parse.js",
+  "app/server/usage/service.js",
   "app/server/voice/engine.js",
   "app/server/voice/install.js",
   "app/server/voice/release.js",
@@ -65,15 +70,15 @@
   "voice/voicedesign_a.wav",
   "voice.sh",
   "web/assets/app-00vAcwFL.css",
-  "web/assets/app-BqAULcml.js",
+  "web/assets/app-BhQ4a4YX.js",
+  "web/assets/app-BrHw2d3i.js",
+  "web/assets/app-BY4WHCM4.js",
+  "web/assets/app-C2AETibt.js",
   "web/assets/app-Cf1bo9fD.css",
-  "web/assets/app-CqjgaZdp.js",
   "web/assets/app-D4_NWa6m.css",
   "web/assets/app-o9wy3tSI.css",
-  "web/assets/app-UL8naoZM.js",
-  "web/assets/app-xixed81E.js",
-  "web/assets/home-Dq5mIFzy.js",
-  "web/assets/home-GH5fYP_d.css",
+  "web/assets/home-D1Sd121w.js",
+  "web/assets/home-DUF6T7qS.css",
   "web/assets/muse-portrait-IWjZgx7A.webp",
   "web/assets/secure-context.js",
   "web/assets/steady-timer-worker-DPZTstfx.js",
@@ -123,6 +128,11 @@
    "path": "app/server/apps/today.js",
    "size": 4280,
    "sha256": "4b6286ac549ad8fc99afa69222b7773593751c86ac6d06fc0330904d289bc522"
+  },
+  {
+   "path": "app/server/apps/usage.js",
+   "size": 1311,
+   "sha256": "a1bde5fd4c8855b1ccc8f81228cc018fefee3ed53e18e164ef89c2dab050cc84"
   },
   {
    "path": "app/server/apps/watch.js",
@@ -275,6 +285,26 @@
    "sha256": "90243595d3514a985fdb9c3ece5d434ebcab18956395e9d67b0dc80c30ae121f"
   },
   {
+   "path": "app/server/usage/command.js",
+   "size": 1343,
+   "sha256": "aadfc7262ae76bbff4c87249338abae32194275a26926b7ccec8d25652fbf47e"
+  },
+  {
+   "path": "app/server/usage/history.js",
+   "size": 2032,
+   "sha256": "d147fb9a672ef735557a198d298f87284fffb391c428d2a8c66b949392d44124"
+  },
+  {
+   "path": "app/server/usage/parse.js",
+   "size": 2531,
+   "sha256": "844511ceb2952df6441a189349eda9f5752233a53c3c8dfff1039e1eb8667d69"
+  },
+  {
+   "path": "app/server/usage/service.js",
+   "size": 3229,
+   "sha256": "132ba087ea298bc8ab46c44cd5a1d2992d673f690e5a64ad62e5b1e99ef4bd9a"
+  },
+  {
    "path": "app/server/voice/engine.js",
    "size": 8472,
    "sha256": "a0074f403344eb898515c5aa5072e57c9b3f2d8247af6bfd331745d620bb793a"
@@ -400,19 +430,29 @@
    "sha256": "3fff2a3bfc676f47c30987fc83e8fe558c6a0114a2337d33fef8942fc66bdd04"
   },
   {
-   "path": "web/assets/app-BqAULcml.js",
+   "path": "web/assets/app-BhQ4a4YX.js",
+   "size": 21094,
+   "sha256": "7602be7fcaa34f20430feea3a65f0253374d5168a98af29a764be466b3e524d7"
+  },
+  {
+   "path": "web/assets/app-BrHw2d3i.js",
+   "size": 7504,
+   "sha256": "2a3ab943cd737629af16bb4b1e37d9383f896be9ccc016083f7c6849b87b0357"
+  },
+  {
+   "path": "web/assets/app-BY4WHCM4.js",
+   "size": 12783,
+   "sha256": "7e2408bb34e26b6ec88f8e117ac0de36ae881df4027996e7c55a756619565106"
+  },
+  {
+   "path": "web/assets/app-C2AETibt.js",
    "size": 12562,
-   "sha256": "eaefa6c28e7967f2d661d654be671976188798ee4322e4141b6c684e010905de"
+   "sha256": "ee42bb885c2f5b2d14c1532667032776b43aea39b34ee807d9a55e440fcc766d"
   },
   {
    "path": "web/assets/app-Cf1bo9fD.css",
    "size": 4129,
    "sha256": "3cdd40d9d69223322af44a8a3628fffd8cfac9f61fb58cf6e3eb1f46751aca2a"
-  },
-  {
-   "path": "web/assets/app-CqjgaZdp.js",
-   "size": 12783,
-   "sha256": "d1e9b1b1b75ed052a5bbabd58a2636838bcc36cd94fb72ccef7d267cd11c2af5"
   },
   {
    "path": "web/assets/app-D4_NWa6m.css",
@@ -425,24 +465,14 @@
    "sha256": "93ad0f3a63363bf3834ac59c9702de16f39b413b61822c9b52455325a5864c7b"
   },
   {
-   "path": "web/assets/app-UL8naoZM.js",
-   "size": 7504,
-   "sha256": "3641bf688b81dc71994b624d776dce8d92eff597d8dc06071906bc9c1c56ec72"
+   "path": "web/assets/home-D1Sd121w.js",
+   "size": 156372,
+   "sha256": "9f862f4772d4f33c7ecff0cc3baf5b8f75cffccc3f4550788f5b2be32b063a4d"
   },
   {
-   "path": "web/assets/app-xixed81E.js",
-   "size": 21094,
-   "sha256": "b6081fdb9285f85c283534231e9bab136d37ba56407009dc38f64311c4eb8329"
-  },
-  {
-   "path": "web/assets/home-Dq5mIFzy.js",
-   "size": 143943,
-   "sha256": "04a067450e3b8503b249924be1edc3a97c0a8e277cbb4b93808a53eb59eaa7b1"
-  },
-  {
-   "path": "web/assets/home-GH5fYP_d.css",
-   "size": 23239,
-   "sha256": "c0cbccd660de7fdaf0a13d38870d9159e195442750e825aabe51f12898951d2e"
+   "path": "web/assets/home-DUF6T7qS.css",
+   "size": 27976,
+   "sha256": "21790b28c625e7272a9a27bc4fb873e834d34c579fb6d41543bb9f7081bee9c3"
   },
   {
    "path": "web/assets/muse-portrait-IWjZgx7A.webp",
@@ -557,7 +587,7 @@
   {
    "path": "web/home.html",
    "size": 1157,
-   "sha256": "1d3fed2c5bb0badd4b7bd821c39ad26893ef005b257bedd7f2ae613873948d2c"
+   "sha256": "21916c4c7f2fe5539b0335f040dcbddf4ecf1f138c91c549ffdd3c6734dce7f8"
   }
  ]
 }
