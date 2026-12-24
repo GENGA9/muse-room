@@ -1,0 +1,14 @@
+{
+  "v2/base.png": {
+    "file": "base.webp",
+    "sha256": "738d8362da8f0cae58ce85bd722e32b88c943eda4bb2790e542620f2e1088c76"
+  },
+  "seated-v1/poster.png": {
+    "file": "poster.webp",
+    "sha256": "4b4eb8939dad64bced07450e8bf326d1a579cc4fab0b8f05f2c82c6b59914b0f"
+  },
+  "prone-v1/poster.png": {
+    "file": "poster.webp",
+    "sha256": "53a7a8d027626c451f1ea1e544b2c73f1aee07e56a307693b560892d6c16a99d"
+  }
+}

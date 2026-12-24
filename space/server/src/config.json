@@ -1,0 +1,10 @@
+{
+  "title": "뮤즈 룸",
+  "characterName": "뮤즈",
+  "userName": "주인님",
+  "install": {
+    "spaceDir": "/home/hatch/workspace/ts-spaces/muse-room",
+    "scriptsDir": "/home/hatch/workspace/muse-room/space/scripts",
+    "voiceHome": "/home/hatch/.muse-room"
+  }
+}

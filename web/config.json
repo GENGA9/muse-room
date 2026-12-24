@@ -37,5 +37,26 @@
     "beatHeadDegrees": 5,
     "beatBodyDegrees": 2,
     "beatSpeechScale": 0.1
-  }
+  },
+  "modelUrl": "rig-v12/muse.iki",
+  "framing": {
+    "fullHeightRatio": 1.08,
+    "fullMinZoom": 1.04,
+    "bustZoom": 0.75,
+    "bustNarrowestZoom": 0.5,
+    "bustCenterY": 0.2,
+    "bustHeightRatio": 0.44,
+    "bustTallestRatio": 0.62
+  },
+  "softLimit": {
+    "enabled": true,
+    "gain": 0.8
+  },
+  "armIdle": {
+    "shoulderDegrees": 2.5,
+    "elbowDegrees": 3,
+    "periodSeconds": 5.5,
+    "speechScale": 1.4
+  },
+  "idleBodySway": 1
 }

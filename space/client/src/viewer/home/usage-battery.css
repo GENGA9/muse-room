@@ -1,0 +1,121 @@
+.battery {
+  --battery-ink: #1746a2;
+  --battery-divider: #bccbec;
+  --battery-frame: 2px;
+  --battery-gap: 1.5px;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 1.25rem;
+}
+
+.battery[data-tone="low"] {
+  --battery-ink: #d9822b;
+  --battery-divider: #f1d6ba;
+}
+
+.battery[data-tone="critical"] {
+  --battery-ink: #cc4b55;
+  --battery-divider: #f0c6c9;
+}
+
+.battery[data-size="large"] {
+  --battery-frame: 3px;
+  --battery-gap: 2.5px;
+  height: 3.3rem;
+}
+
+.battery-body {
+  display: flex;
+  flex: 1;
+  gap: var(--battery-gap);
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--battery-divider);
+  border: var(--battery-frame) solid var(--battery-ink);
+  border-radius: 0.3rem;
+}
+
+.battery-body i {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: #fbfcff;
+}
+
+.battery-body b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill, 0%);
+  background: var(--battery-ink);
+}
+
+.battery-nub {
+  flex: none;
+  width: 0.3rem;
+  height: 45%;
+  background: var(--battery-ink);
+  border-radius: 0 0.2rem 0.2rem 0;
+}
+
+.battery[data-size="large"] .battery-nub {
+  width: 0.6rem;
+}
+
+.battery.vertical {
+  flex-direction: column-reverse;
+  width: 2rem;
+  height: 100%;
+}
+
+.battery.vertical .battery-body {
+  flex-direction: column-reverse;
+  width: 100%;
+}
+
+.battery.vertical .battery-body b {
+  inset: auto 0 0;
+  width: 100%;
+  height: var(--fill, 0%);
+}
+
+.battery.vertical .battery-nub {
+  width: 45%;
+  height: 0.25rem;
+  border-radius: 0.2rem 0.2rem 0 0;
+}
+
+.battery.charging .battery-body b {
+  animation: battery-charge 0.15s ease-out calc(var(--order) * 0.05s) backwards;
+  transform-origin: left;
+}
+
+.battery.vertical.charging .battery-body b {
+  animation-name: battery-rise;
+  transform-origin: bottom;
+}
+
+@keyframes battery-charge {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes battery-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battery.charging .battery-body b {
+    animation: none;
+  }
+}
+
+.battery[data-size="day"] {
+  --battery-gap: 1px;
+}

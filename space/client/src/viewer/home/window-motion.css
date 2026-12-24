@@ -1,0 +1,95 @@
+.window {
+  --motion-x: 0px;
+  --motion-y: 0px;
+  --motion-scale: 0.92;
+  transform-origin: 50% 50%;
+}
+
+.window[data-motion="prepare-open"] {
+  opacity: 0;
+  transform: translate3d(var(--motion-x), var(--motion-y), 0) scale(var(--motion-scale));
+  transition: none;
+}
+
+.window[data-motion="prepare-open"] .window-body > * {
+  opacity: 0;
+  transform: translate3d(0, 0.45rem, 0);
+  transition: none;
+}
+
+.window[data-motion="opening"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 270ms cubic-bezier(0.22, 1, 0.36, 1.12),
+    opacity 200ms ease-out;
+}
+
+.window[data-motion="opening"] .window-body > * {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 180ms ease-out 80ms,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+}
+
+.window[data-motion="open"] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.window[data-motion="open"] .window-body > * {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.window[data-motion="closing"] {
+  opacity: 0;
+  transform: translate3d(var(--motion-x), var(--motion-y), 0) scale(var(--motion-scale));
+  pointer-events: none;
+  transition:
+    transform 180ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 160ms ease-in;
+}
+
+.window[data-motion="closing"] .window-body > * {
+  opacity: 0;
+  transition: opacity 110ms ease-in;
+}
+
+.window[data-motion="closed"] {
+  opacity: 0;
+  transform: none;
+  pointer-events: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window[data-motion="prepare-open"] {
+    opacity: 0;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .window[data-motion="opening"] {
+    opacity: 1;
+    transform: none !important;
+    transition: opacity 120ms ease-out !important;
+  }
+
+  .window[data-motion="closing"] {
+    opacity: 0;
+    transform: none !important;
+    transition: opacity 90ms ease-in !important;
+  }
+
+  .window[data-motion="prepare-open"] .window-body > *,
+  .window[data-motion="opening"] .window-body > *,
+  .window[data-motion="closing"] .window-body > * {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

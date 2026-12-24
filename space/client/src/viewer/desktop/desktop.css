@@ -1,0 +1,354 @@
+html.desktop,
+html.desktop body {
+  background: transparent;
+  user-select: none;
+  --bubble-space: 150px;
+  --muse-blue: #041fb0;
+  --muse-blue-deep: #020e75;
+  --muse-blue-pale: #ebeffc;
+  --muse-ink: #1a1a1f;
+  --muse-white: #fff;
+  --muse-muted: #55576a;
+}
+
+html.desktop body {
+  --stage-width: var(--character-width, calc(100vw - 616px));
+  --character-inset: round(down, calc((100vw - var(--stage-width)) / 2), 1px);
+}
+
+html.desktop :is(#tools, #chat) :is(button, input):focus-visible {
+  outline: 2px solid var(--muse-white);
+  outline-offset: 0;
+  box-shadow: 0 0 0 4px var(--muse-blue);
+}
+
+html.desktop #stage {
+  width: var(--stage-width);
+  height: 100%;
+  margin: 0 0 0 var(--character-inset);
+  flex: none;
+}
+
+html.desktop #avatar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: calc(100% - var(--bubble-space));
+  cursor: grab;
+  touch-action: none;
+}
+
+html.desktop #avatar:active {
+  cursor: grabbing;
+}
+
+html.desktop #bubble {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% - var(--bubble-space) - 20px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muse-ink);
+  background: var(--muse-white);
+  border: 2px solid var(--muse-blue);
+  border-radius: 18px;
+  box-shadow: 0 3px 10px #0003;
+}
+
+html.desktop #bubble > div {
+  max-height: calc(var(--bubble-space) - 12px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muse-blue) transparent;
+  padding: 10px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+html.desktop #bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  background: var(--muse-white);
+  border-right: 2px solid var(--muse-blue);
+  border-bottom: 2px solid var(--muse-blue);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+html.desktop #bubble b {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 9px;
+  font-size: 11px;
+  color: var(--muse-white);
+  background: var(--muse-blue);
+  border-radius: 999px;
+}
+
+html.desktop #tools {
+  position: absolute;
+  z-index: 3;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+html.desktop #tools button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--muse-white);
+  background: var(--muse-ink);
+  border: 2px solid var(--muse-white);
+  border-radius: 50%;
+  box-shadow: 0 2px 8px #0005;
+}
+
+html.desktop #tools button:hover {
+  background: var(--muse-blue-deep);
+}
+
+html.desktop #tools #chat-button {
+  position: relative;
+  background: var(--muse-blue);
+}
+
+html.desktop #tools #chat-button:hover {
+  background: var(--muse-blue-deep);
+}
+
+html.desktop #chat-button.unseen::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  background: var(--muse-white);
+  border: 3px solid var(--muse-blue-deep);
+  border-radius: 50%;
+}
+
+html.desktop #tools svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--muse-white);
+}
+
+html.desktop #framing-button,
+html.desktop #menu-button {
+  visibility: hidden;
+}
+
+html.desktop.hovering #framing-button,
+html.desktop.hovering #menu-button {
+  visibility: visible;
+}
+
+html.desktop #chat {
+  position: absolute;
+  z-index: 2;
+  left: var(--chat-left);
+  top: var(--chat-top);
+  display: flex;
+  flex-direction: column;
+  width: var(--chat-width);
+  height: var(--chat-height);
+  color: var(--muse-ink);
+  background: var(--muse-white);
+  border: 2px solid var(--muse-blue);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px #0004;
+}
+
+html.desktop #chat-resize {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  width: 18px;
+  height: 18px;
+  background: var(--muse-white);
+  border: 2px solid var(--muse-blue);
+  border-radius: 14px 0 8px 0;
+  opacity: 0;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+html.desktop #chat-resize::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid var(--muse-blue);
+  border-left: 2px solid var(--muse-blue);
+}
+
+html.desktop[data-chat-side="right"] #chat-resize {
+  right: -2px;
+  left: auto;
+  border-radius: 0 14px 0 8px;
+  cursor: nesw-resize;
+}
+
+html.desktop[data-chat-side="right"] #chat-resize::after {
+  right: 3px;
+  left: auto;
+  border-right: 2px solid var(--muse-blue);
+  border-left: 0;
+}
+
+html.desktop #chat:hover #chat-resize,
+html.desktop.resizing-chat #chat-resize {
+  opacity: 1;
+}
+
+html.desktop #chat header {
+  padding: 5px 20px;
+  font-weight: 700;
+  color: var(--muse-white);
+  background: var(--muse-blue);
+  border-radius: 11px 11px 0 0;
+}
+
+html.desktop #chat[hidden],
+html.desktop #bubble[hidden] {
+  display: none;
+}
+
+html.desktop #chat-lines {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muse-blue) transparent;
+  list-style: none;
+  user-select: text;
+}
+
+html.desktop #chat-lines li {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+html.desktop #chat-lines li.user {
+  flex-direction: row-reverse;
+}
+
+html.desktop #chat-lines p {
+  max-width: 80%;
+  margin: 0;
+  padding: 5px 9px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--muse-blue-pale);
+  border: 1px solid var(--muse-blue-pale);
+  border-radius: 10px;
+}
+
+html.desktop #chat-lines li.user p {
+  color: var(--muse-white);
+  background: var(--muse-blue);
+  border-color: var(--muse-blue);
+}
+
+html.desktop #chat-lines small {
+  display: flex;
+  flex-direction: column;
+  font-size: 10px;
+  color: var(--muse-muted);
+}
+
+html.desktop #chat-lines li.user small {
+  align-items: flex-end;
+}
+
+html.desktop #chat-lines .receipt.read {
+  font-weight: 700;
+  color: var(--muse-blue-deep);
+}
+
+html.desktop #chat-status {
+  margin: 0;
+  padding: 0 8px;
+  color: #b3261e;
+}
+
+html.desktop #chat-status:empty {
+  display: none;
+}
+
+html.desktop #chat-form {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-top: 1px solid var(--muse-blue-pale);
+}
+
+html.desktop #chat-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--muse-white);
+  border: 1px solid var(--muse-blue);
+  border-radius: 8px;
+}
+
+html.desktop #chat-input::placeholder {
+  color: var(--muse-muted);
+}
+
+html.desktop #chat-form button {
+  color: var(--muse-white);
+  background: var(--muse-blue);
+  border-color: var(--muse-blue-deep);
+}
+
+html.desktop #chat-form button:hover {
+  background: var(--muse-blue-deep);
+}
+
+html.desktop #panel {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  right: calc(100% - var(--character-inset) - var(--stage-width));
+  bottom: 0;
+  width: min(320px, var(--stage-width));
+  padding-top: 40px;
+  scrollbar-color: #46507c #171a29;
+}
+
+html.desktop #panel-toggle {
+  z-index: 5;
+  opacity: 1;
+}
+
+html.desktop #stage:has(~ #panel[hidden]) #panel-toggle {
+  display: none;
+}
+
+html.desktop #notice {
+  color: #e8ebf5;
+}

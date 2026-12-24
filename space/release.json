@@ -1,0 +1,911 @@
+{
+ "name": "muse-room-space-repo",
+ "source": "c925a0c",
+ "builtAt": "2026-12-24T14:30:31.748Z",
+ "generated": [
+  ".gitattributes",
+  "client/src/App.tsx",
+  "client/src/media-types.d.ts",
+  "client/src/scene-media.ts",
+  "client/src/space.css",
+  "client/src/viewer/audio/analysis.ts",
+  "client/src/viewer/audio/index.ts",
+  "client/src/viewer/audio/reactor.ts",
+  "client/src/viewer/audio/settings.ts",
+  "client/src/viewer/audio/state.ts",
+  "client/src/viewer/audio/unlock.ts",
+  "client/src/viewer/config.ts",
+  "client/src/viewer/cue/director.ts",
+  "client/src/viewer/cue/poller.ts",
+  "client/src/viewer/cue/schema.ts",
+  "client/src/viewer/cue/voice-turn.ts",
+  "client/src/viewer/desktop/bridge.ts",
+  "client/src/viewer/desktop/chat-log.ts",
+  "client/src/viewer/desktop/chat-panel.ts",
+  "client/src/viewer/desktop/chat-resize.ts",
+  "client/src/viewer/desktop/desktop.css",
+  "client/src/viewer/desktop/dom.ts",
+  "client/src/viewer/desktop/hit-test.ts",
+  "client/src/viewer/desktop/inbox-client.ts",
+  "client/src/viewer/desktop/read-receipts.ts",
+  "client/src/viewer/desktop/speech-bubble.ts",
+  "client/src/viewer/expressions.ts",
+  "client/src/viewer/framing.ts",
+  "client/src/viewer/home/app-data.ts",
+  "client/src/viewer/home/app-id.ts",
+  "client/src/viewer/home/app-registry.ts",
+  "client/src/viewer/home/autonomy.ts",
+  "client/src/viewer/home/character-stage.ts",
+  "client/src/viewer/home/chat-dock.ts",
+  "client/src/viewer/home/chat-history.ts",
+  "client/src/viewer/home/chat-timeline.ts",
+  "client/src/viewer/home/chat-window.ts",
+  "client/src/viewer/home/clip-choice.ts",
+  "client/src/viewer/home/clip-manifest.d.mts",
+  "client/src/viewer/home/clip-manifest.mjs",
+  "client/src/viewer/home/clip-manifest.ts",
+  "client/src/viewer/home/clip-player.ts",
+  "client/src/viewer/home/clip-rotation.ts",
+  "client/src/viewer/home/clip-scene.ts",
+  "client/src/viewer/home/clock.ts",
+  "client/src/viewer/home/connection.ts",
+  "client/src/viewer/home/cover-geometry.ts",
+  "client/src/viewer/home/dialogue-flow.ts",
+  "client/src/viewer/home/dialogue-focus.ts",
+  "client/src/viewer/home/dialogue-pace.ts",
+  "client/src/viewer/home/dialogue-pages.ts",
+  "client/src/viewer/home/dialogue-status.ts",
+  "client/src/viewer/home/dialogue.ts",
+  "client/src/viewer/home/draft-send.ts",
+  "client/src/viewer/home/fallback-room.svg",
+  "client/src/viewer/home/fullscreen.ts",
+  "client/src/viewer/home/gaze-watch.ts",
+  "client/src/viewer/home/home-lines.json",
+  "client/src/viewer/home/home-lines.ts",
+  "client/src/viewer/home/home-voice.ts",
+  "client/src/viewer/home/home.css",
+  "client/src/viewer/home/http-transport.ts",
+  "client/src/viewer/home/icons.ts",
+  "client/src/viewer/home/lean.ts",
+  "client/src/viewer/home/line-book.ts",
+  "client/src/viewer/home/main.ts",
+  "client/src/viewer/home/menu.ts",
+  "client/src/viewer/home/motion-clips.ts",
+  "client/src/viewer/home/muse-portrait.webp",
+  "client/src/viewer/home/muse-zones.ts",
+  "client/src/viewer/home/notice-log.ts",
+  "client/src/viewer/home/notice-window.ts",
+  "client/src/viewer/home/page-lifecycle.ts",
+  "client/src/viewer/home/phone-screen.ts",
+  "client/src/viewer/home/pose-bridge.ts",
+  "client/src/viewer/home/pose-change.ts",
+  "client/src/viewer/home/pose-flow.ts",
+  "client/src/viewer/home/reaction-settings.ts",
+  "client/src/viewer/home/reactions.ts",
+  "client/src/viewer/home/reply-banner.ts",
+  "client/src/viewer/home/room-transport.ts",
+  "client/src/viewer/home/scene-choice.ts",
+  "client/src/viewer/home/scenery-layer.ts",
+  "client/src/viewer/home/settings-window.ts",
+  "client/src/viewer/home/situations.ts",
+  "client/src/viewer/home/space-framing.ts",
+  "client/src/viewer/home/space-transport.ts",
+  "client/src/viewer/home/status-panel.ts",
+  "client/src/viewer/home/steady-timer.ts",
+  "client/src/viewer/home/storage.ts",
+  "client/src/viewer/home/time-format.ts",
+  "client/src/viewer/home/timed-sound.ts",
+  "client/src/viewer/home/todo-list.ts",
+  "client/src/viewer/home/todo-store.ts",
+  "client/src/viewer/home/todo-window.ts",
+  "client/src/viewer/home/touch-areas.ts",
+  "client/src/viewer/home/touch-gestures.ts",
+  "client/src/viewer/home/touch-input.ts",
+  "client/src/viewer/home/touch-light.ts",
+  "client/src/viewer/home/touch-responder.ts",
+  "client/src/viewer/home/usage-battery.css",
+  "client/src/viewer/home/usage-battery.ts",
+  "client/src/viewer/home/usage-feed.ts",
+  "client/src/viewer/home/usage-week.ts",
+  "client/src/viewer/home/usage-window.css",
+  "client/src/viewer/home/usage-window.ts",
+  "client/src/viewer/home/usage.ts",
+  "client/src/viewer/home/way-finder.ts",
+  "client/src/viewer/home/way-home.ts",
+  "client/src/viewer/home/window-cues.ts",
+  "client/src/viewer/home/window-desk.ts",
+  "client/src/viewer/home/window-layout.ts",
+  "client/src/viewer/home/window-motion.css",
+  "client/src/viewer/home/window-motion.ts",
+  "client/src/viewer/home/window-placement.ts",
+  "client/src/viewer/home-scenes.d.mts",
+  "client/src/viewer/home-scenes.json",
+  "client/src/viewer/home-scenes.mjs",
+  "client/src/viewer/math.ts",
+  "client/src/viewer/motions.ts",
+  "client/src/viewer/parameters.ts",
+  "client/src/viewer/pose.ts",
+  "client/src/viewer-entry.ts",
+  "drizzle/0002_muse_room.sql",
+  "INSTALL-PROMPT.txt",
+  "NOTICE.md",
+  "package.json",
+  "scripts/lib/irodori.js",
+  "scripts/lib/usage/command.js",
+  "scripts/lib/usage/history.js",
+  "scripts/lib/usage/parse.js",
+  "scripts/lib/usage/service.js",
+  "scripts/lib/voice/engine.js",
+  "scripts/lib/voice/install.js",
+  "scripts/lib/voice/release.js",
+  "scripts/lib/voice/wav.js",
+  "scripts/lib-paths.mjs",
+  "scripts/speak-turn.mjs",
+  "scripts/stage-videos.mjs",
+  "scripts/sync-usage.mjs",
+  "scripts/voice-backend.mjs",
+  "scripts/voice-daemon.mjs",
+  "server/src/actions.ts",
+  "server/src/config.json",
+  "server/src/privileged.ts",
+  "server/src/prompt.ts",
+  "server/src/schema.ts",
+  "SKILL.md",
+  "stills/index.json",
+  "stills/prone-v1/poster.webp",
+  "stills/seated-v1/poster.webp",
+  "stills/v2/base.webp"
+ ],
+ "files": [
+  {
+   "path": ".gitattributes",
+   "size": 88,
+   "sha256": "60805d3e5cb91b799ea344e37155ba5893d4d5ac9b2cec0dd2c2beadd237e585"
+  },
+  {
+   "path": "client/src/App.tsx",
+   "size": 1863,
+   "sha256": "8d00cada33ac75abb283e96cfe935c0dd4c08203e15e4c05483183c255dcdb10"
+  },
+  {
+   "path": "client/src/media-types.d.ts",
+   "size": 281,
+   "sha256": "950cb9efa2f00b8cf3d0ab7704e428f34d4ebcdc4f275a19c4a44ea2b28c0fea"
+  },
+  {
+   "path": "client/src/scene-media.ts",
+   "size": 182,
+   "sha256": "4f18faa1a5edb562a277fedd4b9edc6ae7d8e7fc4476ec3967c337f8cbf1a54d"
+  },
+  {
+   "path": "client/src/space.css",
+   "size": 1661,
+   "sha256": "91fd0eb10b543d11ad9888a106a0df9a1aac4257067d0073906e3c8e92382adf"
+  },
+  {
+   "path": "client/src/viewer/audio/analysis.ts",
+   "size": 5365,
+   "sha256": "507490bb512dcdc95c4535c81050d5c886774e231bbc70f84b3ed133ea748348"
+  },
+  {
+   "path": "client/src/viewer/audio/index.ts",
+   "size": 881,
+   "sha256": "109c5e695a0861477173f62077f74da6b2cd1ebf64ec2883806cfd412f6d3294"
+  },
+  {
+   "path": "client/src/viewer/audio/reactor.ts",
+   "size": 8845,
+   "sha256": "a839597082026da94c29fed05b273d6249ccc0af34615b47a20b51d702d94906"
+  },
+  {
+   "path": "client/src/viewer/audio/settings.ts",
+   "size": 1575,
+   "sha256": "434643f6f5dabd450ddd8a1fa2905e2a7e0a5b04a69a90010b58540e7a1dd0ae"
+  },
+  {
+   "path": "client/src/viewer/audio/state.ts",
+   "size": 1320,
+   "sha256": "d5a9c70c81c61fe8e78249731c41d3052a3d6d02ab4a9759d39b45e0790111df"
+  },
+  {
+   "path": "client/src/viewer/audio/unlock.ts",
+   "size": 328,
+   "sha256": "82d89152955472b6cac0010fea538bf5627a4230c3778f183a815303ea17ebdb"
+  },
+  {
+   "path": "client/src/viewer/config.ts",
+   "size": 586,
+   "sha256": "075616ef2af4cfd07663730f60ffc635c85cbb9374365af9fa467a0df78e3413"
+  },
+  {
+   "path": "client/src/viewer/cue/director.ts",
+   "size": 3448,
+   "sha256": "da4cb8dc238b91143a9fe6a0a85450e153e7558c29cb724aa57f6311fee0379d"
+  },
+  {
+   "path": "client/src/viewer/cue/poller.ts",
+   "size": 1186,
+   "sha256": "a84b4d1fc66ddde1443fbc6bb0ff495e62260d4746b7dcde4f1e057935e0af48"
+  },
+  {
+   "path": "client/src/viewer/cue/schema.ts",
+   "size": 2285,
+   "sha256": "bbb200194acca19db6bd1b054361ec68d069276d939cfd7dbed0285a55946304"
+  },
+  {
+   "path": "client/src/viewer/cue/voice-turn.ts",
+   "size": 2759,
+   "sha256": "2497816d7f834536fb6521e1b6a52f0a8db099e4002c2604b70a0b76f7e861a7"
+  },
+  {
+   "path": "client/src/viewer/desktop/bridge.ts",
+   "size": 1377,
+   "sha256": "befe4832fbc5fd62b1f1c2b822de13a26fe93289feb81df9f7f8e86cd911bdb0"
+  },
+  {
+   "path": "client/src/viewer/desktop/chat-log.ts",
+   "size": 2336,
+   "sha256": "e43a60e410a34c3b2b43217598a414cd1438591dc3b4c88c6424209c8beec970"
+  },
+  {
+   "path": "client/src/viewer/desktop/chat-panel.ts",
+   "size": 3892,
+   "sha256": "fd907cb68dc49d62c7140048b9414c68bbdea12d4c39d2895236a97e68ae975f"
+  },
+  {
+   "path": "client/src/viewer/desktop/chat-resize.ts",
+   "size": 1693,
+   "sha256": "845ad208b132701a67c5b481f2cd3b7434d3681b0e4051d5dfb5fba61501cb7b"
+  },
+  {
+   "path": "client/src/viewer/desktop/desktop.css",
+   "size": 7005,
+   "sha256": "590315d24f2e4dffb1aa37a8bd1a510ebfab7896d511d9effe6213174bab4864"
+  },
+  {
+   "path": "client/src/viewer/desktop/dom.ts",
+   "size": 239,
+   "sha256": "20cd5484a1f1589ef3cab8c8623efd78de7cd0a2332113cdae58eec5e7e0e3ff"
+  },
+  {
+   "path": "client/src/viewer/desktop/hit-test.ts",
+   "size": 1185,
+   "sha256": "245bddb20f96050aeb243d1faec2befcf7d7b5c5df925c36a59674cb744016bb"
+  },
+  {
+   "path": "client/src/viewer/desktop/inbox-client.ts",
+   "size": 517,
+   "sha256": "4d3ce698e3c821a96447e7a7fa8862c579699e3133c1b9ce875ab04f295589ef"
+  },
+  {
+   "path": "client/src/viewer/desktop/read-receipts.ts",
+   "size": 1056,
+   "sha256": "c59044ec32fdeb0099681d4385f3e5a0c427a105dcd9dab92f94752338af5707"
+  },
+  {
+   "path": "client/src/viewer/desktop/speech-bubble.ts",
+   "size": 1710,
+   "sha256": "3568758894800b3f2beb8c5bb66a239630773e822d3ca0497937252f59f8dcf9"
+  },
+  {
+   "path": "client/src/viewer/expressions.ts",
+   "size": 219,
+   "sha256": "9e40bcecff202e71c0b3782477e561651d2f023dca8d64748fa01cf8201a3b69"
+  },
+  {
+   "path": "client/src/viewer/framing.ts",
+   "size": 43,
+   "sha256": "b901dd14bbf1a46da1e279c6d2bc9ef668128b72967e8362b8870410ae1e1f4e"
+  },
+  {
+   "path": "client/src/viewer/home/app-data.ts",
+   "size": 2336,
+   "sha256": "c1f407e323a19c8d968403659f1164f5e0f86da60051dcbaea72bea5179d65bd"
+  },
+  {
+   "path": "client/src/viewer/home/app-id.ts",
+   "size": 207,
+   "sha256": "d65c81564a9f0fbe94e82a0ce77a955d6891997d05c457df88a974c17b498427"
+  },
+  {
+   "path": "client/src/viewer/home/app-registry.ts",
+   "size": 898,
+   "sha256": "c3c8b632ee4da87f92f1d3a4dabf60865a097279716325f756bd2eab5044d65f"
+  },
+  {
+   "path": "client/src/viewer/home/autonomy.ts",
+   "size": 2619,
+   "sha256": "9bb81738a50a0100935827953b9e8a68e1eabefc5c44b81f5cd7b02994b77cd0"
+  },
+  {
+   "path": "client/src/viewer/home/character-stage.ts",
+   "size": 10499,
+   "sha256": "d5e44e3c8261cff5c6f6089d46e381192f02c3ec1b93dfd73e531f1d1cbdf58b"
+  },
+  {
+   "path": "client/src/viewer/home/chat-dock.ts",
+   "size": 1663,
+   "sha256": "4368427eae25c1eaa06305d9aa9fd290e09265e94e0d79d71b228ba6b3ce65d8"
+  },
+  {
+   "path": "client/src/viewer/home/chat-history.ts",
+   "size": 863,
+   "sha256": "c0e925eec864f20e4d7517bb46def753d07af476c45cb5a44eb63c0abab31410"
+  },
+  {
+   "path": "client/src/viewer/home/chat-timeline.ts",
+   "size": 1904,
+   "sha256": "f2cb1c3601cd6108551aa77ad2f80158361966a7e29203299ef5652f17723c42"
+  },
+  {
+   "path": "client/src/viewer/home/chat-window.ts",
+   "size": 11345,
+   "sha256": "b5bf13fc4b284892e20f0314b6611b6d487732a6c8320f9d16283eaebfb1429b"
+  },
+  {
+   "path": "client/src/viewer/home/clip-choice.ts",
+   "size": 966,
+   "sha256": "12bfa452724cc75838144386ece8d496e3bc1177103919c65688c0a8ee0fc3c4"
+  },
+  {
+   "path": "client/src/viewer/home/clip-manifest.d.mts",
+   "size": 118,
+   "sha256": "00afb32a8d20e2fe44c99c3f12ea9bbdcab42ece2fb01669089bee41e0870e90"
+  },
+  {
+   "path": "client/src/viewer/home/clip-manifest.mjs",
+   "size": 4163,
+   "sha256": "e4fc1d3488c1150960cd33c4c8e10383310c53dfe17cd7e0bc7252c78ac157dd"
+  },
+  {
+   "path": "client/src/viewer/home/clip-manifest.ts",
+   "size": 658,
+   "sha256": "08f4a77495820f006a9e499cd61e5554b036680fbd16cb3742f780303f05cf49"
+  },
+  {
+   "path": "client/src/viewer/home/clip-player.ts",
+   "size": 12761,
+   "sha256": "f0a44cc282c26ed67206a181c96d30d1ed96245b6214b71f7ec8464e2b4e92d2"
+  },
+  {
+   "path": "client/src/viewer/home/clip-rotation.ts",
+   "size": 673,
+   "sha256": "234eb54a2c485cb3cdf6f5c5dc3f1f81e0667f36d18531d3151bfcb065d2b1bf"
+  },
+  {
+   "path": "client/src/viewer/home/clip-scene.ts",
+   "size": 5193,
+   "sha256": "dd03de1b1a68e3946f1fd65eb21c2e33a53d2e4b1dc726edbe4d9f29f2e525d0"
+  },
+  {
+   "path": "client/src/viewer/home/clock.ts",
+   "size": 717,
+   "sha256": "ed5add984afc92ad78b9b1189a6f6ceb71fbfdd624eee8743b05618fd3313819"
+  },
+  {
+   "path": "client/src/viewer/home/connection.ts",
+   "size": 775,
+   "sha256": "98cfd7a9dc31d7df2f2ccd1613a7c859f2101bfbaadca81623e0edfe749ddae3"
+  },
+  {
+   "path": "client/src/viewer/home/cover-geometry.ts",
+   "size": 2072,
+   "sha256": "59e23b450656be600d2066662946819b67c8ddcb73f4e2e3474a78b1a8b20ec6"
+  },
+  {
+   "path": "client/src/viewer/home/dialogue-flow.ts",
+   "size": 8753,
+   "sha256": "cc5997a9550e4a6e14bd082ec2f6523b7e45199f2b6f51920ea8b6b0125ee84e"
+  },
+  {
+   "path": "client/src/viewer/home/dialogue-focus.ts",
+   "size": 726,
+   "sha256": "7a8e243b8c19c5be4a73707ccb2230fff5d7c0fe0bd5040f1c6bdf82e46c46f9"
+  },
+  {
+   "path": "client/src/viewer/home/dialogue-pace.ts",
+   "size": 1219,
+   "sha256": "ba87832762165a04f0d7f1deb0027b4c8a15ba7379e76dfe950692ee082a61b1"
+  },
+  {
+   "path": "client/src/viewer/home/dialogue-pages.ts",
+   "size": 2741,
+   "sha256": "665bcdd6f57848759c5206cb7364d5df267cbc96072b453e6618bde4eb592b9e"
+  },
+  {
+   "path": "client/src/viewer/home/dialogue-status.ts",
+   "size": 570,
+   "sha256": "0ec6872f7e3b91ab768a07fc9fb1e9265ede6bceaf008f9306cc3414ed93923d"
+  },
+  {
+   "path": "client/src/viewer/home/dialogue.ts",
+   "size": 10076,
+   "sha256": "97c2d8b294ede066e4b700ec0fb8611bea331ee86a39782992a218696dfb3bcf"
+  },
+  {
+   "path": "client/src/viewer/home/draft-send.ts",
+   "size": 287,
+   "sha256": "19a1455e3b148fe5bc09dd03667d92f155a9dc8d4078cf121c00989c8b07c6d9"
+  },
+  {
+   "path": "client/src/viewer/home/fallback-room.svg",
+   "size": 2278,
+   "sha256": "84cdcb80ddc094bf591b05dfb118729cec2d294182cc2ca4771c7afeda8ee99f"
+  },
+  {
+   "path": "client/src/viewer/home/fullscreen.ts",
+   "size": 1637,
+   "sha256": "c5dbf2603d645cf25811187e99b5a6b1803a578c15d08dd6148bb111d7f690fb"
+  },
+  {
+   "path": "client/src/viewer/home/gaze-watch.ts",
+   "size": 1727,
+   "sha256": "2fc64db0b698b7e5a1a8e7129545e7cb2992afb0b0244a98ca4095c7319cf787"
+  },
+  {
+   "path": "client/src/viewer/home/home-lines.json",
+   "size": 6535,
+   "sha256": "4a23a5b60186693718cab9e71539cd519ebfea06cab6e5cdab5600943ebab597"
+  },
+  {
+   "path": "client/src/viewer/home/home-lines.ts",
+   "size": 2634,
+   "sha256": "b3064b078f6541b550a3ce0a24cdccbdb4491b44f7d40415e54b093c713aacf0"
+  },
+  {
+   "path": "client/src/viewer/home/home-voice.ts",
+   "size": 2845,
+   "sha256": "97fbcff7477d8b876f3af219d1b9dbed2cb7f1b6e40fc11fe7a440980eb033a3"
+  },
+  {
+   "path": "client/src/viewer/home/home.css",
+   "size": 27841,
+   "sha256": "5853213456bcd842f9f8436a0bc71dbc08a7944fa412c90e90597b5b51f51866"
+  },
+  {
+   "path": "client/src/viewer/home/http-transport.ts",
+   "size": 1781,
+   "sha256": "7fc520c665eb76dbbc801556b5ccd4e204ff23a1e1cd5f3048db53eaf5310d41"
+  },
+  {
+   "path": "client/src/viewer/home/icons.ts",
+   "size": 2505,
+   "sha256": "757b8e2676c7b5c3ecae628dd0d8b38ec1bd52c90c669cbf4c4671caede37f33"
+  },
+  {
+   "path": "client/src/viewer/home/lean.ts",
+   "size": 610,
+   "sha256": "a74665daafd8bffa00c866f8e4be6321299b30137dacf1a2142bcadb08315ce8"
+  },
+  {
+   "path": "client/src/viewer/home/line-book.ts",
+   "size": 1363,
+   "sha256": "da924988aa9b37d1b6aff7e93b29180d1104e2fae3b565bfc080ce17be8ae041"
+  },
+  {
+   "path": "client/src/viewer/home/main.ts",
+   "size": 19763,
+   "sha256": "342c020d6a8219cdff403788d55619163e71edff214fcccb932c74ba51f8f303"
+  },
+  {
+   "path": "client/src/viewer/home/menu.ts",
+   "size": 4693,
+   "sha256": "f4c38760c63316c4fa9f1687573dac9e9552fcf3060f23eef21ce82fd461d0e7"
+  },
+  {
+   "path": "client/src/viewer/home/motion-clips.ts",
+   "size": 549,
+   "sha256": "bac82e07abfbf3e1ced45bb8b37c8177fbe5cae442817d87fed9678da421fa94"
+  },
+  {
+   "path": "client/src/viewer/home/muse-portrait.webp",
+   "size": 17532,
+   "sha256": "6c8a60326a12962362d105e198d74f83c26e9667c637dde9452890606511a3c0"
+  },
+  {
+   "path": "client/src/viewer/home/muse-zones.ts",
+   "size": 1616,
+   "sha256": "26ce1c53870707d690bb29d6db195b8e9ed6fadc85e82c667f66b81f78082a44"
+  },
+  {
+   "path": "client/src/viewer/home/notice-log.ts",
+   "size": 1740,
+   "sha256": "71b91b33b7dece78292463d27e26ca4f0d5a7e6cb4e998942a107af451a4df36"
+  },
+  {
+   "path": "client/src/viewer/home/notice-window.ts",
+   "size": 2369,
+   "sha256": "98d3726bb0b8cc2f7f648db6171de304489ff9dbf3eb1a8ad80f86497b5965a5"
+  },
+  {
+   "path": "client/src/viewer/home/page-lifecycle.ts",
+   "size": 762,
+   "sha256": "d6a92adfbc0419a0881183fba041e1c74eecc9be4fc775b8273b19917ce6a0c2"
+  },
+  {
+   "path": "client/src/viewer/home/phone-screen.ts",
+   "size": 930,
+   "sha256": "b8ad09bca7ef6d158c044ee502257140200a5d348823fc1e48959a8581e4a8c7"
+  },
+  {
+   "path": "client/src/viewer/home/pose-bridge.ts",
+   "size": 16836,
+   "sha256": "fe1c7c5cf8f3072ab1b3693a4552451d5deab212e8c3599366c55eb6efd151f7"
+  },
+  {
+   "path": "client/src/viewer/home/pose-change.ts",
+   "size": 1762,
+   "sha256": "4f05328bb24403d9db832b9371d9aac32a2d3b25d7848d41d01ca91e5167fcfc"
+  },
+  {
+   "path": "client/src/viewer/home/pose-flow.ts",
+   "size": 11608,
+   "sha256": "3e5c86d93a6b4897a31d438d5d99ad1e874a391b5d89b3aa5ff100e7b8f440e7"
+  },
+  {
+   "path": "client/src/viewer/home/reaction-settings.ts",
+   "size": 518,
+   "sha256": "71a71ce3073d79ae6e21a37882e770a102faaee16c3346eb94fb88a99b4ebc25"
+  },
+  {
+   "path": "client/src/viewer/home/reactions.ts",
+   "size": 8989,
+   "sha256": "ba1f6ba491df2d0da30555ff616315b8eb41ea017c0d70c0750ca65807c41c40"
+  },
+  {
+   "path": "client/src/viewer/home/reply-banner.ts",
+   "size": 1421,
+   "sha256": "d3bbf47e62826288d3747628e99cf1b28208a98ebf4e4e5740209689e2b607e0"
+  },
+  {
+   "path": "client/src/viewer/home/room-transport.ts",
+   "size": 2533,
+   "sha256": "92b13dde879765382b1ff2648726fc802a2480772f92c5190b806a2151e1cfcc"
+  },
+  {
+   "path": "client/src/viewer/home/scene-choice.ts",
+   "size": 2875,
+   "sha256": "4da393161636e275bb7a66cd97acff4e266882ac24f40e64d04af0d4052b43fc"
+  },
+  {
+   "path": "client/src/viewer/home/scenery-layer.ts",
+   "size": 2024,
+   "sha256": "0076d1ac852f16ed905bcec52ab0496911e8537f809d2de969fbedc1efb4fe88"
+  },
+  {
+   "path": "client/src/viewer/home/settings-window.ts",
+   "size": 11283,
+   "sha256": "e4db934778b12b6775535046861d93b013faa5de55066b8a74b55b02fc7bf16d"
+  },
+  {
+   "path": "client/src/viewer/home/situations.ts",
+   "size": 2622,
+   "sha256": "ae6058d39cda649840be3c85b82a5ad487452b85e6fb31db391dff5bee44235c"
+  },
+  {
+   "path": "client/src/viewer/home/space-framing.ts",
+   "size": 2024,
+   "sha256": "d1d1ec775579ea9793b81b44f3de22f8c4d66294ebdb978aa7ce50a3e7480505"
+  },
+  {
+   "path": "client/src/viewer/home/space-transport.ts",
+   "size": 21976,
+   "sha256": "563d7938bf37d57c9265d04fd1abd6343bd389b4b3523780fc4cf0edf50467de"
+  },
+  {
+   "path": "client/src/viewer/home/status-panel.ts",
+   "size": 3300,
+   "sha256": "8724cdd96969b74d0e8e752fae34b89b372cbbf282d1c178a94719b3730d2815"
+  },
+  {
+   "path": "client/src/viewer/home/steady-timer.ts",
+   "size": 210,
+   "sha256": "1938f26e588f1fefa75bfb8ec2e49b20a5345cb5a53457b00a3c846212b69268"
+  },
+  {
+   "path": "client/src/viewer/home/storage.ts",
+   "size": 805,
+   "sha256": "4069781e9af2e86ab7a2eea432d9653460a76e6fe4e006f62893bef4a2b60bd2"
+  },
+  {
+   "path": "client/src/viewer/home/time-format.ts",
+   "size": 697,
+   "sha256": "ff578a87c2b637a568490c76ace3fe31df7521f3d0414b8fcf7ca92dd4c3fbbd"
+  },
+  {
+   "path": "client/src/viewer/home/timed-sound.ts",
+   "size": 1170,
+   "sha256": "0b7352bf00abf32ef31f2abe057ecec36001b0c815c8d84b59ff8bd1b6aeb7f2"
+  },
+  {
+   "path": "client/src/viewer/home/todo-list.ts",
+   "size": 1033,
+   "sha256": "8baf74c18d43189d1bd5b7a539d754fa098045335f8318ee9b876a29b7619a53"
+  },
+  {
+   "path": "client/src/viewer/home/todo-store.ts",
+   "size": 1357,
+   "sha256": "f38741617b5ec66febee09dba7321031089b8f475fe378b38e5d27b085805b37"
+  },
+  {
+   "path": "client/src/viewer/home/todo-window.ts",
+   "size": 2490,
+   "sha256": "0fad7ad32070d24d4913eaecfd8e98183982f3ff881dd06fe9d511462d002ff1"
+  },
+  {
+   "path": "client/src/viewer/home/touch-areas.ts",
+   "size": 1666,
+   "sha256": "23ba0071bded7dce9845a9ec5fb8940cae71a7d86fb96e780ac19a317b57f249"
+  },
+  {
+   "path": "client/src/viewer/home/touch-gestures.ts",
+   "size": 2503,
+   "sha256": "3802f0b6a8032a5c3707ce9550d3256c72a77b6c7415fe6ff83761221118fbb9"
+  },
+  {
+   "path": "client/src/viewer/home/touch-input.ts",
+   "size": 2863,
+   "sha256": "443e593e2e64d2a9fa11eaf57198aa99a02c54e9c40d88ba9f0cf94b5dcabe76"
+  },
+  {
+   "path": "client/src/viewer/home/touch-light.ts",
+   "size": 4553,
+   "sha256": "794217b8e30448be34461f12b1cacb727fccd9cdc0a44022812f1df3d068a041"
+  },
+  {
+   "path": "client/src/viewer/home/touch-responder.ts",
+   "size": 3584,
+   "sha256": "6fae89891d32b05081be18f4369d711aadeee032e143aea0a2ca3eb9f90f04e5"
+  },
+  {
+   "path": "client/src/viewer/home/usage-battery.css",
+   "size": 2102,
+   "sha256": "16e2940311e5b88043b59eb20c3ef36922950d079b688c03788574493e5e78a7"
+  },
+  {
+   "path": "client/src/viewer/home/usage-battery.ts",
+   "size": 2186,
+   "sha256": "28fb0bc20a06190490ec9cdbefe3275966087a1500f9c4360bb09adcd3e8ffbc"
+  },
+  {
+   "path": "client/src/viewer/home/usage-feed.ts",
+   "size": 1792,
+   "sha256": "0920a45ca19fa2130ea289e96f43739478c1f1a69f064c96085067f63c0a4bd6"
+  },
+  {
+   "path": "client/src/viewer/home/usage-week.ts",
+   "size": 6117,
+   "sha256": "5fd524e7f2cd7a27e8ba89809727ad6835f5832e9c402f650d4f5f2e4ef11696"
+  },
+  {
+   "path": "client/src/viewer/home/usage-window.css",
+   "size": 3719,
+   "sha256": "6c8a5abadf15aa47b778ee81e7d94fff607654536ffe02287715c11d00eb1987"
+  },
+  {
+   "path": "client/src/viewer/home/usage-window.ts",
+   "size": 11426,
+   "sha256": "e6d91eeea54e52dce2a98d31f1547dc51c84765e175ad42f1ecb06e0af02780e"
+  },
+  {
+   "path": "client/src/viewer/home/usage.ts",
+   "size": 599,
+   "sha256": "80743fcae8e3db2228fb17b37a7f32fbf0a68e102ab450d6b4e4ef49e4b4eaa8"
+  },
+  {
+   "path": "client/src/viewer/home/way-finder.ts",
+   "size": 9938,
+   "sha256": "a929ab6bd6477c922fa8b14cbabf67d6c6fe431000536f5657dfb7f9b1167f7f"
+  },
+  {
+   "path": "client/src/viewer/home/way-home.ts",
+   "size": 3394,
+   "sha256": "8c5d0c8e48224f612893c17101044bf6e03d927149b909db4e6bb3a823fc58c6"
+  },
+  {
+   "path": "client/src/viewer/home/window-cues.ts",
+   "size": 577,
+   "sha256": "976a623d2885283fd7b22f9854418946f10adda1957ace2daa924dd7ea414175"
+  },
+  {
+   "path": "client/src/viewer/home/window-desk.ts",
+   "size": 13326,
+   "sha256": "c559feb19252657b5c81fab98efbbe42bbcf7bb7b4b5e6122c42f2fe9a2ee41b"
+  },
+  {
+   "path": "client/src/viewer/home/window-layout.ts",
+   "size": 2372,
+   "sha256": "81d03fa7347e0fe4269af269b6ce91440af839006e5644084d7caaac5fd7ca70"
+  },
+  {
+   "path": "client/src/viewer/home/window-motion.css",
+   "size": 2158,
+   "sha256": "b669bc7e1b058c000958b0a399b7cb4321d0d30a56391f7585eca0c88865813d"
+  },
+  {
+   "path": "client/src/viewer/home/window-motion.ts",
+   "size": 4884,
+   "sha256": "348012c6dc00a75850e1bb807da57b49923e9a78daba95e2076ca5182168d264"
+  },
+  {
+   "path": "client/src/viewer/home/window-placement.ts",
+   "size": 3142,
+   "sha256": "ce214ed79770e241fdae9d259fbb375164d3721ef02df0c15290e200cd590e91"
+  },
+  {
+   "path": "client/src/viewer/home-scenes.d.mts",
+   "size": 376,
+   "sha256": "effb63c6b7c130ea89ec2b2cb762676be7065689674a978eeb611e085561cb77"
+  },
+  {
+   "path": "client/src/viewer/home-scenes.json",
+   "size": 263,
+   "sha256": "153169a03e07b35faa13deb8fd030fedbf8e347ff7a94ef1c7c2ee629c541322"
+  },
+  {
+   "path": "client/src/viewer/home-scenes.mjs",
+   "size": 682,
+   "sha256": "a7497cada735841df9388f03140bc770fa503b2fe8c7d17fc53635d6dc52c272"
+  },
+  {
+   "path": "client/src/viewer/math.ts",
+   "size": 1825,
+   "sha256": "b6dcbb04df22a9d470de3656d92117b48ae796ad76e2917698321ee4635fbb51"
+  },
+  {
+   "path": "client/src/viewer/motions.ts",
+   "size": 226,
+   "sha256": "c16083015ad1ad686c16421a6db71b239331137e68c838759c3f1d448521b0a7"
+  },
+  {
+   "path": "client/src/viewer/parameters.ts",
+   "size": 1774,
+   "sha256": "9183f7b6585f411ebfb8c42fd5925f2bc77c914dbb3e3812beb617f7c0734ed0"
+  },
+  {
+   "path": "client/src/viewer/pose.ts",
+   "size": 133,
+   "sha256": "7e93b19819c80b6b76d169836a50a1a29ccb59a6503705a157b45b9feccb6ca0"
+  },
+  {
+   "path": "client/src/viewer-entry.ts",
+   "size": 191,
+   "sha256": "a3311bb17d69a6e5cfabf18a98adbcb13557ada8e8b5527b5b1d7477a884986d"
+  },
+  {
+   "path": "drizzle/0002_muse_room.sql",
+   "size": 775,
+   "sha256": "15eb1c8de0bfd96d326c3ff7b73614e60283ba3e99564fa74dd34c7016bc1a61"
+  },
+  {
+   "path": "INSTALL-PROMPT.txt",
+   "size": 1242,
+   "sha256": "1d86e3aa4a880649bbe56b45d18caef329ab1015b7b13f14b3f56eb16c54817a"
+  },
+  {
+   "path": "package.json",
+   "size": 132,
+   "sha256": "79e6b15cb261f14baaa58d9365154d4e8d148c3667b30a5e4f21b1f39cd56caa"
+  },
+  {
+   "path": "scripts/lib/irodori.js",
+   "size": 4933,
+   "sha256": "5a48f856ba8395aed8d29b0f62934bc5e8c874afca9e90f861a936a1cb2eea76"
+  },
+  {
+   "path": "scripts/lib/usage/command.js",
+   "size": 1343,
+   "sha256": "aadfc7262ae76bbff4c87249338abae32194275a26926b7ccec8d25652fbf47e"
+  },
+  {
+   "path": "scripts/lib/usage/history.js",
+   "size": 2032,
+   "sha256": "d147fb9a672ef735557a198d298f87284fffb391c428d2a8c66b949392d44124"
+  },
+  {
+   "path": "scripts/lib/usage/parse.js",
+   "size": 2531,
+   "sha256": "844511ceb2952df6441a189349eda9f5752233a53c3c8dfff1039e1eb8667d69"
+  },
+  {
+   "path": "scripts/lib/usage/service.js",
+   "size": 3229,
+   "sha256": "132ba087ea298bc8ab46c44cd5a1d2992d673f690e5a64ad62e5b1e99ef4bd9a"
+  },
+  {
+   "path": "scripts/lib/voice/engine.js",
+   "size": 8472,
+   "sha256": "a0074f403344eb898515c5aa5072e57c9b3f2d8247af6bfd331745d620bb793a"
+  },
+  {
+   "path": "scripts/lib/voice/install.js",
+   "size": 9981,
+   "sha256": "e166fd3b4d728d7f8fe6d5c2fc747f2d599a6805498c6e735994593b4bd8ceb8"
+  },
+  {
+   "path": "scripts/lib/voice/release.js",
+   "size": 3396,
+   "sha256": "53f6ef502b6d48c8146fdbb3393b3f02d71e03b3606d38a3d6c73c93fd6b38ea"
+  },
+  {
+   "path": "scripts/lib/voice/wav.js",
+   "size": 687,
+   "sha256": "3e2633752acabe8558d4c2a613d8e63aeaf6282a6d4a4376f967d8459ebd0d87"
+  },
+  {
+   "path": "scripts/lib-paths.mjs",
+   "size": 1946,
+   "sha256": "03faed8f28dee10a289a7c968ef501d817b9057b31cab4d67352ce541b87d7cf"
+  },
+  {
+   "path": "scripts/speak-turn.mjs",
+   "size": 8757,
+   "sha256": "5560ffdf98215d8f77be5a2d98542be38ac0d055153eb8c2b26cfd793380ab83"
+  },
+  {
+   "path": "scripts/stage-videos.mjs",
+   "size": 6920,
+   "sha256": "673a2a19662533c02eac3e2cc47b8084b87cc535155c2f2f0f4f7ba3d5a1c7e6"
+  },
+  {
+   "path": "scripts/sync-usage.mjs",
+   "size": 2803,
+   "sha256": "8a1f596bcaf29448fc866dbf3dddb14ced0d99bf6b1498424450f9c7e62bcc0d"
+  },
+  {
+   "path": "scripts/voice-backend.mjs",
+   "size": 6082,
+   "sha256": "d0e47c471fde788c8a1cbb5c2e658617ee94910d6846e3df3ffc770f669a0376"
+  },
+  {
+   "path": "scripts/voice-daemon.mjs",
+   "size": 5276,
+   "sha256": "ec54711c686752ab2e5c0736f55a3c0afa836daae96e1369306fb1dc9f2c3ed9"
+  },
+  {
+   "path": "server/src/actions.ts",
+   "size": 15586,
+   "sha256": "327249b92622814245bd31c7215c07adf53c95a89a652aa6fc61df707f47c7f8"
+  },
+  {
+   "path": "server/src/config.json",
+   "size": 274,
+   "sha256": "64b42a774bd7bfc1051f79f0ff1897c6e65a37b1ee7722cffb31343fc8585890"
+  },
+  {
+   "path": "server/src/privileged.ts",
+   "size": 2182,
+   "sha256": "84092292756af7a6a2c9244f5c126f08753453c4e01b73203c23a650d23ae635"
+  },
+  {
+   "path": "server/src/prompt.ts",
+   "size": 7204,
+   "sha256": "163f96c5f3df8af34a3c80158e89dad0f4a43c956037c1ba1191a2bf67800f80"
+  },
+  {
+   "path": "server/src/schema.ts",
+   "size": 1306,
+   "sha256": "19da4a836c5cb84d474e13e021f3f700691817aa52dd8faab5b3362831767464"
+  },
+  {
+   "path": "stills/index.json",
+   "size": 413,
+   "sha256": "023dd2bceef73d40670ccdc5dfd0d76ed33043e1f7fba4c9f3911a0431f32d88"
+  },
+  {
+   "path": "stills/prone-v1/poster.webp",
+   "size": 1172380,
+   "sha256": "da41b30525fad2088511be091e701d92c0c84fa36ce2a75c838281f556e29493"
+  },
+  {
+   "path": "stills/seated-v1/poster.webp",
+   "size": 986112,
+   "sha256": "3ed871e83353272f88b1d3e9667cfebab1153428ec14c79fd827004ef287b5ff"
+  },
+  {
+   "path": "stills/v2/base.webp",
+   "size": 115796,
+   "sha256": "602a50ea44cc0ed6e16ae796e2b4061c68d9b2a9080c344651840794470df84d"
+  }
+ ]
+}

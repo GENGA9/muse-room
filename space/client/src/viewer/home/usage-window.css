@@ -1,0 +1,215 @@
+.window[data-window="usage"]:not([data-fill]) {
+  width: min(30rem, calc(100vw - 16px));
+  height: auto;
+  max-height: calc(100% - 16px);
+}
+
+.usage-view {
+  gap: 0.65rem;
+  padding: 0.7rem 1.2rem 0.8rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--field-line) transparent;
+}
+
+.usage-view p {
+  margin: 0;
+  word-break: keep-all;
+}
+
+.usage-view > * {
+  flex: none;
+}
+
+.usage-headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.3rem;
+}
+
+.usage-headline span {
+  font-weight: 700;
+}
+
+.usage-headline b {
+  font-size: 2.8rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-marker-row {
+  display: block;
+  position: relative;
+  height: 0.8rem;
+  margin: 0.15rem calc(0.6rem + 3px) 0 3px;
+}
+
+.usage-marker {
+  position: absolute;
+  top: 0;
+  width: 0.9rem;
+  height: 0.65rem;
+  background: var(--ink);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transform: translateX(-50%);
+}
+
+.usage-pace {
+  padding-top: 0.2rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.usage-marker-note,
+.usage-problem,
+.usage-day-detail,
+.usage-previous,
+.usage-week header small,
+.usage-meta span,
+.usage-meta small {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.usage-warning {
+  margin-top: 0.3rem;
+  font-weight: 700;
+}
+
+.usage-warning[data-tone="low"] {
+  color: #8a4b08;
+}
+
+.usage-warning[data-tone="critical"] {
+  color: var(--alert);
+}
+
+.usage-problem {
+  padding-top: 0.3rem;
+}
+
+.usage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0;
+  border-block: 1px solid var(--line);
+}
+
+.usage-meta p {
+  display: grid;
+}
+
+.usage-meta p b {
+  font-size: 1.1rem;
+}
+
+.usage-reading {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-left: auto;
+}
+
+.usage-reading button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.usage-week header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+.usage-week h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.usage-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0.3rem 0;
+}
+
+.usage-day {
+  display: grid;
+  grid-template-rows: 2.6rem 5.4rem auto;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0;
+  border-radius: var(--radius-control);
+}
+
+.usage-day[data-chosen] {
+  background: var(--tint);
+}
+
+.usage-day-value {
+  align-self: end;
+  font-size: 0.84rem;
+  line-height: 1.25;
+  font-weight: 700;
+  text-align: center;
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-day-name {
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+.usage-day[data-phase="today"] .usage-day-name {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.usage-day[data-missing] .usage-day-value {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.usage-day[data-missing] .battery-body {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--field-line);
+}
+
+.usage-day[data-missing] .battery-body i {
+  background: transparent;
+}
+
+.usage-day[data-missing] .battery-nub {
+  background: var(--field-line);
+}
+
+.usage-day[data-phase="future"] .battery {
+  opacity: 0.4;
+}
+
+.usage-previous {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.window[data-window="usage"][data-fill] .window-bar {
+  display: flex;
+  height: auto;
+  min-height: 3rem;
+  padding: env(safe-area-inset-top) max(0.6rem, env(safe-area-inset-right)) 0 env(safe-area-inset-left);
+  cursor: default;
+}
+
+.window[data-window="usage"][data-fill] .usage-view {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}

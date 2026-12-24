@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { rmSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createCueApp } from "../cue-app.js";
-import { wavDurationSeconds } from "../say.js";
+import { SayError } from "../irodori.js";
+import { parseJsonObject, wavDurationSeconds } from "../say.js";
 import { resolveServedFile, sendFile } from "../files.js";
 import { CpuVoiceEngine } from "../voice/engine.js";
 import { launchPlan } from "../voice/release.js";
@@ -13,6 +14,8 @@ import { ensureDataHome, loadSettings, runFile, sessionSecret, SettingsError } f
 
 export const APP_NAME = "muse-room";
 export const SPEECH_CHECK_TEXT = "おかえりなさいませ。";
+const MAX_SPEECH_BODY_BYTES = 16 * 1024;
+const MAX_SPEECH_TEXT_LENGTH = 300;
 const DEFAULT_WEB_ROOT = fileURLToPath(new URL("../../../web/", import.meta.url));
 const API_PATH = /^\/(cue|say|voice|speech|inbox|apps|audio)(\/|$)/;
 const WEB_TYPES = {
@@ -20,6 +23,7 @@ const WEB_TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".iki": "application/json",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -36,6 +40,7 @@ const SECURITY_HEADERS = {
     "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; " +
     "connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'",
 };
+const AVATAR_POLICY = SECURITY_HEADERS["Content-Security-Policy"].replace("connect-src 'self';", "connect-src 'self' data:;");
 
 function sendStatus(response, status, body) {
   response.statusCode = status;
@@ -49,16 +54,31 @@ function isSameMachine(request) {
   return !isProxied(request) && (remoteAddress === localAddress || /^(127\.|::1$|::ffff:127\.)/.test(remoteAddress ?? ""));
 }
 
+function configuredModelPath(webRoot) {
+  try {
+    const { modelUrl } = JSON.parse(readFileSync(join(webRoot, "config.json"), "utf8"));
+    if (typeof modelUrl === "string" && /^(?:[\w-]+\/)*[\w-]+\.iki$/.test(modelUrl)) return `/${modelUrl}`;
+  } catch {
+  }
+  return null;
+}
+
 function staticHandler(webRoot) {
+  const modelPath = configuredModelPath(webRoot);
   return (request, response) => {
     if (request.method !== "GET" && request.method !== "HEAD") {
       response.setHeader("Allow", "GET, HEAD");
       return sendStatus(response, 405, { error: "method not allowed" });
     }
     const address = /^\/(\?|$)/.test(request.url) ? "/home.html" : request.url;
+    const path = address.split("?", 1)[0];
     const file = resolveServedFile(webRoot, address, WEB_TYPES);
+    if (file?.toLowerCase().endsWith(".iki") && path !== modelPath) {
+      return sendStatus(response, 404, { error: "not found" });
+    }
     const stats = file ? statSync(file, { throwIfNoEntry: false }) : undefined;
     if (!file || !stats?.isFile()) return sendStatus(response, 404, { error: "not found" });
+    if (path === "/index.html") response.setHeader("Content-Security-Policy", AVATAR_POLICY);
     sendFile(request, response, file, stats, WEB_TYPES);
   };
 }
@@ -78,6 +98,36 @@ async function checkSpeech(voice) {
   };
 }
 
+function readLimitedBody(request) {
+  return new Promise((resolveBody, rejectBody) => {
+    const chunks = [];
+    let total = 0;
+    request.on("data", (chunk) => {
+      total += chunk.length;
+      if (total <= MAX_SPEECH_BODY_BYTES) chunks.push(chunk);
+    });
+    request.on("end", () => {
+      if (total > MAX_SPEECH_BODY_BYTES) rejectBody(new SayError(413, "본문이 너무 큽니다."));
+      else resolveBody(Buffer.concat(chunks));
+    });
+    request.on("error", rejectBody);
+  });
+}
+
+async function sendSynthesized(voice, request, response) {
+  const { text, seed = 1 } = parseJsonObject(await readLimitedBody(request));
+  if (typeof text !== "string" || text.trim() === "" || [...text].length > MAX_SPEECH_TEXT_LENGTH) {
+    throw new SayError(400, `text는 1자부터 ${MAX_SPEECH_TEXT_LENGTH}자까지입니다.`);
+  }
+  if (!Number.isSafeInteger(seed)) throw new SayError(400, "seed는 정수여야 합니다.");
+  if (!voice) throw new SayError(503, "이 방은 자체 음성 엔진을 쓰지 않습니다.");
+  const wav = await voice.synthesize(text.trim(), seed);
+  response.statusCode = 200;
+  response.setHeader("Content-Type", "audio/wav");
+  response.setHeader("Content-Length", wav.length);
+  response.end(wav);
+}
+
 function speechHandler(voice) {
   const external = { state: "external", reason: "MUSE_TTS_SERVER의 음성 서버를 씁니다." };
   const actions = {
@@ -90,12 +140,14 @@ function speechHandler(voice) {
   };
   return async (request, response, pathname) => {
     const action = `${request.method} ${pathname}`;
-    if (!Object.hasOwn(actions, action)) return sendStatus(response, 404, { error: "not found" });
-    request.resume();
+    const synthesizing = action === "POST /speech/synthesize";
+    if (!synthesizing && !Object.hasOwn(actions, action)) return sendStatus(response, 404, { error: "not found" });
     try {
+      if (synthesizing) return await sendSynthesized(voice, request, response);
+      request.resume();
       sendStatus(response, 200, await actions[action]());
     } catch (error) {
-      console.error(`speech check failed: ${error.message}`);
+      console.error(`speech ${synthesizing ? "synthesize" : "check"} failed: ${error.message}`);
       sendStatus(response, error.status ?? 500, { error: error.message });
     }
   };

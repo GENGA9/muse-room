@@ -1,0 +1,91 @@
+#muse-room {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--backdrop);
+}
+
+#muse-room .menu-label {
+  max-width: none;
+  padding-inline: 0.35rem;
+}
+
+@media (min-aspect-ratio: 1) {
+  #muse-room {
+    --talk-height: min(22vh, 7.7rem);
+  }
+}
+
+@media (max-width: 640px) and (max-aspect-ratio: 1) {
+  #muse-room #status-panel {
+    position: fixed;
+    right: 0.4rem;
+    bottom: calc(var(--talk-height) + 0.4rem);
+    left: 0.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: auto;
+  }
+
+  #muse-room #status-panel h1,
+  #muse-room #usage .battery,
+  #muse-room #usage small {
+    display: none;
+  }
+
+  #muse-room #connection {
+    padding: 0.3rem 0.7rem;
+  }
+
+  #muse-room #usage {
+    display: flex;
+    gap: 0.4rem;
+    width: auto;
+    padding: 0.3rem 0.7rem;
+  }
+
+  #muse-room #clock {
+    position: fixed;
+    top: 0.4rem;
+    right: 0;
+    margin: 0;
+    padding: 0.1rem 0.6rem;
+  }
+
+  #muse-room #clock b {
+    font-size: 1.25rem;
+  }
+
+  #muse-room #clock span {
+    display: none;
+  }
+
+  #muse-room .fullscreen-button {
+    position: fixed;
+    top: 3.2rem;
+    right: 0.4rem;
+  }
+
+  #muse-room #menu {
+    position: fixed;
+    top: 41%;
+    bottom: calc(var(--talk-height) + 3.2rem);
+    left: 0.4rem;
+  }
+
+  #muse-room #notes {
+    position: fixed;
+    right: 0;
+    bottom: calc(var(--talk-height) + 3.2rem);
+    left: 11rem;
+    pointer-events: none;
+  }
+
+  #muse-room #notes > * {
+    pointer-events: auto;
+  }
+}

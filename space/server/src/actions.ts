@@ -1,0 +1,489 @@
+import { defineAction, z, type ActionsModule, type Ctx } from "@hatch/space-sdk";
+import { asc, desc, eq, inArray } from "drizzle-orm";
+import { contracts } from "@space/privileged";
+import * as schema from "./schema";
+import {
+  buildReplyPrompt,
+  buildWarmVoicePrompt,
+  normalizeExpression,
+  normalizeMotion,
+  ROOM_EXPRESSIONS,
+  ROOM_MOTIONS,
+} from "./prompt";
+
+const HISTORY_TURNS = 10;
+const STATE_TURN_LIMIT = 40;
+const WARM_AFTER_MS = 10 * 60_000;
+const DEDUPE_WINDOW_MS = 15_000;
+
+const segmentInputSchema = z.object({
+  seq: z.number().int().min(1).max(32).optional(),
+  text: z.string().trim().min(1).max(300),
+  display: z.string().trim().min(1).max(400),
+  expression: z.string().optional(),
+  motion: z.string().nullable().optional(),
+});
+
+const segmentOutputSchema = z.object({
+  seq: z.number().int(),
+  text: z.string(),
+  display: z.string(),
+  expression: z.string(),
+  motion: z.string().nullable(),
+});
+
+const turnOutputSchema = z.object({
+  id: z.number().int(),
+  userText: z.string(),
+  createdAt: z.string(),
+  dispatched: z.boolean(),
+  done: z.boolean(),
+  repliedAt: z.string().nullable(),
+  error: z.string().nullable(),
+  segments: z.array(segmentOutputSchema),
+});
+
+const usageSampleSchema = z.object({
+  at: z.number(),
+  used: z.number(),
+  resetsAt: z.number().nullable(),
+});
+
+const usageStateSchema = z.object({
+  supported: z.boolean(),
+  used: z.number().nullable(),
+  resetsAt: z.number().nullable(),
+  resetsLabel: z.string().nullable(),
+  readAt: z.number().nullable(),
+  problem: z.string().nullable(),
+  reading: z.boolean(),
+  refreshableAt: z.number(),
+  now: z.number(),
+  samples: z.array(usageSampleSchema),
+});
+
+type TurnRow = typeof schema.roomTurns.$inferSelect;
+type SegmentRow = typeof schema.roomTurnSegments.$inferSelect;
+type SettingRow = typeof schema.roomSettings.$inferSelect;
+
+function toSegment(row: SegmentRow) {
+  return {
+    seq: row.seq,
+    text: row.text,
+    display: row.display,
+    expression: normalizeExpression(row.expression),
+    motion: normalizeMotion(row.motion),
+  };
+}
+
+function toTurn(row: TurnRow, segments: readonly SegmentRow[]) {
+  const ordered = [...segments].sort((a, b) => a.seq - b.seq).map(toSegment);
+  return {
+    id: row.id,
+    userText: row.userText,
+    createdAt: row.createdAt.toISOString(),
+    dispatched: row.dispatched === 1,
+    done: row.done === 1,
+    repliedAt: row.repliedAt ? row.repliedAt.toISOString() : null,
+    error: row.error,
+    segments: ordered,
+  };
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function emptyUsageState(now: number) {
+  return {
+    supported: false,
+    used: null,
+    resetsAt: null,
+    resetsLabel: null,
+    readAt: null,
+    problem: null,
+    reading: false,
+    refreshableAt: now,
+    now,
+    samples: [],
+  };
+}
+
+function parseUsageJson(raw: string | null, now: number) {
+  if (!raw) return emptyUsageState(now);
+  try {
+    const parsed = usageStateSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success) return emptyUsageState(now);
+    const data = parsed.data;
+    const expired = data.resetsAt !== null && now >= data.resetsAt && (data.readAt ?? 0) < data.resetsAt;
+    return {
+      ...data,
+      used: expired ? null : data.used,
+      problem: expired ? "expired" : data.problem,
+      now,
+    };
+  } catch {
+    return emptyUsageState(now);
+  }
+}
+
+async function groupSegmentsByTurn(
+  ctx: Ctx,
+  turnIds: number[],
+): Promise<Map<number, SegmentRow[]>> {
+  const db = ctx.db<typeof schema>();
+  const grouped = new Map<number, SegmentRow[]>();
+  if (turnIds.length === 0) return grouped;
+  const rows = await db
+    .select()
+    .from(schema.roomTurnSegments)
+    .where(inArray(schema.roomTurnSegments.turnId, turnIds))
+    .orderBy(asc(schema.roomTurnSegments.seq));
+  for (const row of rows) {
+    const list = grouped.get(row.turnId);
+    if (list) list.push(row);
+    else grouped.set(row.turnId, [row]);
+  }
+  return grouped;
+}
+
+export const Actions = {
+  getRoomState: defineAction({
+    description: "뮤즈 룸의 최근 대화 내역과 저장된 설정을 반환합니다.",
+    request: z.object({}),
+    response: z.object({
+      turns: z.array(turnOutputSchema),
+      settings: z.record(z.string(), z.string()),
+    }),
+    async handler(ctx) {
+      const db = ctx.db<typeof schema>();
+      const recentTurns = await db
+        .select()
+        .from(schema.roomTurns)
+        .orderBy(desc(schema.roomTurns.id))
+        .limit(STATE_TURN_LIMIT);
+      const orderedTurns = recentTurns.reverse();
+      const segmentMap = await groupSegmentsByTurn(
+        ctx,
+        orderedTurns.map((turn: TurnRow) => turn.id),
+      );
+      const settingRows = await db.select().from(schema.roomSettings);
+      return {
+        turns: orderedTurns.map((turn: TurnRow) => toTurn(turn, segmentMap.get(turn.id) ?? [])),
+        settings: Object.fromEntries(settingRows.map((row: SettingRow) => [row.key, row.value])),
+      };
+    },
+  }),
+
+  sendMessage: defineAction({
+    description: "사용자의 말을 저장하고 뮤즈 에이전트를 즉시 깨워 글과 음성으로 답하게 합니다.",
+    request: z.object({
+      text: z.string().trim().min(1).max(300),
+      clientMessageId: z.string().trim().min(1).max(120).optional(),
+      force: z.boolean().optional(),
+    }),
+    response: z.object({
+      turn: turnOutputSchema,
+      deduped: z.boolean(),
+    }),
+    async handler(ctx, args) {
+      const db = ctx.db<typeof schema>();
+      if (args.clientMessageId && !args.force) {
+        const [existing] = await db
+          .select()
+          .from(schema.roomTurns)
+          .where(eq(schema.roomTurns.clientMessageId, args.clientMessageId))
+          .limit(1);
+        if (existing) {
+          const segments = await db
+            .select()
+            .from(schema.roomTurnSegments)
+            .where(eq(schema.roomTurnSegments.turnId, existing.id))
+            .orderBy(asc(schema.roomTurnSegments.seq));
+          return { turn: toTurn(existing, segments), deduped: true };
+        }
+      }
+
+      const recent = await db
+        .select()
+        .from(schema.roomTurns)
+        .orderBy(desc(schema.roomTurns.id))
+        .limit(HISTORY_TURNS);
+      const latest = recent[0];
+      const nowMs = Date.now();
+      if (
+        !args.force &&
+        latest &&
+        latest.userText === args.text &&
+        latest.error === null &&
+        nowMs - latest.createdAt.getTime() < DEDUPE_WINDOW_MS &&
+        latest.done === 0
+      ) {
+        const segments = await db
+          .select()
+          .from(schema.roomTurnSegments)
+          .where(eq(schema.roomTurnSegments.turnId, latest.id))
+          .orderBy(asc(schema.roomTurnSegments.seq));
+        return { turn: toTurn(latest, segments), deduped: true };
+      }
+
+      const historyTurns = recent.reverse();
+      const historySegments = await groupSegmentsByTurn(
+        ctx,
+        historyTurns.map((turn: TurnRow) => turn.id),
+      );
+      const [inserted] = await db
+        .insert(schema.roomTurns)
+        .values({
+          clientMessageId: args.clientMessageId ?? null,
+          userText: args.text,
+          createdAt: new Date(nowMs),
+          dispatched: 0,
+          done: 0,
+        })
+        .returning();
+      if (!inserted) throw new Error("말을 저장하지 못했습니다.");
+
+      const prompt = buildReplyPrompt({
+        turnId: inserted.id,
+        userText: args.text,
+        history: historyTurns.map((turn: TurnRow) => ({
+          userText: turn.userText,
+          segments: (historySegments.get(turn.id) ?? []).map((seg: SegmentRow) => ({
+            seq: seg.seq,
+            display: seg.display,
+            text: seg.text,
+          })),
+        })),
+      });
+
+      let dispatched = false;
+      let error: string | null = null;
+      try {
+        const result = await ctx.agent.spawnTask(prompt, {
+          expectsAction: "saveReply",
+          allowParallel: true,
+          dedupeKey: `muse-room-turn-${inserted.id}`,
+        });
+        dispatched = result.ok;
+        if (!result.ok) error = result.error ?? "뮤즈를 깨우지 못했습니다.";
+      } catch (err) {
+        error = errorMessage(err);
+      }
+
+      const [updated] = await db
+        .update(schema.roomTurns)
+        .set({ dispatched: dispatched ? 1 : 0, error })
+        .where(eq(schema.roomTurns.id, inserted.id))
+        .returning();
+
+      return { turn: toTurn(updated ?? inserted, []), deduped: false };
+    },
+  }),
+
+  saveReply: defineAction({
+    description: `뮤즈 에이전트가 한 턴의 답을 문장별로 저장합니다. 각 문장은 일본어 음성용 text, 한국어 표시용 display, expression(${ROOM_EXPRESSIONS.join("/")}), motion(${ROOM_MOTIONS.join("/")})을 가집니다.`,
+    request: z.object({
+      turnId: z.number().int().positive(),
+      segments: z.array(segmentInputSchema).min(1).max(8),
+      done: z.boolean().optional(),
+    }),
+    response: z.object({
+      ok: z.boolean(),
+      savedCount: z.number().int(),
+      done: z.boolean(),
+    }),
+    async handler(ctx, args) {
+      const db = ctx.db<typeof schema>();
+      const [turn] = await db
+        .select()
+        .from(schema.roomTurns)
+        .where(eq(schema.roomTurns.id, args.turnId))
+        .limit(1);
+      if (!turn) throw new Error(`대화 턴을 찾을 수 없습니다: ${args.turnId}`);
+
+      const existing = await db
+        .select()
+        .from(schema.roomTurnSegments)
+        .where(eq(schema.roomTurnSegments.turnId, args.turnId))
+        .orderBy(asc(schema.roomTurnSegments.seq));
+      let maxSeq = existing.reduce((max: number, row: SegmentRow) => Math.max(max, row.seq), 0);
+      const now = new Date();
+      let savedCount = 0;
+
+      for (const raw of args.segments) {
+        const text = raw.text.trim();
+        const display = raw.display.trim();
+        if (!text || !display) continue;
+        const seq = raw.seq ?? ++maxSeq;
+        if (seq > maxSeq) maxSeq = seq;
+        const expression = normalizeExpression(raw.expression);
+        const motion = normalizeMotion(raw.motion);
+        await db
+          .insert(schema.roomTurnSegments)
+          .values({
+            turnId: args.turnId,
+            seq,
+            text,
+            display,
+            expression,
+            motion,
+            createdAt: now,
+          })
+          .onConflictDoUpdate({
+            target: [schema.roomTurnSegments.turnId, schema.roomTurnSegments.seq],
+            set: { text, display, expression, motion },
+          });
+        savedCount++;
+      }
+
+      if (savedCount === 0) throw new Error("저장할 문장이 없습니다.");
+
+      const markDone = turn.done === 1 || args.done !== false;
+      await db
+        .update(schema.roomTurns)
+        .set({
+          repliedAt: turn.repliedAt ?? now,
+          done: markDone ? 1 : 0,
+          error: null,
+        })
+        .where(eq(schema.roomTurns.id, args.turnId));
+
+      return { ok: true, savedCount, done: markDone };
+    },
+  }),
+
+  getTurn: defineAction({
+    description: "특정 대화 턴의 현재 상태와 저장된 문장 목록을 반환합니다.",
+    request: z.object({
+      turnId: z.number().int().positive(),
+    }),
+    response: z.object({
+      turn: turnOutputSchema.nullable(),
+    }),
+    async handler(ctx, args) {
+      const db = ctx.db<typeof schema>();
+      const [turn] = await db
+        .select()
+        .from(schema.roomTurns)
+        .where(eq(schema.roomTurns.id, args.turnId))
+        .limit(1);
+      if (!turn) return { turn: null };
+      const segments = await db
+        .select()
+        .from(schema.roomTurnSegments)
+        .where(eq(schema.roomTurnSegments.turnId, turn.id))
+        .orderBy(asc(schema.roomTurnSegments.seq));
+      return { turn: toTurn(turn, segments) };
+    },
+  }),
+
+  readVoice: defineAction({
+    description: "VM 스크립트가 shared/voice에 만든 문장별 WAV 음성을 읽어 base64로 반환합니다.",
+    request: z.object({
+      name: z.string().regex(/^turn-\d+-\d+\.wav$/),
+    }),
+    response: z.object({
+      found: z.boolean(),
+      audio: z.string(),
+      status: z.string().nullable(),
+    }),
+    privileged: [contracts.readVoice],
+    async handler(ctx, args) {
+      const db = ctx.db<typeof schema>();
+      const [turn] = await db
+        .select()
+        .from(schema.roomTurns)
+        .where(eq(schema.roomTurns.id, Number(args.name.split("-")[1])))
+        .limit(1);
+      return ctx.executePrivileged(contracts.readVoice, {
+        name: args.name,
+        ...(turn ? { since: turn.createdAt.getTime() } : {}),
+      });
+    },
+  }),
+
+  prepareVoice: defineAction({
+    description: "방을 열 때 VM의 음성 엔진(irodori-cpu)과 사용량 파일이 준비되도록 에이전트 작업을 요청합니다.",
+    request: z.object({}),
+    response: z.object({
+      started: z.boolean(),
+    }),
+    async handler(ctx) {
+      const db = ctx.db<typeof schema>();
+      const settingRows = await db.select().from(schema.roomSettings);
+      const settings = new Map<string, string>(settingRows.map((row: SettingRow) => [row.key, row.value]));
+      if (settings.get("voice") === "off") return { started: false };
+      const [latest] = await db.select().from(schema.roomTurns).orderBy(desc(schema.roomTurns.id)).limit(1);
+      const nowMs = Date.now();
+      const lastActive = Math.max(latest ? latest.createdAt.getTime() : 0, Number(settings.get("voiceWarmedAt") ?? 0));
+      if (nowMs - lastActive < WARM_AFTER_MS) return { started: false };
+
+      await db
+        .insert(schema.roomSettings)
+        .values({ key: "voiceWarmedAt", value: String(nowMs) })
+        .onConflictDoUpdate({
+          target: schema.roomSettings.key,
+          set: { value: String(nowMs) },
+        });
+
+      const bucket = Math.floor(nowMs / WARM_AFTER_MS);
+      const result = await ctx.agent.spawnTask(buildWarmVoicePrompt(), {
+        expectsAction: "voiceReady",
+        allowParallel: true,
+        dedupeKey: `muse-room-warm-${bucket}`,
+      });
+      return { started: result.ok };
+    },
+  }),
+
+  voiceReady: defineAction({
+    description: "VM에서 음성 엔진 준비를 마쳤음을 알리는 에이전트 전용 액션입니다.",
+    request: z.object({
+      ok: z.boolean(),
+      note: z.string().max(300).optional(),
+    }),
+    response: z.object({
+      ok: z.boolean(),
+    }),
+    async handler() {
+      return { ok: true };
+    },
+  }),
+
+  getUsage: defineAction({
+    description: "VM 스크립트가 shared/usage/state.json에 기록한 뮤즈 사용량 요약을 읽습니다.",
+    request: z.object({
+      refresh: z.boolean().optional(),
+    }),
+    response: usageStateSchema,
+    privileged: [contracts.readUsage],
+    async handler(ctx) {
+      const now = Date.now();
+      const raw = await ctx.executePrivileged(contracts.readUsage, {});
+      return parseUsageJson(raw.found ? raw.json : null, now);
+    },
+  }),
+
+  setSetting: defineAction({
+    description: "스페이스 전용 설정 값을 저장합니다.",
+    request: z.object({
+      key: z.enum(["voice", "scene"]),
+      value: z.string().max(40),
+    }),
+    response: z.object({
+      ok: z.boolean(),
+    }),
+    async handler(ctx, args) {
+      const db = ctx.db<typeof schema>();
+      await db
+        .insert(schema.roomSettings)
+        .values({ key: args.key, value: args.value })
+        .onConflictDoUpdate({
+          target: schema.roomSettings.key,
+          set: { value: args.value },
+        });
+      return { ok: true };
+    },
+  }),
+} satisfies ActionsModule;
