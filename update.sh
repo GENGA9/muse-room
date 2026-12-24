@@ -8,5 +8,5 @@ set -euo pipefail
     exit 1
   fi
   git -C "$here" pull --ff-only
-  exec bash "$here/install.sh"
+  exec bash "$here/install.sh" "$@"
 }

@@ -9,9 +9,9 @@ import { parseVoiceRequest, VoiceTurn } from "./voice-turn.js";
 
 const MAX_BODY_BYTES = 64 * 1024;
 const INITIAL_CUE = { id: "initial", expression: "normal", motion: null, params: {}, holdSec: 0 };
-const SILENT_SPEECH_NOTICE = "음성 서버를 쓸 수 없어 음성 없이 글자 대사로 표시했습니다.";
+const SILENT_SPEECH_NOTICE = "음성을 쓸 수 없어 글자 대사로 표시했습니다.";
 
-export function createCueApp(environment, { isUnknownInboxHost, audioUrlFor, publishedAudio = (route) => route, speakWithTextWhenSilent = false, handleOther }) {
+export function createCueApp(environment, { isUnknownInboxHost, audioUrlFor, publishedAudio = (route) => route, speakWithTextWhenSilent = false, handleOther, tts }) {
   const CUE_FILE = environment.CUE_FILE
     ? resolve(environment.CUE_FILE)
     : fileURLToPath(new URL("../viewer-cue.json", import.meta.url));
@@ -103,15 +103,15 @@ export function createCueApp(environment, { isUnknownInboxHost, audioUrlFor, pub
       send(response, 200, JSON.stringify({ id, audioUrl: audioUrlFor(audioRoute), durationSec, genSec }));
     } catch (error) {
       console.error(`say failed: ${error.message}`);
-      if (speakWithTextWhenSilent && spoken && error.status >= 500) return showSpokenText(response, spoken);
+      if (speakWithTextWhenSilent && spoken && error.status >= 500) return showSpokenText(response, spoken, error.message);
       sendError(response, error.status ?? 500, error.message);
     }
   }
 
-  function showSpokenText(response, spoken) {
+  function showSpokenText(response, spoken, reason) {
     try {
       const { id, durationSec } = speech.show(spoken);
-      send(response, 200, JSON.stringify({ id, audioUrl: null, voiced: false, durationSec, genSec: 0, notice: SILENT_SPEECH_NOTICE }));
+      send(response, 200, JSON.stringify({ id, audioUrl: null, voiced: false, durationSec, genSec: 0, notice: SILENT_SPEECH_NOTICE, reason }));
     } catch (error) {
       console.error(`say text failed: ${error.message}`);
       sendError(response, 500, "글자 대사를 표시하지 못했습니다.");
@@ -201,7 +201,7 @@ export function createCueApp(environment, { isUnknownInboxHost, audioUrlFor, pub
     readBody(request, response, (body) => receiveVoice(response, body));
   }
 
-  const speech = new SayService(environment, (cue) => writeCue(cue.audio ? { ...cue, audio: publishedAudio(cue.audio) } : cue));
+  const speech = new SayService(environment, (cue) => writeCue(cue.audio ? { ...cue, audio: publishedAudio(cue.audio) } : cue), tts);
   const inbox = new Inbox(environment);
   const voiceTurn = new VoiceTurn();
   const apps = loadHomeApps(environment);

@@ -1,17 +1,37 @@
 import { randomBytes } from "node:crypto";
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { accessSync, chmodSync, constants, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { DEFAULT_DECODER } from "../voice/release.js";
 
 export const DEFAULT_HOST = "127.0.0.1";
 export const DEFAULT_PORT = 8787;
 export const MIN_PASSWORD_LENGTH = 8;
+export const PERSISTENT_HOME = "/home/hatch";
+const DATA_FOLDER = ".muse-room";
 const LOOPBACK_BINDINGS = new Set(["127.0.0.1", "::1", "localhost"]);
 
 export class SettingsError extends Error {}
 
-export function dataHome(environment) {
-  return resolve(environment.MUSE_ROOM_HOME || join(homedir(), ".muse-room"));
+function isDirectory(path) {
+  return statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
+}
+
+function isWritableDirectory(path) {
+  if (!isDirectory(path)) return false;
+  try {
+    accessSync(path, constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function dataHome(environment, { userHome = homedir(), persistentHome = PERSISTENT_HOME } = {}) {
+  if (environment.MUSE_ROOM_HOME) return resolve(environment.MUSE_ROOM_HOME);
+  const own = join(userHome, DATA_FOLDER);
+  const keepsOwn = isDirectory(own) || resolve(userHome) === resolve(persistentHome) || !isWritableDirectory(persistentHome);
+  return resolve(keepsOwn ? own : join(persistentHome, DATA_FOLDER));
 }
 
 export const settingsFile = (home) => join(home, "settings.json");
@@ -80,6 +100,8 @@ export function loadSettings(environment) {
     publicOrigin: parsePublicOrigin(environment.MUSE_ROOM_PUBLIC_URL || file.publicUrl),
     trustLoopback: environment.MUSE_ROOM_TRUST_LOOPBACK === "1" || file.trustLoopback === true,
     password,
+    voiceEnabled: environment.MUSE_VOICE !== "off" && file.voice !== false,
+    voiceDecoder: String(environment.MUSE_VOICE_DECODER || file.voiceDecoder || DEFAULT_DECODER),
   };
 }
 
@@ -102,7 +124,7 @@ export function ensurePassword(home) {
 }
 
 export function ensureSettingsFile(home) {
-  const defaults = { host: DEFAULT_HOST, port: DEFAULT_PORT, publicUrl: "", trustLoopback: false };
+  const defaults = { host: DEFAULT_HOST, port: DEFAULT_PORT, publicUrl: "", trustLoopback: false, voice: true, voiceDecoder: DEFAULT_DECODER };
   try {
     writeFileSync(settingsFile(home), `${JSON.stringify(defaults, null, 2)}\n`, { flag: "wx" });
   } catch (error) {

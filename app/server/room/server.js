@@ -4,13 +4,17 @@ import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createCueApp } from "../cue-app.js";
+import { wavDurationSeconds } from "../say.js";
 import { resolveServedFile, sendFile } from "../files.js";
+import { CpuVoiceEngine } from "../voice/engine.js";
+import { launchPlan } from "../voice/release.js";
 import { createAccess, isProxied } from "./access.js";
 import { ensureDataHome, loadSettings, runFile, sessionSecret, SettingsError } from "./settings.js";
 
 export const APP_NAME = "muse-room";
+export const SPEECH_CHECK_TEXT = "おかえりなさいませ。";
 const DEFAULT_WEB_ROOT = fileURLToPath(new URL("../../../web/", import.meta.url));
-const API_PATH = /^\/(cue|say|voice|inbox|apps|audio)(\/|$)/;
+const API_PATH = /^\/(cue|say|voice|speech|inbox|apps|audio)(\/|$)/;
 const WEB_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -59,10 +63,57 @@ function staticHandler(webRoot) {
   };
 }
 
-export function createRoomServer({ environment, webRoot = DEFAULT_WEB_ROOT, instance = randomUUID(), now, report }) {
+function createVoice(environment, settings) {
+  if (environment.MUSE_TTS_SERVER) return null;
+  const { home, voiceEnabled: enabled, voiceDecoder: decoder } = settings;
+  return new CpuVoiceEngine({ decoder, plan: () => launchPlan({ home, enabled, decoder, environment }) });
+}
+
+async function checkSpeech(voice) {
+  const startedMs = performance.now();
+  const wav = await voice.synthesize(SPEECH_CHECK_TEXT);
+  return {
+    durationSec: Number(wavDurationSeconds(wav).toFixed(2)),
+    genSec: Number(((performance.now() - startedMs) / 1000).toFixed(2)),
+  };
+}
+
+function speechHandler(voice) {
+  const external = { state: "external", reason: "MUSE_TTS_SERVER의 음성 서버를 씁니다." };
+  const actions = {
+    "GET /speech/status": () => voice?.status() ?? external,
+    "POST /speech/check": () => (voice ? checkSpeech(voice) : external),
+    "POST /speech/reload": async () => {
+      await voice?.reload();
+      return voice?.status() ?? external;
+    },
+  };
+  return async (request, response, pathname) => {
+    const action = `${request.method} ${pathname}`;
+    if (!Object.hasOwn(actions, action)) return sendStatus(response, 404, { error: "not found" });
+    request.resume();
+    try {
+      sendStatus(response, 200, await actions[action]());
+    } catch (error) {
+      console.error(`speech check failed: ${error.message}`);
+      sendStatus(response, error.status ?? 500, { error: error.message });
+    }
+  };
+}
+
+export function createRoomServer({
+  environment,
+  webRoot = DEFAULT_WEB_ROOT,
+  instance = randomUUID(),
+  now,
+  report,
+  voice: injectedVoice,
+}) {
   const settings = loadSettings(environment);
   const { home } = settings;
   ensureDataHome(home);
+  const voice = injectedVoice ?? createVoice(environment, settings);
+  const handleSpeech = speechHandler(voice);
   const app = createCueApp(
     {
       ...environment,
@@ -77,6 +128,7 @@ export function createRoomServer({ environment, webRoot = DEFAULT_WEB_ROOT, inst
       audioUrlFor: (route) => route.slice(1),
       publishedAudio: (route) => route.slice(1),
       speakWithTextWhenSilent: true,
+      tts: voice ?? undefined,
       handleOther: staticHandler(resolve(webRoot)),
     },
   );
@@ -93,6 +145,7 @@ export function createRoomServer({ environment, webRoot = DEFAULT_WEB_ROOT, inst
     const isStaticRead = isRead && !API_PATH.test(pathname) && !request.url.startsWith("/apps");
     const verdict = access.check(request, { isStaticRead });
     if (verdict.status) return access.deny(request, response, verdict);
+    if (pathname.startsWith("/speech/")) return void handleSpeech(request, response, pathname);
     app.handle(request, response);
   }
 
@@ -107,13 +160,16 @@ export function createRoomServer({ environment, webRoot = DEFAULT_WEB_ROOT, inst
     }
   });
 
+  voice?.start();
+
   async function stop() {
+    await voice?.stop();
     await app.stop();
     server.closeAllConnections();
     await new Promise((done) => server.close(done));
   }
 
-  return { server, settings, instance, stop };
+  return { server, settings, instance, voice, stop };
 }
 
 function main() {
@@ -125,7 +181,8 @@ function main() {
     console.error(error.message);
     process.exit(1);
   }
-  const { server, settings, instance, stop } = room;
+  const { server, settings, instance, voice, stop } = room;
+  process.on("exit", () => voice?.killNow());
   const record = runFile(settings.home);
   server.on("error", (error) => {
     console.error(`서버를 열지 못했습니다 (${settings.host}:${settings.port}): ${error.code ?? error.message}`);

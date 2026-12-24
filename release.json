@@ -1,7 +1,7 @@
 {
  "name": "muse-room",
- "source": "055e33b",
- "builtAt": "2026-12-24T10:12:13.427Z",
+ "source": "8dd5f1d",
+ "builtAt": "2026-12-24T10:24:51.548Z",
  "generated": [
   ".gitattributes",
   "AGENTS.md",
@@ -25,7 +25,12 @@
   "app/server/room/doctor.js",
   "app/server/room/server.js",
   "app/server/room/settings.js",
+  "app/server/room/voice-report.js",
   "app/server/say.js",
+  "app/server/voice/engine.js",
+  "app/server/voice/install.js",
+  "app/server/voice/release.js",
+  "app/server/voice/wav.js",
   "app/server/voice-turn.js",
   "app/server/watch/content.js",
   "app/server/watch/history.js",
@@ -35,6 +40,7 @@
   "app/server/watch/settings.js",
   "common.sh",
   "doctor.sh",
+  "home.sh",
   "install.sh",
   "muse-link/inbox_watch.py",
   "package.json",
@@ -43,6 +49,8 @@
   "status.sh",
   "stop.sh",
   "update.sh",
+  "voice/voicedesign_a.wav",
+  "voice.sh",
   "web/assets/app-00vAcwFL.css",
   "web/assets/app-BqAULcml.js",
   "web/assets/app-Cf1bo9fD.css",
@@ -109,8 +117,8 @@
   },
   {
    "path": "app/server/cue-app.js",
-   "size": 9455,
-   "sha256": "0386db97b253c4eb680dc055554d545589d3e8c21a1fe0a46caae19f8fb392e8"
+   "size": 9475,
+   "sha256": "8469795ae538e1e68e9b35837e079e4c11a66c655d00f2c0f0ad3c0acd8df6ee"
   },
   {
    "path": "app/server/files.js",
@@ -164,8 +172,8 @@
   },
   {
    "path": "app/server/room/ctl.js",
-   "size": 8140,
-   "sha256": "13f8d21495740dff3fabe2469722ffa7b56348d64bba07b465e63e16f884ebd9"
+   "size": 10580,
+   "sha256": "47043c63b032ac78070a5ad294cfb7cb8214c3eea6edfe8c31e8ab5f02c77277"
   },
   {
    "path": "app/server/room/doctor.js",
@@ -174,18 +182,43 @@
   },
   {
    "path": "app/server/room/server.js",
-   "size": 5990,
-   "sha256": "a0cb3f08f8480a5223c5cc1b6ed0f905159d731241e459396ff29e1c3fce90a6"
+   "size": 8033,
+   "sha256": "acf02bbd8a3376e5d6ad8afbb9e218663e5184ec7891f5177b294d27a09d10e4"
   },
   {
    "path": "app/server/room/settings.js",
-   "size": 4264,
-   "sha256": "c92b59123de3f4e4bb6c74f9641b3179c8a3787075e7fbc20c7b7e56588b0c6d"
+   "size": 5238,
+   "sha256": "bebc0f8c0bb1ca6cd677472595a658969413cc4531902aaafa66c33dce8d66f9"
+  },
+  {
+   "path": "app/server/room/voice-report.js",
+   "size": 2207,
+   "sha256": "a6cd0011a4f46638830631fdd8946bbe4ff15bfaf6eb9f7df166afbc3ead5074"
   },
   {
    "path": "app/server/say.js",
-   "size": 6744,
-   "sha256": "9572d0fc44a05b9f01a03e6e3ea519e19b76748ca4673f46c6fb4236d25f4830"
+   "size": 6756,
+   "sha256": "90243595d3514a985fdb9c3ece5d434ebcab18956395e9d67b0dc80c30ae121f"
+  },
+  {
+   "path": "app/server/voice/engine.js",
+   "size": 8472,
+   "sha256": "a0074f403344eb898515c5aa5072e57c9b3f2d8247af6bfd331745d620bb793a"
+  },
+  {
+   "path": "app/server/voice/install.js",
+   "size": 9981,
+   "sha256": "e166fd3b4d728d7f8fe6d5c2fc747f2d599a6805498c6e735994593b4bd8ceb8"
+  },
+  {
+   "path": "app/server/voice/release.js",
+   "size": 3396,
+   "sha256": "53f6ef502b6d48c8146fdbb3393b3f02d71e03b3606d38a3d6c73c93fd6b38ea"
+  },
+  {
+   "path": "app/server/voice/wav.js",
+   "size": 687,
+   "sha256": "3e2633752acabe8558d4c2a613d8e63aeaf6282a6d4a4376f967d8459ebd0d87"
   },
   {
    "path": "app/server/voice-turn.js",
@@ -233,6 +266,11 @@
    "sha256": "c9a9ad4faa4fec405e3042c823c860367c619afbf4fbb9feabe0774e96e1b0b6"
   },
   {
+   "path": "home.sh",
+   "size": 102,
+   "sha256": "d743c62fa69762aea85a6376dea3e5a464fa8c50473dfea341db9aa73c9c3bfc"
+  },
+  {
    "path": "install.sh",
    "size": 105,
    "sha256": "508d527534674bc84f1b14bec02317c98a52a2c703f5fa14f43f665a19c1c7a0"
@@ -264,8 +302,18 @@
   },
   {
    "path": "update.sh",
-   "size": 356,
-   "sha256": "e0d122a1a6532d4e8f29429a9625a5eeb2dde391b3c7e820f96dd70a8ce1784b"
+   "size": 361,
+   "sha256": "8701396e70fdf88150721fde2c062110d09281cfa671880afd3fd90494f0e0a7"
+  },
+  {
+   "path": "voice/voicedesign_a.wav",
+   "size": 384044,
+   "sha256": "e768918e8aad18ee0e921c68eac7e15b71d05f9039eaee07d5410b7da7cbf8d5"
+  },
+  {
+   "path": "voice.sh",
+   "size": 103,
+   "sha256": "533c38a1d5cbeba491ff23b67775926f2708bb44a078d8a18c0723d3bf70a69c"
   },
   {
    "path": "web/assets/app-00vAcwFL.css",

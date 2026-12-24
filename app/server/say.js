@@ -95,11 +95,11 @@ export class SayService {
   pending = 0;
   queueTail = Promise.resolve();
 
-  constructor(environment, publishCue) {
+  constructor(environment, publishCue, tts) {
     this.publishCue = publishCue;
     this.outputDirectory = configuredPath(environment.MUSE_TTS_OUT_DIR, DEFAULT_OUTPUT_DIRECTORY);
     this.keptFiles = Math.max(1, Math.floor(Number(environment.MUSE_TTS_KEEP)) || DEFAULT_KEPT_FILES);
-    this.tts = new IrodoriClient({
+    this.tts = tts ?? new IrodoriClient({
       server: environment.MUSE_TTS_SERVER || DEFAULT_TTS_SERVER,
       referenceWav: configuredPath(environment.MUSE_TTS_REF_WAV, DEFAULT_REFERENCE_WAV),
     });

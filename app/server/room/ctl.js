@@ -3,12 +3,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { closeSync, existsSync, openSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { installVoice } from "../voice/install.js";
 import { addressOf, authorization, callRoom } from "./client.js";
 import { runDoctor } from "./doctor.js";
 import { APP_NAME } from "./server.js";
 import {
   ensureDataHome, ensurePassword, ensureSettingsFile, loadSettings, logFile, passwordFile, runFile, dataHome, settingsFile, SettingsError,
 } from "./settings.js";
+import { reportVoice, speechCall, voiceLine } from "./voice-report.js";
 
 const SERVER_SCRIPT = fileURLToPath(new URL("./server.js", import.meta.url));
 const RELEASE_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -16,6 +18,9 @@ const START_LIMIT_MS = 15_000;
 const STOP_LIMIT_MS = 10_000;
 const MAX_LOG_BYTES = 5 * 1024 * 1024;
 const LOG_TAIL_LINES = 15;
+const REFERENCE_WAV = join(RELEASE_ROOT, "voice/voicedesign_a.wav");
+const VOICE_LOAD_LIMIT_MS = 300_000;
+const DOCTOR_VOICE_WAIT_MS = 120_000;
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -130,11 +135,17 @@ async function status() {
     console.log(`꺼져 있습니다.\n데이터 폴더: ${home}`);
     return false;
   }
-  console.log(`켜져 있습니다. (프로세스 ${record.pid})\n${describe(loadSettings(process.env), record)}`);
+  const settings = loadSettings(process.env);
+  console.log(`켜져 있습니다. (프로세스 ${record.pid})\n${describe(settings, record)}`);
+  try {
+    console.log(voiceLine(await speechCall(record, settings.password, "GET", "/speech/status")));
+  } catch (error) {
+    console.log(`음성: 상태를 읽지 못했습니다 (${error.message})`);
+  }
   return true;
 }
 
-async function doctor() {
+async function checkRoom() {
   const home = dataHome(process.env);
   const record = await runningServer(home);
   if (!record) {
@@ -143,6 +154,47 @@ async function doctor() {
   }
   console.log("[통과] 서버 응답");
   return runDoctor(record, loadSettings(process.env).password);
+}
+
+async function doctor() {
+  const passed = await checkRoom();
+  const record = await runningServer(dataHome(process.env));
+  if (record) await reportVoice(record, loadSettings(process.env).password, { waitMs: DOCTOR_VOICE_WAIT_MS });
+  return passed;
+}
+
+async function voice() {
+  const { home, password, voiceEnabled } = loadSettings(process.env);
+  if (!voiceEnabled) {
+    console.log("[안내] 음성: 설정에서 꺼져 있어 설치하지 않습니다.");
+    return true;
+  }
+  let changed;
+  try {
+    ({ changed } = await installVoice({ home, referenceWav: REFERENCE_WAV }));
+  } catch (error) {
+    console.log(`[안내] 음성 설치 실패: ${error.message}\n방은 글자 대사로 계속 동작합니다. 원인을 해결한 뒤 bash voice.sh 를 다시 실행하세요.`);
+    return false;
+  }
+  const record = await runningServer(home);
+  if (!record) {
+    console.log("뮤즈 룸이 꺼져 있습니다. start.sh로 켜면 음성을 읽습니다.");
+    return true;
+  }
+  try {
+    const { state } = await speechCall(record, password, "GET", "/speech/status");
+    if (changed || !["ready", "loading"].includes(state)) await speechCall(record, password, "POST", "/speech/reload");
+  } catch (error) {
+    console.log(`[안내] 켜져 있는 방에 음성을 알리지 못했습니다 (${error.message}). bash install.sh 를 다시 실행하세요.`);
+    return false;
+  }
+  await reportVoice(record, password, { waitMs: VOICE_LOAD_LIMIT_MS });
+  return true;
+}
+
+async function home() {
+  console.log(dataHome(process.env));
+  return true;
 }
 
 export function verifyRelease(root) {
@@ -163,7 +215,11 @@ export function verifyRelease(root) {
   });
 }
 
-async function install() {
+async function install(...flags) {
+  if (flags.some((flag) => flag !== "--no-voice")) {
+    console.error("사용법: install.sh [--no-voice]");
+    return false;
+  }
   const broken = verifyRelease(RELEASE_ROOT);
   if (broken.length) {
     console.error(`설치 파일이 온전하지 않습니다. 저장소를 다시 받으세요.\n${broken.slice(0, 10).join("\n")}`);
@@ -176,7 +232,10 @@ async function install() {
   if (!process.env.MUSE_ROOM_PASSWORD) ensurePassword(home);
   loadSettings(process.env);
   console.log(`[통과] 데이터 폴더와 접근 암호 준비 (설정: ${settingsFile(home)})`);
-  return (await stop()) && (await start()) && doctor();
+  if (!((await stop()) && (await start()) && (await checkRoom()))) return false;
+  if (flags.includes("--no-voice")) console.log("[안내] 음성 설치를 건너뜁니다. 나중에 bash voice.sh 로 설치할 수 있습니다.");
+  else await voice();
+  return true;
 }
 
 async function restart() {
@@ -216,7 +275,7 @@ async function api(method, path, body) {
   return response.status < 300;
 }
 
-const COMMANDS = { install, start, stop, restart, status, doctor, api };
+const COMMANDS = { install, start, stop, restart, status, doctor, voice, home, api };
 
 async function main([command, ...args]) {
   if (!Object.hasOwn(COMMANDS, command ?? "")) {
