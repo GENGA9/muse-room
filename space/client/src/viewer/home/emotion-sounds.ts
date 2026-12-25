@@ -37,6 +37,7 @@ export interface EmotionHost {
   voiceOn(): boolean;
   unlocked(): boolean;
   speechBusy(): boolean;
+  preloadScene(): string | null;
   prepare(url: string): Promise<PreparedEffect>;
   loadIndex(folderUrl: string): Promise<unknown>;
 }
@@ -64,6 +65,7 @@ const TICK_MS = 20;
 const EARLY_SECONDS = 0.01;
 const LATE_SECONDS = 0.25;
 const WRAP_SECONDS = 0.2;
+const PRELOAD_GAP_MS = 300;
 export const EMOTION_FADE_SECONDS = 0.1;
 
 const REST_BY_ORIGIN: Readonly<Record<ReactionOrigin, number>> = {
@@ -99,6 +101,9 @@ export class EmotionSounds {
   private reaction: Reaction | null = null;
   private playing: Playing | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private preloadTimer: ReturnType<typeof setTimeout> | undefined;
+  private disposed = false;
+  private readonly unreadable = new Set<string>();
   private readonly effects = new Map<string, Promise<PreparedEffect | null>>();
   private readonly lastFiles = new Map<EmotionKind, string>();
   private readonly lastTimes = new Map<string, number>();
@@ -117,6 +122,17 @@ export class EmotionSounds {
     } catch {
       this.index = {};
     }
+    this.retryPreload();
+  }
+
+  retryPreload(): void {
+    this.unreadable.clear();
+    this.preload();
+  }
+
+  preload(): void {
+    if (this.disposed) return;
+    this.preloadTimer ??= setTimeout(() => void this.preloadNext(), PRELOAD_GAP_MS);
   }
 
   shown(showing: EmotionShowing, video: EmotionVideo): void {
@@ -144,12 +160,37 @@ export class EmotionSounds {
       pending: silent ? [] : this.prepare(showing, video.dataset.file),
     };
     this.tick();
+    this.preload();
   }
 
   stop(): void {
     clearTimeout(this.timer);
+    clearTimeout(this.preloadTimer);
+    this.preloadTimer = undefined;
     this.release();
     this.reaction = null;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.stop();
+  }
+
+  private async preloadNext(): Promise<void> {
+    const turn = this.preloadTimer;
+    const file = this.host.voiceOn() && this.host.unlocked() ? this.unread() : undefined;
+    if (file && (await this.load(file)) === null) this.unreadable.add(file);
+    if (this.preloadTimer !== turn) return;
+    this.preloadTimer = undefined;
+    if (file !== undefined) this.preload();
+  }
+
+  private unread(): string | null | undefined {
+    const scene = this.host.preloadScene();
+    if (scene === null) return null;
+    const cues = Object.values(this.placement[scene] ?? {}).flat();
+    const files = cues.flatMap(({ sound }) => this.index[sound] ?? []);
+    return files.find((file) => !this.effects.has(file) && !this.unreadable.has(file));
   }
 
   private isResting(clip: string, origin: ReactionOrigin): boolean {

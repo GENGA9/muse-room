@@ -35,8 +35,12 @@ export class Welcome {
 
   constructor(private readonly host: WelcomeHost) {}
 
+  get underway(): boolean {
+    return this.state === "waiting" || (this.state === "started" && this.host.performing());
+  }
+
   request(): void {
-    if (this.state === "waiting" || (this.state === "started" && this.host.performing())) return;
+    if (this.underway) return;
     this.clearTimer();
     this.state = "waiting";
     this.deadline = null;

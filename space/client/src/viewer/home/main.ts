@@ -173,6 +173,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   let lineVoiceOn = true;
   const spokenAloud = () => voiceAudible && lineVoiceOn;
   let lastTypedAt = -Infinity;
+  let greeted = false;
   let voicedActId: number | null = null;
 
   const sound = createSoundReactor(
@@ -265,6 +266,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       voiceOn: spokenAloud,
       unlocked: () => sound.status().unlocked,
       speechBusy: () => reactions.speaking || lines.voicing || scripted.speechPending,
+      preloadScene: () =>
+        greeted && stage.videoStarted && !welcome.underway && !reactions.speaking && !lines.voicing && !scripted.speechPending
+          ? stage.sceneId
+          : null,
       prepare: (url) => sound.prepareEffect(url),
       loadIndex: (folderUrl) => transport.loadEmotionIndex?.(folderUrl) ?? fetchEmotionIndex(folderUrl),
     },
@@ -299,6 +304,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     if (!unlocked) return;
     preloadVoices();
     welcome.poke();
+    emotions.preload();
   });
   const onVisibility = () => {
     if (document.hidden) welcome.interrupt();
@@ -402,6 +408,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       byId("sound-prompt").hidden = !on;
       voiceAudible = on && volume > 0;
       welcome.poke();
+      emotions.retryPreload();
     },
     onReactions: ({ touch, lineVoice, autonomy: level }) => {
       touchOn = touch;
@@ -409,6 +416,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       autonomy.setLevel(level);
       lineVoiceOn = lineVoice;
       welcome.poke();
+      emotions.retryPreload();
     },
     onUsage: (usage) => {
       status.showUsage(usage);
@@ -673,14 +681,18 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     }).catch(() => {}),
     transport.prepareRoom?.().catch(() => {}),
   ]);
-  const greetingTimer = window.setTimeout(() => situations.opened(), GREETING_DELAY_MS);
+  const greetingTimer = window.setTimeout(() => {
+    situations.opened();
+    greeted = true;
+    emotions.preload();
+  }, GREETING_DELAY_MS);
   return {
     dispose() {
       window.clearTimeout(greetingTimer);
       document.removeEventListener("visibilitychange", onVisibility);
       welcome.dispose();
       scripted.stop();
-      emotions.stop();
+      emotions.dispose();
       stopCues();
       stopReceipts();
       stopReplyNotice?.();

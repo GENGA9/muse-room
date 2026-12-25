@@ -1,7 +1,7 @@
 {
  "name": "muse-room",
- "source": "b040b0e",
- "builtAt": "2026-12-25T06:58:57.661Z",
+ "source": "99e01b5",
+ "builtAt": "2026-12-25T07:22:08.955Z",
  "generated": [
   ".gitattributes",
   "voice/voicedesign_a.wav",
@@ -36,6 +36,21 @@
   "web/home-clips/v2/talk.mp4",
   "web/home-clips/v2/think.mp4",
   "web/home-clips/v2/wink.mp4",
+  "web/home-voice/emotion-v1/content-1.wav",
+  "web/home-voice/emotion-v1/content-2.wav",
+  "web/home-voice/emotion-v1/giggle-1.wav",
+  "web/home-voice/emotion-v1/giggle-2.wav",
+  "web/home-voice/emotion-v1/hum-1.wav",
+  "web/home-voice/emotion-v1/hum-2.wav",
+  "web/home-voice/emotion-v1/index.json",
+  "web/home-voice/emotion-v1/laugh-1.wav",
+  "web/home-voice/emotion-v1/laugh-3.wav",
+  "web/home-voice/emotion-v1/shy-1.wav",
+  "web/home-voice/emotion-v1/shy-2.wav",
+  "web/home-voice/emotion-v1/shy-3.wav",
+  "web/home-voice/emotion-v1/sigh-1.wav",
+  "web/home-voice/emotion-v1/sigh-2.wav",
+  "web/home-voice/emotion-v1/surprise-2.wav",
   "web/home-voice/v1/again-1.wav",
   "web/home-voice/v1/again-2.wav",
   "web/home-voice/v1/back-1.wav",
@@ -236,6 +251,81 @@
    "path": "web/home-clips/v2/wink.mp4",
    "size": 4811902,
    "sha256": "c2f6a4a298b4b3076cae33e91d6a42e0093862784d89b3237ea33e8f31e8e61e"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/content-1.wav",
+   "size": 117164,
+   "sha256": "5d5616f0a1db15779cae7d608df996c68f8e481d47206cf2e71e8301581b4386"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/content-2.wav",
+   "size": 83564,
+   "sha256": "66330536555846739cde75525578998e0357633c89772089c22834e949332410"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/giggle-1.wav",
+   "size": 117164,
+   "sha256": "91c54a8b8bbf6cc6afb60da0fac2836f3e9e75cb82fb2143d5e115056fd3bb27"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/giggle-2.wav",
+   "size": 107564,
+   "sha256": "53cb48c9e59813e64b3d0f3324222ca6bcac52b3dabb42f1fc4bb6946bc2d8fa"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/hum-1.wav",
+   "size": 34604,
+   "sha256": "3bedee0f37726ef31757b6ed62b39560d5d8c29156f53610e9a9426c9e8182fc"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/hum-2.wav",
+   "size": 35564,
+   "sha256": "ba7d2cc51807fb0f163aa7971f7c39b611b5c612e2c11e475c67f4e63059c166"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/index.json",
+   "size": 288,
+   "sha256": "0f5bf0a89343fafe6bc4e8229fe064ec7f669f7debaf41bc39d9109f4552c758"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/laugh-1.wav",
+   "size": 115244,
+   "sha256": "e76f85b57a32c45e6fb874c7dc5967f5ddedcb8da81b8d67ac4578ff0ed6e921"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/laugh-3.wav",
+   "size": 133484,
+   "sha256": "d66db392c92170b3c1fc582f9c400581b4ca6ceb5ea62f64281d60280787cdb8"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/shy-1.wav",
+   "size": 138284,
+   "sha256": "817127103eab0bd9c0c2e46ac6b0659b0ebad8dfa57cd67fc110a3e586aae191"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/shy-2.wav",
+   "size": 64364,
+   "sha256": "317d003156b32614601ea0dbcea1ea3da194325613160dd27d50ef33f5d41c5b"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/shy-3.wav",
+   "size": 112364,
+   "sha256": "49d070d779b5f911677c93274cc3564d47897907a55d8b5478d8f5cc8c46e10e"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/sigh-1.wav",
+   "size": 49964,
+   "sha256": "b177c80ac6ea85e3cfebd4e7718862e2f6b842f073b7203f99c36f953c427de3"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/sigh-2.wav",
+   "size": 65324,
+   "sha256": "915d78299e0ebc3943292927d414a395f17fc09ae9d183c5752b497f7dcddb56"
+  },
+  {
+   "path": "web/home-voice/emotion-v1/surprise-2.wav",
+   "size": 55724,
+   "sha256": "6997a8ea55e93bc5b29c4e6d4137f69a1f291d9ca1db1e28dd080ed0b7dba438"
   },
   {
    "path": "web/home-voice/v1/again-1.wav",

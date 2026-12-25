@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "b040b0e",
- "builtAt": "2026-12-25T06:57:44.918Z",
+ "source": "99e01b5",
+ "builtAt": "2026-12-25T07:22:12.559Z",
  "generated": [
   ".gitattributes",
   "client/src/App.tsx",
@@ -675,13 +675,13 @@
   },
   {
    "path": "client/src/viewer/home/emotion-placement.json",
-   "size": 34,
-   "sha256": "6682480fdc4fec148fd5e20dcad4e05d2e21e8d8722b5e63b8bf8c58f081225a"
+   "size": 479,
+   "sha256": "4d1202b343325b15f72e295fdcad5c52c46f640c99928b15d9146dcf8387c502"
   },
   {
    "path": "client/src/viewer/home/emotion-sounds.ts",
-   "size": 8041,
-   "sha256": "1e7b092808c5d23322b29080df7595be7762ed9717cb84514f7fb83c66e459ec"
+   "size": 9393,
+   "sha256": "491d620d4e6f0109dd1ceee6589942f46c52ec609973ce80941b8ca69251ee90"
   },
   {
    "path": "client/src/viewer/home/fallback-room.svg",
@@ -740,8 +740,8 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 26965,
-   "sha256": "9dde8ba0eb1e21d670b60ead4b62c1a89d47e465da43168c385ec792a3820c3a"
+   "size": 27329,
+   "sha256": "07e62aa38268e1d6df79febcdd89ff0047b6c0fc83559355a5e092c5ac420d41"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -990,8 +990,8 @@
   },
   {
    "path": "client/src/viewer/home/welcome.ts",
-   "size": 3744,
-   "sha256": "a54cabf7f89523dd560908a0ca2d14b3f1539d8b95dbfa86fc8c1404709346f8"
+   "size": 3803,
+   "sha256": "8ed6c81cd68b309f10847cd380e4ca6ea20530a2e3031bb64830c9d535fc13fa"
   },
   {
    "path": "client/src/viewer/home/window-cues.ts",
@@ -1250,8 +1250,8 @@
   },
   {
    "path": "server/src/privileged.ts",
-   "size": 2261,
-   "sha256": "843adebae5ff2510f41ef082909815c76d78354dbff832166330c9f3016bca53"
+   "size": 2212,
+   "sha256": "9479849bf6ab183b2fb5082776c129a603d076a3e298408c04817c9e59dadd97"
   },
   {
    "path": "server/src/prompt.ts",
@@ -1390,8 +1390,8 @@
   },
   {
    "path": "UPDATE-PROMPT.txt",
-   "size": 2884,
-   "sha256": "dda0421a94e4f8cc055391d8730382ac9946d226b71e1f84c64fda65dbe5eeb3"
+   "size": 3439,
+   "sha256": "c0bd119b5c24487821be97a7c40adba33224e7047be1da6d989455a1a8d13a1e"
   }
  ]
 }

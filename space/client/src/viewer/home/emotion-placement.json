@@ -1,4 +1,15 @@
 {
-  "seated": {},
+  "seated": {
+    "smile": [
+      { "part": "clip", "at": 0.5, "sound": "laugh", "file": "smile.mp4" },
+      { "part": "clip", "at": 0.45, "sound": "content", "file": "smile-b.mp4" }
+    ],
+    "wink": [{ "part": "clip", "at": 1.2, "sound": "content" }],
+    "pat": [{ "part": "enter", "at": 0.5, "sound": "content" }],
+    "wave": [
+      { "part": "clip", "at": 0.95, "sound": "surprise" },
+      { "part": "clip", "at": 2.2, "sound": "giggle" }
+    ]
+  },
   "prone": {}
 }

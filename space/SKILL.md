@@ -165,7 +165,7 @@ node "<REPO>/scripts/stage-videos.mjs" --space "<SPACE>" --stage 3
 
 - 위 표는 `stage-videos.mjs`가 넣는 크기만 센다. 롤플레잉 배경 그림(`client/src/art/`, 17장 7,303,826바이트)은 단계와 상관없이 번들에 함께 들어가므로 번들에 들어가는 미디어는 표의 값에 이만큼을 더한다(대사 음성까지 2단계 122,166,620바이트). 인물 그림(`roleplay-art/portraits/`)이 있는 판은 그만큼 더 커진다. 2026-12-25에 잰 12장은 11,087,454바이트(그림 합계 18,391,280바이트, 대사 음성까지 2단계 133,254,074바이트)이며 그림이 바뀌면 달라진다. 실제 값은 묶음을 만들 때 출력되는 `롤플레잉 그림` 줄을 따른다.
 - `stage-videos.mjs`는 0단계를 포함한 모든 단계에서 짧은 대사 음성 20개(wav 6,639,280바이트)를 `client/src/line-voice/`의 대사별 파일(번들에서 `data:` 문자열 약 8,852,840바이트)과 `client/src/line-voice.ts`로 만든다. 대사를 처음 말할 때 그 파일만 읽어 첫 화면 스크립트는 약 3.5KB만 늘어난다(Vite로 잰 값). 출력의 `lineVoices`에 개수와 wav 바이트가 나온다. 원본은 저장소의 `web/home-voice/v1`(단독 묶음은 `media/home-voice/v1`)이고, 다른 곳을 쓸 때만 `--voice`를 준다. 원본이 없으면 자막만 나온다.
-- `stage-videos.mjs`는 감정 소리 배치표(`client/src/viewer/home/emotion-placement.json`)에 적힌 종류만 `web/home-voice/emotion-v1`(단독 묶음은 `media/home-voice/emotion-v1`)에서 읽어 `client/src/emotion-voice/`와 `client/src/emotion-voice.ts`를 만든다. 소리를 처음 낼 때 그 파일만 읽는다. 출력의 `emotionSounds`에 개수와 wav 바이트가 나온다. 다른 곳을 쓸 때만 `--emotion`을 준다. 배치표가 비었거나 폴더가 없으면 영상만 나온다.
+- `stage-videos.mjs`는 감정 소리 배치표(`client/src/viewer/home/emotion-placement.json`)에 적힌 종류만 `web/home-voice/emotion-v1`(단독 묶음은 `media/home-voice/emotion-v1`)에서 읽어 `client/src/emotion-voice/`와 `client/src/emotion-voice.ts`를 만든다. 화면은 첫 영상과 입장 인사가 지나가고 목소리가 켜져 있으며 조용할 때 지금 장면의 배치에 쓰는 소리를 하나씩 미리 읽는다. 지금 배치표(앉은 장면)는 7개(wav 729,908바이트, 번들에서 `data:` 문자열 약 974,000바이트)를 넣으며, 위 단계별 표와 `totalBytes`에는 들어 있지 않다. 출력의 `emotionSounds`에 개수와 wav 바이트가 나온다. 다른 곳을 쓸 때만 `--emotion`을 준다. 배치표가 비었거나 폴더가 없으면 영상만 나온다.
 - 스페이스 빌드가 대사별 파일을 따로 나누는지와 게시된 화면에서 읽히는지는 아직 확인하지 않았다. 읽지 못하면 자막만 나오고 콘솔에 `대사 음성을 읽지 못했습니다`가 남는다.
 - 영상 원본은 저장소의 `web/home-clips`(단독 묶음은 `media/home-clips`)다. 다른 곳을 쓸 때만 `--source`를 준다.
 - 정지 그림 PNG 세 장은 묶음의 `stills/`에 든 WebP로 바꿔 넣는다. 원본 PNG가 묶음을 만들 때와 다르면 PNG를 그대로 넣고 출력의 `originalStills`에 적는다. 이 경우 크기가 위 표보다 커지므로 보고한다.
@@ -241,7 +241,7 @@ node "<REPO>/scripts/sync-usage.mjs" --space "<SPACE>" --home "$VOICE_HOME" --on
 
 1. 0번의 'ssh 설정 링크 확인'을 실행한 뒤(`멈춤`이면 여기서 멈추고 보고) 저장소를 최신화한다: `git -C "$REPO_DIR" pull --ff-only`
 2. `<REPO>/release.json`의 파일 해시를 확인한다.
-3. **덮어쓰기 전 복구용 백업을 만든다.** 용량 한도나 빌드 오류로 업데이트가 실패해도 쓰던 판을 바로 되돌릴 수 있게 `<SPACE>`의 `client/src`와 `server/src`를 새로 만든 빈 임시 폴더(예: `$HOME/.muse-room/space-backup`)에 복사해 두고, 지금 통과해 있는 영상 단계 번호를 적어 둔다. 스페이스에 이미 게시돼 쓰던 판은 새 게시가 성공하기 전까지 그대로 남는다.
+3. **덮어쓰기 전 복구용 백업을 만든다.** 용량 한도나 빌드 오류로 업데이트가 실패해도 쓰던 판을 바로 되돌릴 수 있게 `<SPACE>`의 `client/src`와 `server/src`를 새로 만든 빈 임시 폴더(예: `$HOME/.muse-room/space-backup-<날짜-시각>`)에 복사해 두고, 지금 통과해 있는 영상 단계 번호를 적어 둔다. 새 폴더에 백업하고 이전 백업은 지우지 않는다. 스페이스에 이미 게시돼 쓰던 판은 새 게시가 성공하기 전까지 그대로 남는다.
 4. 3번 표의 파일 중 `server/src/config.json`, `client/src/scene-media.ts`를 뺀 것(`client/src/line-voice.ts`·`emotion-voice.ts` 포함)과 새로 생긴 `drizzle/*.sql`만 복사한다. `client/src/viewer/`, `server/src/roleplay/`, `client/src/art/`는 묶음에서 온 파일만 있는 폴더이므로 겹쳐 쓰지 말고 `<SPACE>`의 폴더를 지운 뒤 새로 복사한다(겹쳐 쓰면 새 판에서 없어진 파일이 남는다. 예: `client/src/viewer/home/http-transport.ts`). `client/src/roleplay-art.ts`도 함께 복사한다(`<REPO>`에 `art/`가 없으면 그림이 없는 판이므로 `roleplay-art.ts`만 복사한다). 설치할 때 `Duplicate identifier` 때문에 지웠던 `client/src/media-types.d.ts`는 다시 복사되므로, 빌드에서 같은 오류가 나면 다시 지운다. 롤플레잉이 처음 들어가는 업데이트에서는 `drizzle/0003_muse_roleplay.sql`이 새 파일이며, `server/src/roleplay/` 폴더 전체와 `server/src/roleplay-actions.ts`·`roleplay-core.ts`를 빠뜨리지 않는다. `0002`는 이미 적용됐으므로 다시 넣거나 고치지 않는다.
 5. **`server/src/config.json`, 이미 적용된 `drizzle/*.sql`, 틀 파일, `theme.css`의 스캔 제한은 그대로 둔다.** 액션과 데이터베이스 표(`room_turns`, `room_settings`, `roleplay_*`), 사용자의 저장 값도 그대로 유지한다. 이전에 저장된 장면이 가까이(`close`)나 옛 엎드린 자세(`prone`)였더라도 화면은 앉은 자세로 열리며 다른 저장 값은 바뀌지 않는다. 설정에서 '엎드린 자세'를 새로 고르면 `prone-v2`로 저장되어 그때부터 유지된다.
 6. **`stage-videos.mjs`를 반드시 다시 실행한다.** 4번에서 복사한 `client/src/line-voice.ts`·`emotion-voice.ts`는 빈 표라서 실행하지 않으면 짧은 대사가 자막만 나오고 감정 소리가 나지 않는다. 기본 설치로 맞추려면 `--stage 3`으로 실행한다(앉은 장면만 둘 때는 `--stage 2`, 레거시 가까이 모드를 계속 쓸 때만 4단계를 유지한다). `<REPO>/scripts/`는 저장소에서 바로 쓰므로 복사하지 않는다.
@@ -258,9 +258,9 @@ node "<REPO>/scripts/sync-usage.mjs" --space "<SPACE>" --home "$VOICE_HOME" --on
    ```
    `VOICE_HOME`은 `<SPACE>/server/src/config.json`의 `install.voiceHome` 값이다. 가운데 줄은 옛 데몬이 완전히 끝날 때까지 기다린다(끝나는 중에 `--setup`을 실행하면 실패한다). 다른 포트(`--port`)로 켰다면 그 포트를 쓴다. 데몬이 없어 연결이 거부되면 그대로 다음 명령을 실행한다. `sync-usage.mjs --daemon`을 켜 두었다면 그 프로세스도 끄고 다시 켠다.
 8. 롤플레잉 음성은 새 `speak-turn.mjs`의 `--roleplay` 옵션이 필요하므로 `server/src/config.json`의 `install.scriptsDir`가 1번에서 최신화한 `<REPO>/scripts`를 가리키는지 확인한다.
-9. 빌드·게시한다. 화면 코드(`client/src/viewer/`)의 `.ts` 파일 첫 줄 `// @ts-nocheck`는 묶음을 만들 때 넣은 것이다. 이전 설치에서 손으로 넣은 `// @ts-nocheck`는 새 파일로 덮어쓰면 되고 따로 지우거나 다시 넣을 필요가 없다. 그 밖의 파일에서 타입 오류가 나면 지시문을 넣어 덮지 말고 전문을 보고한다.
+9. 빌드·게시한다. 화면 코드(`client/src/viewer/`)의 `.ts` 파일 첫 줄 `// @ts-nocheck`는 묶음을 만들 때 넣은 것이다. 이전 설치에서 손으로 넣은 `// @ts-nocheck`는 새 파일로 덮어쓰면 되고 따로 지우거나 다시 넣을 필요가 없다. 그 밖의 파일에서 타입 오류가 나면 지시문을 넣어 덮지 말고 전문을 보고한다. **빌드가 실패하면**(4번의 `media-types.d.ts` 중복 선언만 난 경우는 제외) 되돌리기 전에 빌드가 쓰는 타입 검사를 서버와 클라이언트 모두 끝까지 돌려 오류를 전부 모아 그대로 보고한다(한 번에 하나씩만 발견해 여러 번 오가지 않게 한다). 이때 파일은 고치지 않는다. 그런 다음 `<SPACE>`의 `client/src`·`server/src`를 지우고 3번에서 백업해 둔 두 폴더를 복사해 되돌린다(용량 때문이면 10번을 따른다). 타입 검사를 돌리는 방법을 모르면 모른다고 적고 타입 검사 없이 되돌린다.
 10. **용량 때문에 업데이트 빌드·게시가 실패하면**: 실패한 상태에서 다시 게시하지 않는다(이미 게시돼 쓰던 판은 그대로 유지된다). 먼저 직전에 통과한 단계(또는 한 단계 낮은 단계)로 `stage-videos.mjs`를 다시 실행해 빌드·게시가 되는지 확인하고, 그래도 실패하면 `<SPACE>`의 `client/src`·`server/src`를 지우고 3번에서 백업해 둔 두 폴더를 그 자리에 복사해 로컬 폴더까지 쓰던 판으로 되돌린 뒤(지우지 않고 겹쳐 쓰면 새 판의 파일이 남아 옛 `schema.ts`와 타입이 맞지 않는다) 실패한 단계·`totalBytes`·`largestFile`·오류 문구를 보고한다.
-11. 게시에 성공하면 임시 백업을 지우고 `7. 동작 확인 및 보고 항목`의 `롤플레잉 확인`을 한 번 한다.
+11. 게시에 성공하면 이번에 만든 임시 백업을 지우고 `7. 동작 확인 및 보고 항목`의 `롤플레잉 확인`을 한 번 한다.
 
 ## 문제 해결
 
