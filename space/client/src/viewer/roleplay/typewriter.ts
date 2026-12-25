@@ -73,6 +73,10 @@ export class TypewriterManager {
     return true;
   }
 
+  isAnimating(key: string): boolean {
+    return this.active.has(key);
+  }
+
   revealNow(key: string): boolean {
     const entry = this.active.get(key);
     if (!entry) return false;

@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "width": 2560,
+  "height": 1440,
+  "fps": 24,
+  "hitAreas": [
+    {
+      "id": "head",
+      "x": 0.302,
+      "y": 0.2285,
+      "w": 0.0777,
+      "h": 0.1014
+    },
+    {
+      "id": "face",
+      "x": 0.3266,
+      "y": 0.3056,
+      "w": 0.0539,
+      "h": 0.0931
+    },
+    {
+      "id": "ribbon",
+      "x": 0.3664,
+      "y": 0.3972,
+      "w": 0.032,
+      "h": 0.0799
+    },
+    {
+      "id": "hands",
+      "x": 0.3078,
+      "y": 0.3806,
+      "w": 0.0582,
+      "h": 0.1604
+    },
+    {
+      "id": "shoes",
+      "x": 0.5375,
+      "y": 0.1521,
+      "w": 0.102,
+      "h": 0.1507
+    }
+  ],
+  "figure": {
+    "x": 0.2891,
+    "y": 0.1521,
+    "w": 0.3965,
+    "h": 0.3965
+  },
+  "scenery": [
+    {
+      "id": "bookshelf",
+      "label": "서재 열기",
+      "opens": "library",
+      "areas": [
+        {
+          "x": 0.2949,
+          "y": 0,
+          "w": 0.2102,
+          "h": 0.2
+        },
+        {
+          "x": 0.1102,
+          "y": 0,
+          "w": 0.1848,
+          "h": 0.3
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0.1102,
+          "h": 0.35
+        }
+      ]
+    }
+  ],
+  "poster": "poster.png",
+  "clips": {
+    "idle": {
+      "file": "idle.mp4",
+      "loop": true,
+      "variants": [
+        "legswing.mp4"
+      ]
+    },
+    "welcome": {
+      "file": "welcome.mp4",
+      "loop": false,
+      "lines": [
+        {
+          "id": "welcome",
+          "cues": [
+            {
+              "part": "main",
+              "at": 1,
+              "voice": "welcome-line1.wav"
+            },
+            {
+              "part": "main",
+              "at": 3.9,
+              "voice": "welcome-line2.wav"
+            }
+          ]
+        }
+      ]
+    },
+    "listen": {
+      "file": "listen.mp4",
+      "loop": true
+    },
+    "think": {
+      "file": "think.mp4",
+      "loop": true
+    },
+    "talk": {
+      "file": "talk.mp4",
+      "loop": true,
+      "variants": [
+        "talk-b.mp4"
+      ]
+    },
+    "smile": {
+      "file": "smile.mp4",
+      "loop": false
+    },
+    "wink": {
+      "file": "wink.mp4",
+      "loop": false
+    },
+    "pat": {
+      "file": "pat.mp4",
+      "loop": true,
+      "enter": "pat-enter.mp4",
+      "exit": "pat-exit.mp4"
+    },
+    "legswing": {
+      "file": "legswing.mp4",
+      "loop": false
+    }
+  }
+}

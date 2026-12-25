@@ -78,6 +78,7 @@ interface Capture {
 interface Speech {
   source: AudioBufferSourceNode;
   channel: SoundChannel;
+  gain: GainNode;
   finish(): void;
 }
 
@@ -188,12 +189,23 @@ export class SoundReactor {
 
     const source = new AudioBufferSourceNode(context, { buffer });
     const channel = new SoundChannel(context, this.settings);
+    const gain = new GainNode(context, { gain: 1 });
     source.connect(channel.analyser);
-    source.connect(this.speechDestination(context));
+    source.connect(gain);
+    gain.connect(this.speechDestination(context));
 
     await new Promise<void>((finish) => {
-      this.speech = { source, channel, finish };
-      source.onended = () => this.endSpeech();
+      const speech = { source, channel, gain, finish };
+      this.speech = speech;
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+        channel.analyser.disconnect();
+        if (this.speech === speech) {
+          this.speech = null;
+          finish();
+        }
+      };
       source.start();
       onStart?.();
     });
@@ -257,9 +269,11 @@ export class SoundReactor {
     const speech = this.speech;
     if (!speech) return;
     this.speech = null;
-    speech.source.onended = null;
-    speech.source.stop();
-    speech.source.disconnect();
+    const now = this.audioContext().currentTime;
+    speech.gain.gain.cancelScheduledValues(now);
+    speech.gain.gain.setValueAtTime(speech.gain.gain.value, now);
+    speech.gain.gain.linearRampToValueAtTime(0, now + 0.03);
+    speech.source.stop(now + 0.03);
     speech.finish();
   }
 

@@ -11,6 +11,7 @@ const BLEND_MS = 90;
 const CUT_MS = 60;
 const SHARP_DIFFERENCE = 18;
 const STILL_FACE_DIFFERENCE = 0.5;
+const SHOE_SHIFT_DIFFERENCE = 2;
 
 export interface PoseChange {
   moveMs: number;
@@ -33,6 +34,12 @@ export interface PictureDifference {
 export function movesOnePartAlone({ sharpest, face }: PictureDifference): boolean {
   return face !== null && face < STILL_FACE_DIFFERENCE && sharpest > SHARP_DIFFERENCE;
 }
+
+export const shiftsShoes = (shoes: number | null): boolean => shoes !== null && shoes > SHOE_SHIFT_DIFFERENCE;
+
+export const faceMoves = (face: number | null): boolean => face !== null && face >= STILL_FACE_DIFFERENCE;
+
+export const FACE_ONLY_CHANGE: PoseChange = { moveMs: 0, blendMs: BLEND_MS };
 
 type FlowQuality = Pick<PoseFlow, "longestMove" | "leftover">;
 

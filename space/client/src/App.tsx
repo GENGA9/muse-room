@@ -1,9 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { api } from "./api";
 import { emotionVoice } from "./emotion-voice";
 import { lineVoice } from "./line-voice";
 import { roleplayArt } from "./roleplay-art";
 import { sceneMedia } from "./scene-media";
+import { revealRoom } from "./viewer/home/room-reveal";
+import { watchUsageReadings } from "./viewer/home/usage-reading";
 import { bootHomeRoom, createSpaceTransport, type HomeRoomHandle, type SpaceActionApi } from "./viewer-entry";
 import "./space.css";
 
@@ -17,12 +19,15 @@ function clearDynamicRoots(): void {
 }
 
 export function App() {
+  const roomRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     document.documentElement.setAttribute("data-space-manual-boot", "true");
     clearDynamicRoots();
+    const stopReveal = roomRef.current ? revealRoom(roomRef.current) : null;
     let disposed = false;
     let handle: HomeRoomHandle | null = null;
-    const transport = createSpaceTransport(api as unknown as SpaceActionApi, {
+    const transport = createSpaceTransport(watchUsageReadings(api as unknown as SpaceActionApi), {
       sceneEntries: sceneMedia,
       roleplayArt,
       lineVoice,
@@ -38,13 +43,14 @@ export function App() {
     });
     return () => {
       disposed = true;
+      stopReveal?.();
       handle?.dispose();
       clearDynamicRoots();
     };
   }, []);
 
   return (
-    <div id="muse-room">
+    <div id="muse-room" ref={roomRef}>
       <div id="stage" />
       <main id="hud">
         <section id="status-panel" aria-label="뮤즈 상태" />

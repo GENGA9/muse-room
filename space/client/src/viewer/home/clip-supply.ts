@@ -4,6 +4,11 @@ import { byteText } from "./byte-text";
 export const RELOAD_DELAYS_MS = [500, 2000];
 
 const SAMPLE_ENTRY_OFFSET = 16;
+const WHOLE_FILE_DELAYS_MS = [500, 2000, 5000];
+const SILENT_DOWNLOAD_MS = 10_000;
+const SPEED_WINDOW_MS = 3000;
+const SHORTEST_SPEED_WINDOW_MS = 250;
+const FOLD_BYTES = 1_000_000;
 
 export interface ReadFailure {
   code: string;
@@ -16,6 +21,29 @@ export interface SupplyHost {
   onRetrying(): void;
   onReloaded(substitute: ReadFailure | null): void;
   onGaveUp(failure: ReadFailure): void;
+}
+
+export interface WholeFileHost {
+  meter: DownloadMeter;
+  onSettled(): void;
+  onSized?(): void;
+}
+
+export class DownloadMeter {
+  private received: { at: number; bytes: number }[] = [];
+
+  note(bytes: number): void {
+    const now = performance.now();
+    this.received = [...this.received.filter(({ at }) => now - at < SPEED_WINDOW_MS), { at: now, bytes }];
+  }
+
+  msFor(bytes: number): number | null {
+    const now = performance.now();
+    const recent = this.received.filter(({ at }) => now - at < SPEED_WINDOW_MS);
+    const total = recent.reduce((sum, chunk) => sum + chunk.bytes, 0);
+    if (total === 0) return null;
+    return (bytes * Math.max(now - recent[0].at, SHORTEST_SPEED_WINDOW_MS)) / total;
+  }
 }
 
 function textAt(bytes: Uint8Array, at: number): string {
@@ -48,23 +76,84 @@ export class ClipSupply {
   private objectUrl: string | null = null;
   private timer: number | undefined;
   private readonly lifetime = new AbortController();
+  private attempt: AbortController | null = null;
+  private round = 0;
+  private chunks: Uint8Array<ArrayBuffer>[] = [];
+  private looseBytes = 0;
+  private folded: Blob[] = [];
+  private receivedBytes = 0;
+  private totalBytes: number | null = null;
+  private mostReceivedBytes = 0;
+  private keptBytes = 0;
+  private whole = false;
+  private direct = false;
+  private wantsSource = false;
+  private reconnects = 0;
+  private sourceReady!: Promise<void>;
+  private announceSource = () => {};
 
   constructor(
     private readonly video: HTMLVideoElement,
     private readonly url: string,
     private readonly host: SupplyHost,
+    private readonly wholeFile: WholeFileHost | null = null,
   ) {
+    this.awaitSource();
     host.signal.addEventListener("abort", () => this.dispose(), { once: true });
+  }
+
+  get begun(): boolean {
+    return this.started;
+  }
+
+  get arrived(): boolean {
+    return this.whole;
+  }
+
+  get readsDirectly(): boolean {
+    return this.direct;
+  }
+
+  get bytesLeft(): number | null {
+    if (this.whole) return 0;
+    return this.totalBytes === null ? null : this.totalBytes - this.receivedBytes;
+  }
+
+  get size(): number | null {
+    return this.totalBytes ?? (this.mostReceivedBytes || null);
+  }
+
+  get heldBytes(): number {
+    return this.objectUrl ? this.keptBytes : this.receivedBytes;
+  }
+
+  get reservedBytes(): number {
+    if (this.objectUrl) return this.keptBytes;
+    return this.started && !this.direct ? (this.totalBytes ?? this.receivedBytes) : 0;
   }
 
   start(): void {
     if (this.started) return;
     this.started = true;
-    this.video.src = this.url;
+    if (this.wholeFile && isBundledAsset(this.url)) return void this.fetchWhole(this.wholeFile);
+    this.readDirectly();
+    if (this.wholeFile) queueMicrotask(this.wholeFile.onSettled);
+  }
+
+  connect(): Promise<void> {
+    this.wantsSource = true;
+    this.start();
+    if (this.whole && this.objectUrl && !this.video.src) this.useSource(this.objectUrl);
+    return this.sourceReady;
+  }
+
+  reconnect(): void {
+    if (this.waiting || !this.video.src) return;
+    this.video.src = this.reconnects++ % 2 === 0 ? (this.objectUrl ?? this.url) : this.url;
   }
 
   failed(code: string): void {
-    if (this.waiting || this.lifetime.signal.aborted) return;
+    if (!this.started || this.waiting || this.lifetime.signal.aborted) return;
     if (this.fellBack) return this.host.onGaveUp(this.failure);
     this.waiting = true;
     this.failure = { code, tag: null };
@@ -80,17 +169,144 @@ export class ClipSupply {
     }
   }
 
+  release(): void {
+    this.round++;
+    this.attempt?.abort();
+    window.clearTimeout(this.timer);
+    this.forgetBytes();
+    this.keep(null);
+    this.started = false;
+    this.waiting = false;
+    this.whole = false;
+    this.direct = false;
+    this.fellBack = false;
+    this.wantsSource = false;
+    this.reloads = 0;
+    this.announceSource();
+    this.awaitSource();
+    this.video.pause();
+    if (!this.video.src) return;
+    this.video.removeAttribute("src");
+    this.video.load();
+  }
+
   dispose(): void {
     this.lifetime.abort();
     window.clearTimeout(this.timer);
+    this.forgetBytes();
+    this.keep(null);
+  }
+
+  private awaitSource(): void {
+    this.sourceReady = new Promise((resolve) => (this.announceSource = resolve));
+  }
+
+  private keep(blob: Blob | null): void {
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
-    this.objectUrl = null;
+    this.objectUrl = blob && URL.createObjectURL(blob);
+    this.keptBytes = blob?.size ?? 0;
+  }
+
+  private forgetBytes(): void {
+    this.mostReceivedBytes = Math.max(this.mostReceivedBytes, this.receivedBytes);
+    this.chunks = [];
+    this.looseBytes = 0;
+    this.folded = [];
+    this.receivedBytes = 0;
+  }
+
+  private take(chunk: Uint8Array<ArrayBuffer>): void {
+    this.chunks.push(chunk);
+    this.looseBytes += chunk.length;
+    this.receivedBytes += chunk.length;
+    if (this.looseBytes >= FOLD_BYTES) this.fold();
+  }
+
+  private fold(): void {
+    if (this.chunks.length > 0) this.folded.push(new Blob(this.chunks));
+    this.chunks = [];
+    this.looseBytes = 0;
+  }
+
+  private useSource(address: string): void {
+    this.video.src = address;
+    this.announceSource();
+  }
+
+  private readDirectly(): void {
+    this.direct = true;
+    this.useSource(this.url);
+  }
+
+  private async fetchWhole({ meter, onSettled, onSized }: WholeFileHost): Promise<void> {
+    const { round } = this;
+    const dropped = () => this.lifetime.signal.aborted || round !== this.round;
+    let failures = 0;
+    const mayTryAgain = () => failures <= (this.receivedBytes === 0 ? 1 : WHOLE_FILE_DELAYS_MS.length);
+    while (!this.whole && mayTryAgain()) {
+      const before = this.receivedBytes;
+      try {
+        await this.fetchRest(meter, () => {
+          onSized?.();
+          return !dropped();
+        });
+        if (dropped()) return;
+        this.whole = true;
+      } catch {
+        if (dropped()) return;
+        failures = this.receivedBytes > before ? 1 : failures + 1;
+        const delay = WHOLE_FILE_DELAYS_MS[failures - 1];
+        if (delay !== undefined && mayTryAgain()) await new Promise<void>((resolve) => this.later(delay, resolve));
+      }
+      if (dropped()) return;
+    }
+    if (this.whole) {
+      this.fold();
+      this.keep(new Blob(this.folded, { type: "video/mp4" }));
+    }
+    this.forgetBytes();
+    if (!this.whole) this.readDirectly();
+    else if (this.wantsSource) this.useSource(this.objectUrl!);
+    onSettled();
+  }
+
+  private async fetchRest(meter: DownloadMeter, mayGoOn: () => boolean): Promise<void> {
+    const attempt = (this.attempt = new AbortController());
+    const stop = () => attempt.abort();
+    this.lifetime.signal.addEventListener("abort", stop, { once: true });
+    let silence = window.setTimeout(stop, SILENT_DOWNLOAD_MS);
+    try {
+      const resumes = this.receivedBytes > 0;
+      const response = await fetch(this.url, { signal: attempt.signal, ...(resumes && { headers: { Range: `bytes=${this.receivedBytes}-` } }) });
+      attempt.signal.throwIfAborted();
+      if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+      if (response.status !== 206) this.forgetBytes();
+      const length = Number(response.headers.get("Content-Length"));
+      this.totalBytes = length > 0 ? this.receivedBytes + length : null;
+      if (this.totalBytes !== null && !mayGoOn()) return;
+      const reader = response.body.getReader();
+      for (let read = await reader.read(); !read.done; read = await reader.read()) {
+        attempt.signal.throwIfAborted();
+        window.clearTimeout(silence);
+        silence = window.setTimeout(stop, SILENT_DOWNLOAD_MS);
+        this.take(read.value);
+        meter.note(read.value.length);
+        if (this.totalBytes === null && !mayGoOn()) return;
+      }
+      attempt.signal.throwIfAborted();
+      if (this.totalBytes !== null && this.receivedBytes < this.totalBytes) throw new Error("incomplete");
+    } finally {
+      window.clearTimeout(silence);
+      this.lifetime.signal.removeEventListener("abort", stop);
+    }
   }
 
   private later(delay: number, act: () => void): void {
+    const { round } = this;
     this.timer = window.setTimeout(() => {
+      if (round !== this.round) return;
       if (!document.hidden) return act();
-      document.addEventListener("visibilitychange", () => this.later(delay, act), { once: true, signal: this.lifetime.signal });
+      document.addEventListener("visibilitychange", () => round === this.round && this.later(delay, act), { once: true, signal: this.lifetime.signal });
     }, delay);
   }
 
@@ -102,19 +318,22 @@ export class ClipSupply {
   }
 
   private async fallBack(): Promise<void> {
+    const { round } = this;
     const { signal } = this.lifetime;
-    if (signal.aborted) return;
+    const dropped = () => signal.aborted || round !== this.round;
+    if (dropped()) return;
     try {
       const response = await fetch(this.url, { signal });
+      if (dropped()) return;
       if (!response.ok) return this.giveUp();
       const bytes = new Uint8Array(await response.arrayBuffer());
-      if (signal.aborted) return;
+      if (dropped()) return;
       this.failure = { ...this.failure, tag: relabelInBandH264(bytes) };
-      this.objectUrl = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+      this.keep(new Blob([bytes], { type: "video/mp4" }));
       this.fellBack = true;
-      this.load(this.objectUrl, this.failure);
+      this.load(this.objectUrl!, this.failure);
     } catch {
-      if (!signal.aborted) this.giveUp();
+      if (!dropped()) this.giveUp();
     }
   }
 

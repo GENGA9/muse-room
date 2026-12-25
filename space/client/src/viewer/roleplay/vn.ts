@@ -4,6 +4,7 @@ import { blockLength, type Block, parseBlocks, parseRuns, sliceRuns } from "./ma
 
 export const PAGE_MERGE_LIMIT = 100;
 export const PAGE_SPLIT_LIMIT = 220;
+export const COMPACT_PAGE_SPLIT_LIMIT = 96;
 
 export interface ScenePage {
   turnId: number;
@@ -15,41 +16,94 @@ export interface ScenePage {
   blocks: Block[];
 }
 
-const SENTENCE_BREAK = /[.!?…。！？]["'”’」』*)\]]*\s+|\n+/g;
+const SENTENCE_END = /(?:[.!?…]+["'”’」』*)\]]*(?=\s|$)|[。！？]+["'”’」』*)\]]*)/g;
+const CLAUSE_END = /(?:[,;—–:]["'”’」』*)\]]*(?=\s|$)|[，、；：]["'”’」』*)\]]*)/g;
+const SPACE_RUN = /\s+/g;
 
-function splitBlock(block: Block): Block[] {
-  if (block.type === "rule" || blockLength(block) <= PAGE_SPLIT_LIMIT) return [block];
-  const plain = block.runs.map((run) => run.text).join("");
-  const breaks = [...plain.matchAll(SENTENCE_BREAK)].map((match) => match.index + match[0].length);
-  const cuts: number[] = [];
-  let start = 0;
-  while (plain.length - start > PAGE_SPLIT_LIMIT) {
-    const limit = start + PAGE_SPLIT_LIMIT;
-    const cut = breaks.filter((at) => at > start && at <= limit).at(-1) ?? breaks.find((at) => at > limit);
-    if (cut === undefined || cut >= plain.length) break;
-    cuts.push(cut);
-    start = cut;
-  }
-  return [...cuts, plain.length].map((end, index) => {
-    const from = index === 0 ? 0 : cuts[index - 1]!;
-    return { type: block.type, runs: sliceRuns(block.runs, from, from + plain.slice(from, end).trimEnd().length) };
-  });
+export function pageLimitForWidth(widthPx: number): number {
+  if (!Number.isFinite(widthPx) || widthPx <= 0) return PAGE_SPLIT_LIMIT;
+  if (widthPx <= 540) return COMPACT_PAGE_SPLIT_LIMIT;
+  if (widthPx <= 760) return 145;
+  return PAGE_SPLIT_LIMIT;
 }
 
-export function paginate(text: string): Block[][] {
+function collectEnds(text: string, pattern: RegExp): number[] {
+  return [...text.matchAll(pattern)].map((match) => match.index + match[0].length);
+}
+
+function collectWordEnds(text: string): number[] {
+  return [...text.matchAll(SPACE_RUN)].map((match) => match.index).filter((index) => index > 0);
+}
+
+function skipLeadingSpace(text: string, from: number): number {
+  let index = from;
+  while (index < text.length && /\s/.test(text[index]!)) index += 1;
+  return index;
+}
+
+function trimEndIndex(text: string, start: number, end: number): number {
+  let index = end;
+  while (index > start && /\s/.test(text[index - 1]!)) index -= 1;
+  return index;
+}
+
+function pickCut(
+  start: number,
+  limit: number,
+  sentences: readonly number[],
+  clauses: readonly number[],
+  words: readonly number[],
+): number {
+  const maxEnd = start + limit;
+  const sentence = sentences.filter((at) => at > start && at <= maxEnd).at(-1);
+  if (sentence !== undefined) return sentence;
+  const clause = clauses.filter((at) => at > start && at <= maxEnd).at(-1);
+  if (clause !== undefined) return clause;
+  const word = words.filter((at) => at > start && at <= maxEnd).at(-1);
+  if (word !== undefined) return word;
+  return maxEnd;
+}
+
+function splitBlock(block: Block, limit: number): Block[] {
+  if (block.type === "rule" || blockLength(block) <= limit) return [block];
+  const plain = block.runs.map((run) => run.text).join("");
+  const sentences = collectEnds(plain, SENTENCE_END);
+  const clauses = collectEnds(plain, CLAUSE_END);
+  const words = collectWordEnds(plain);
+  const parts: Block[] = [];
+  let start = skipLeadingSpace(plain, 0);
+  while (start < plain.length) {
+    const remainingEnd = trimEndIndex(plain, start, plain.length);
+    if (remainingEnd - start <= limit) {
+      if (remainingEnd > start) parts.push({ type: block.type, runs: sliceRuns(block.runs, start, remainingEnd) });
+      break;
+    }
+    const rawCut = pickCut(start, limit, sentences, clauses, words);
+    const cut = trimEndIndex(plain, start, Math.min(plain.length, Math.max(start + 1, rawCut)));
+    if (cut > start) {
+      parts.push({ type: block.type, runs: sliceRuns(block.runs, start, cut) });
+    }
+    start = skipLeadingSpace(plain, Math.max(cut, rawCut));
+  }
+  return parts.length > 0 ? parts : [block];
+}
+
+export function paginate(text: string, limit = PAGE_SPLIT_LIMIT): Block[][] {
+  const safeLimit = Math.max(20, Math.floor(limit));
+  const paragraphGap = Math.round(safeLimit * 0.28);
   const pages: Block[][] = [];
   let rules: Block[] = [];
   let lastLength = 0;
-  for (const block of parseBlocks(text).flatMap(splitBlock)) {
+  for (const block of parseBlocks(text).flatMap((item) => splitBlock(item, safeLimit))) {
     if (block.type === "rule") {
       rules.push(block);
       continue;
     }
     const length = blockLength(block);
     const last = pages.at(-1);
-    if (last && rules.length === 0 && lastLength + length <= PAGE_MERGE_LIMIT) {
+    if (last && rules.length === 0 && lastLength + paragraphGap + length <= safeLimit) {
       last.push(block);
-      lastLength += length;
+      lastLength += paragraphGap + length;
       continue;
     }
     pages.push([...rules, block]);
@@ -81,7 +135,7 @@ function portrayalCarriedInto(turns: readonly Turn[]): Portrayal {
   return portrayal;
 }
 
-export function buildScenePages(session: SessionView, pendingText: string | null): ScenePage[] {
+export function buildScenePages(session: SessionView, pendingText: string | null, limit = PAGE_SPLIT_LIMIT): ScenePage[] {
   const latest = session.turns.at(-1);
   const playerPage = (turnId: number, text: string): ScenePage => ({
     turnId,
@@ -99,7 +153,7 @@ export function buildScenePages(session: SessionView, pendingText: string | null
   return latest.segments.flatMap((segment) => {
     if (segment.kind === "speech") carried = portrayalOf(segment);
     const portrayal = carried;
-    return paginate(segment.text).map((blocks): ScenePage => ({
+    return paginate(segment.text, limit).map((blocks): ScenePage => ({
       turnId: latest.id,
       seq: segment.seq,
       kind: segment.kind,
@@ -145,10 +199,18 @@ export class SceneReader {
     const signature = signatureOf(pages);
     const turnId = pages[0]?.turnId ?? -1;
     const last = Math.max(0, pages.length - 1);
+    const previousPage = this.pages[this.position] ?? null;
     if (this.sessionId !== session.id) {
       this.position = unread || session.turns.length <= 1 ? 0 : last;
     } else if (this.signature !== signature) {
-      this.position = turnId < this.turnId ? last : 0;
+      if (turnId < this.turnId) {
+        this.position = last;
+      } else if (turnId === this.turnId && previousPage && previousPage.seq !== null) {
+        const sameSeq = pages.findIndex((item) => item.seq === previousPage.seq);
+        this.position = sameSeq >= 0 ? sameSeq : 0;
+      } else {
+        this.position = 0;
+      }
     }
     this.sessionId = session.id;
     this.turnId = turnId;

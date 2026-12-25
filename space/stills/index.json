@@ -6,5 +6,9 @@
   "seated-v3/poster.png": {
     "file": "poster.webp",
     "sha256": "4b4eb8939dad64bced07450e8bf326d1a579cc4fab0b8f05f2c82c6b59914b0f"
+  },
+  "prone-v2/poster.png": {
+    "file": "poster.webp",
+    "sha256": "4e1508f8035a62669b77fc94017554743fb22180708e836b1341211b4a5a5450"
   }
 }

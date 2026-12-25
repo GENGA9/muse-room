@@ -57,11 +57,11 @@ export class ClipScene {
   }
 
   canPlay(clip: string): boolean {
-    return (
-      this.parts.has(clip) &&
-      (!this.standingClips.has(clip) || this.parts.has(STAND_CLIP)) &&
-      (this.events.mayPlay?.(clip) ?? true)
-    );
+    return this.has(clip) && (this.events.mayPlay?.(clip) ?? true);
+  }
+
+  has(clip: string): boolean {
+    return this.parts.has(clip) && (!this.standingClips.has(clip) || this.parts.has(STAND_CLIP));
   }
 
   react(wish: Wish): void {

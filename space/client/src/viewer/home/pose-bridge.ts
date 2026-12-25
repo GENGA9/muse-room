@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { createElement } from "../desktop/dom";
 import type { ClipManifest, HitArea } from "./clip-manifest";
-import { ease, looksAlike, movesOnePartAlone, planChange, type PoseChange, progressOf } from "./pose-change";
+import { ease, FACE_ONLY_CHANGE, faceMoves, looksAlike, movesOnePartAlone, planChange, type PoseChange, progressOf, shiftsShoes } from "./pose-change";
 import {
   differenceOf,
   differenceWithin,
@@ -20,7 +20,7 @@ import { faceBlendMs, msUntilFaceClear, stepOnWay, type WayTrip } from "./way-ho
 
 export interface PoseBridge {
   headHome(way: WayHome, leftAtSeconds: number): boolean;
-  carry(from: HTMLVideoElement, to: HTMLVideoElement, onArrived: () => void): boolean;
+  carry(from: HTMLVideoElement, to: HTMLVideoElement, onArrived: () => void, cutsWhenTorn?: boolean): boolean;
   release(): void;
   dispose(): void;
 }
@@ -28,6 +28,7 @@ export interface PoseBridge {
 const LONGEST_FIRST_STEP_MS = 40;
 const SAME_HOME_DIFFERENCE = 3;
 const FACE_REACH = 0.55;
+const TORN_LEFTOVER = 2;
 const SAMPLE_PIXELS = SAMPLE_WIDTH * SAMPLE_HEIGHT * 4;
 
 const VERTEX_SHADER = `#version 300 es
@@ -52,13 +53,14 @@ uniform sampler2D leaving;
 uniform sampler2D coming;
 uniform float blended;
 uniform float faceBlended;
+uniform float faceTrail;
 uniform vec4 face;
 const float FACE_CORE = 0.75;
 const float FACE_EDGE = 1.1;
 out vec4 color;
 void main() {
   float inFace = 1.0 - smoothstep(FACE_CORE, FACE_EDGE, length((comingSpot - face.xy) / face.zw));
-  float share = max(blended, faceBlended * inFace);
+  float share = max(blended * (1.0 - faceTrail * inFace), faceBlended * inFace);
   color = vec4(mix(texture(leaving, leavingSpot).rgb, texture(coming, comingSpot).rgb, share), 1.0);
 }`;
 
@@ -76,6 +78,7 @@ interface Look {
   moved: number;
   blended: number;
   faceBlended: number;
+  faceTrail: number;
 }
 
 interface Arrival {
@@ -88,6 +91,7 @@ interface Arrival {
 interface Crossing extends Arrival {
   change: PoseChange;
   startedAt: number;
+  faceOnly: boolean;
 }
 
 interface Return {
@@ -204,7 +208,7 @@ class MeshPainter {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     });
     for (const half of [0, 1]) {
-      this.paint(this.samples.frame, [0, SAMPLE_HEIGHT * half, SAMPLE_WIDTH, SAMPLE_HEIGHT], { moved: 0, blended: half, faceBlended: 0 }, IN_TEXTURE);
+      this.paint(this.samples.frame, [0, SAMPLE_HEIGHT * half, SAMPLE_WIDTH, SAMPLE_HEIGHT], { moved: 0, blended: half, faceBlended: 0, faceTrail: 0 }, IN_TEXTURE);
     }
     gl.readPixels(0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT * 2, gl.RGBA, gl.UNSIGNED_BYTE, sampled);
     [this.leaving, this.coming].forEach(({ texture }) => {
@@ -232,7 +236,7 @@ class MeshPainter {
   private paint(
     target: WebGLFramebuffer | null,
     [x, y, width, height]: [number, number, number, number],
-    { moved, blended, faceBlended }: Look,
+    { moved, blended, faceBlended, faceTrail }: Look,
     upright: number,
   ): void {
     const { gl } = this;
@@ -245,6 +249,7 @@ class MeshPainter {
     gl.uniform1f(this.uniform("moved"), moved);
     gl.uniform1f(this.uniform("blended"), blended);
     gl.uniform1f(this.uniform("faceBlended"), faceBlended);
+    gl.uniform1f(this.uniform("faceTrail"), faceTrail);
     gl.uniform1f(this.uniform("upright"), upright);
     gl.drawElements(gl.TRIANGLES, this.triangles.length, gl.UNSIGNED_SHORT, 0);
   }
@@ -296,6 +301,7 @@ class CanvasPoseBridge implements PoseBridge {
     private readonly canvas: HTMLCanvasElement,
     private readonly gl: WebGL2RenderingContext,
     private readonly face: HitArea | undefined,
+    private readonly shoes: HitArea | undefined,
   ) {
     const prepare = () => new MeshPainter(gl, canvas.width, canvas.height, face);
     this.painter = prepare();
@@ -318,9 +324,9 @@ class CanvasPoseBridge implements PoseBridge {
     return true;
   }
 
-  carry(from: HTMLVideoElement, to: HTMLVideoElement, onArrived: () => void): boolean {
+  carry(from: HTMLVideoElement, to: HTMLVideoElement, onArrived: () => void, cutsWhenTorn = false): boolean {
     try {
-      return this.tryCarry(from, to, onArrived);
+      return this.tryCarry(from, to, onArrived, cutsWhenTorn);
     } catch (error) {
       console.warn("pose bridge skipped", error);
       this.release();
@@ -328,7 +334,7 @@ class CanvasPoseBridge implements PoseBridge {
     }
   }
 
-  private tryCarry(from: HTMLVideoElement, to: HTMLVideoElement, onArrived: () => void): boolean {
+  private tryCarry(from: HTMLVideoElement, to: HTMLVideoElement, onArrived: () => void, cutsWhenTorn: boolean): boolean {
     const { painter } = this;
     if (!painter || document.hidden) {
       this.release();
@@ -344,8 +350,13 @@ class CanvasPoseBridge implements PoseBridge {
 
     const [leaving, coming] = painter.sample();
     if (!crossing && !returning) {
-      if (this.wouldShowDouble(leaving, coming)) return this.cutTo(onArrived);
+      if (this.wouldShowDouble(leaving, coming)) return this.cutTo(painter, leaving, coming, { to, onArrived }, startedAt);
       if (looksAlike(differenceOf(leaving, coming))) return false;
+    }
+    if (cutsWhenTorn && measureFlow(leaving, coming).leftover > TORN_LEFTOVER) {
+      this.release();
+      onArrived();
+      return true;
     }
     this.returning = null;
     this.cross(painter, leaving, coming, { to, onArrived, faceReadyAt: Infinity, faceMs: 0 }, startedAt);
@@ -369,13 +380,29 @@ class CanvasPoseBridge implements PoseBridge {
   }
 
   private wouldShowDouble(leaving: Shade, coming: Shade): boolean {
-    const face = this.face ? differenceWithin(sampleAreaOf(this.face), leaving, coming) : null;
-    return movesOnePartAlone({ sharpest: sharpestDifference(leaving, coming), face });
+    if (movesOnePartAlone({ sharpest: sharpestDifference(leaving, coming), face: this.faceDifference(leaving, coming) })) return true;
+    return shiftsShoes(this.shoes ? sharpestDifference(leaving, coming, sampleAreaOf(this.shoes)) : null);
   }
 
-  private cutTo(onArrived: () => void): boolean {
-    this.release();
-    onArrived();
+  private faceDifference(leaving: Shade, coming: Shade): number | null {
+    return this.face ? differenceWithin(sampleAreaOf(this.face), leaving, coming) : null;
+  }
+
+  private cutTo(
+    painter: MeshPainter,
+    leaving: Shade,
+    coming: Shade,
+    { to, onArrived }: Pick<Arrival, "to" | "onArrived">,
+    startedAt: number,
+  ): boolean {
+    if (!faceMoves(this.faceDifference(leaving, coming))) {
+      this.release();
+      onArrived();
+      return true;
+    }
+    painter.setMoves(null);
+    this.crossing = { to, onArrived, faceReadyAt: Infinity, faceMs: 0, change: FACE_ONLY_CHANGE, startedAt, faceOnly: true };
+    this.begin();
     return true;
   }
 
@@ -399,14 +426,14 @@ class CanvasPoseBridge implements PoseBridge {
     const faceBlended = ease(now - next.faceReadyAt, next.faceMs);
     if (faceBlended <= 0) return;
     painter.takeComing(next.to);
-    painter.keepPainted({ moved: 0, blended: 0, faceBlended });
+    painter.keepPainted({ moved: 0, blended: 0, faceBlended, faceTrail: 0 });
   }
 
   private cross(painter: MeshPainter, leaving: Shade, coming: Shade, next: Arrival, startedAt: number): void {
     const flow = measureFlow(leaving, coming);
     const change = planChange(flow);
     painter.setMoves(change.moveMs > 0 ? flow.moves : null);
-    this.crossing = { ...next, change, startedAt: Math.max(startedAt, performance.now() - LONGEST_FIRST_STEP_MS) };
+    this.crossing = { ...next, change, startedAt: Math.max(startedAt, performance.now() - LONGEST_FIRST_STEP_MS), faceOnly: false };
   }
 
   private begin(): void {
@@ -447,12 +474,13 @@ class CanvasPoseBridge implements PoseBridge {
       this.returning = null;
       return this.cross(painter, leaving, coming, next, now);
     }
-    painter.show({ moved: 0, blended: 0, faceBlended: next ? ease(now - next.faceReadyAt, next.faceMs) : 0 });
+    painter.show({ moved: 0, blended: 0, faceBlended: next ? ease(now - next.faceReadyAt, next.faceMs) : 0, faceTrail: 0 });
   }
 
-  private lookOf({ change, startedAt, faceReadyAt, faceMs }: Crossing, now: number): Look {
+  private lookOf({ change, startedAt, faceReadyAt, faceMs, faceOnly }: Crossing, now: number): Look {
     const { moved, blended } = progressOf(change, now - startedAt);
-    return { moved, blended, faceBlended: faceReadyAt < Infinity ? ease(now - faceReadyAt, faceMs) : 0 };
+    if (faceOnly) return { moved: 0, blended: 1, faceBlended: 0, faceTrail: 1 - blended };
+    return { moved, blended, faceBlended: faceReadyAt < Infinity ? ease(now - faceReadyAt, faceMs) : 0, faceTrail: 0 };
   }
 
   private arrive(): void {
@@ -467,7 +495,8 @@ export function createPoseBridge(layer: HTMLElement, { width, height, hitAreas }
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
   if (!gl) return null;
   try {
-    const bridge = new CanvasPoseBridge(canvas, gl, hitAreas.find(({ id }) => id === "face"));
+    const area = (name: string) => hitAreas.find(({ id }) => id === name);
+    const bridge = new CanvasPoseBridge(canvas, gl, area("face"), area("shoes"));
     layer.append(canvas);
     return bridge;
   } catch (error) {

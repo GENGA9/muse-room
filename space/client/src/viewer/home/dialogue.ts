@@ -31,6 +31,12 @@ function createAction(name: string, iconName: IconName, onClick: () => void): HT
   return button;
 }
 
+function setConcealed(element: HTMLElement, concealed: boolean): void {
+  element.inert = concealed;
+  if (concealed) element.setAttribute("aria-hidden", "true");
+  else element.removeAttribute("aria-hidden");
+}
+
 export class Dialogue implements LineBubble {
   private readonly band = createElement("div", { className: "talk-band" });
   private readonly status = createElement("small", { className: "talk-status" });
@@ -70,6 +76,7 @@ export class Dialogue implements LineBubble {
     private readonly host: DialogueHost,
   ) {
     this.build(speakerName);
+    this.hideClosed();
     this.listen();
     this.reload();
     this.showStatus();
@@ -164,6 +171,7 @@ export class Dialogue implements LineBubble {
 
   private open(line: string): void {
     this.element.dataset.open = "";
+    this.hideClosed();
     this.body.tabIndex = 0;
     this.announcer.replaceChildren(line);
   }
@@ -193,14 +201,22 @@ export class Dialogue implements LineBubble {
     this.showStatus();
     if (focusTarget === "open") this.openButton.focus({ preventScroll: true });
     else if (focusTarget === "reply") this.replyButton.focus({ preventScroll: true });
+    this.hideClosed();
   }
 
   private tuck(tucked: boolean, persist = true): void {
     this.element.toggleAttribute("data-tucked", tucked);
     if (persist) writeStored(TUCKED_KEY, tucked);
-    if (!tucked) return;
-    this.showReply(false);
-    if (this.band.contains(document.activeElement)) this.openButton.focus({ preventScroll: true });
+    if (tucked) {
+      this.showReply(false);
+      if (this.band.contains(document.activeElement)) this.openButton.focus({ preventScroll: true });
+    }
+    this.hideClosed();
+  }
+
+  private hideClosed(): void {
+    setConcealed(this.body, !this.element.hasAttribute("data-open"));
+    setConcealed(this.band, this.element.hasAttribute("data-tucked"));
   }
 
   private showReply(shown: boolean): void {

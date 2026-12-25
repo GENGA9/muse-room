@@ -1,3 +1,4 @@
+export * from './catalog';
 export * from './import';
 export * from './presentation';
 export * from './prompt';

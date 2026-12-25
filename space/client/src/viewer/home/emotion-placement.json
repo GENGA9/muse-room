@@ -11,5 +11,9 @@
       { "part": "clip", "at": 2.2, "sound": "giggle" }
     ]
   },
-  "prone": {}
+  "prone": {
+    "smile": [{ "part": "clip", "at": 1.2, "sound": "content" }],
+    "wink": [{ "part": "clip", "at": 1.25, "sound": "content" }],
+    "pat": [{ "part": "enter", "at": 0.7, "sound": "giggle" }]
+  }
 }

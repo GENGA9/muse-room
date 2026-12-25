@@ -1,10 +1,10 @@
 // @ts-nocheck
 import { createElement } from "../desktop/dom";
 import type { ClipManifest, Scenery } from "./clip-manifest";
-import { ClipPlayer, type ClipPlayerEvents } from "./clip-player";
+import { ClipPlayer, type ClipPlayerEvents, type ClipVitals } from "./clip-player";
 import { ClipScene, type ClipStep } from "./clip-scene";
 import type { ReadFailure } from "./clip-supply";
-import { REST_CLIP } from "./clip-choice";
+import { chooseClip, REST_CLIP, TALK_CLIP } from "./clip-choice";
 import { coverPlacement, includeHair, moveFaceClear, type Placement, projectHitArea } from "./cover-geometry";
 import fallbackRoom from "./fallback-room.svg";
 import { describesBody, museZones, type MuseZones } from "./muse-zones";
@@ -19,6 +19,9 @@ import { findTouchArea, listTouchAreas, toPicture, type TouchSpot } from "./touc
 
 const FACE_AREA = "face";
 const PHONE_LOADS_AT_ONCE = 2;
+export const LONGEST_CLIP_WAIT_MS = 3500;
+const RESTING: Wish = { id: 0, clip: REST_CLIP, once: false };
+const TURNED_PHONE_QUERY = "(pointer: coarse) and (max-height: 640px)";
 const GAZE_CLIPS: Readonly<Record<string, GazeSide>> = { "look-left": "left", "look-right": "right" };
 
 export interface StageEvents {
@@ -34,17 +37,25 @@ export interface StageEvents {
   mayPlay(clip: string): boolean;
   onScene(source: { manifest: ClipManifest; fileAddress: FileAddress } | null): void;
   onClipShown(step: ClipStep, video: HTMLVideoElement): void;
+  voiceTime?(video: HTMLVideoElement): number | null;
+  isExpected?(clip: string): boolean;
+}
+
+export function keepsWholeClips(): boolean {
+  if (isPhoneViewport()) return true;
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(TURNED_PHONE_QUERY).matches;
 }
 
 interface Playback {
-  shown: boolean;
+  clip: string | null;
+  moving: boolean;
   blocked: boolean;
   retrying: boolean;
   substitute: ReadFailure | null;
   restFailure: ReadFailure | null;
 }
 
-const freshPlayback = (): Playback => ({ shown: false, blocked: false, retrying: false, substitute: null, restFailure: null });
+const freshPlayback = (): Playback => ({ clip: null, moving: true, blocked: false, retrying: false, substitute: null, restFailure: null });
 
 export class CharacterStage {
   private readonly poster = createElement("img", { id: "still", alt: "", draggable: false });
@@ -59,11 +70,15 @@ export class CharacterStage {
   private manifest: ClipManifest | null = null;
   private scene: ClipScene | null = null;
   private player: ClipPlayer | null = null;
-  private wish: Wish = { id: 0, clip: REST_CLIP, once: false };
+  private wish: Wish = RESTING;
+  private urgent = true;
+  private waiting: { id: number; until: number } | null = null;
+  private waitTimer: ReturnType<typeof setTimeout> | undefined;
   private placed: Placement | null = null;
   private touchAreas: ReturnType<typeof listTouchAreas> = new Map();
   private sceneries: Scenery[] = [];
   private playback: Playback = freshPlayback();
+  private fetchesClips = false;
 
   constructor(
     private readonly element: HTMLElement,
@@ -104,8 +119,35 @@ export class CharacterStage {
     return this.player?.isReady(clip) ?? false;
   }
 
+  get readyToTalk(): boolean {
+    const { player, manifest } = this;
+    if (!player || !manifest || !keepsWholeClips()) return true;
+    return [REST_CLIP, TALK_CLIP].every((clip) => !manifest.clips.has(clip) || player.isReady(clip));
+  }
+
+  msUntilReady(clip: string): number | null {
+    return this.player?.msUntilReady(clip) ?? null;
+  }
+
+  pictureTime(video: HTMLVideoElement): number {
+    return this.player?.pictureTime(video) ?? video.currentTime;
+  }
+
   warmClip(clip: string): void {
     this.player?.warm(clip);
+  }
+
+  forgoClip(clip: string): void {
+    this.player?.forgo(clip);
+  }
+
+  fetchAhead(clip: string, urgent: boolean): void {
+    const target = this.offers(clip);
+    if (target !== null && target !== REST_CLIP) this.player?.ask(target, urgent);
+  }
+
+  get vitals(): ClipVitals | null {
+    return keepsWholeClips() ? (this.player?.vitals ?? null) : null;
   }
 
   refreshScenery(): void {
@@ -144,6 +186,8 @@ export class CharacterStage {
   }
 
   private clearPlayer(): void {
+    clearTimeout(this.waitTimer);
+    this.waiting = null;
     this.player?.dispose();
     this.player = null;
     this.scene = null;
@@ -202,11 +246,17 @@ export class CharacterStage {
   get restClips(): string[] {
     const { scene, manifest } = this;
     if (!scene || !manifest) return [];
-    return [...manifest.clips].filter(([name, { rest }]) => rest && scene.canPlay(name)).map(([name]) => name);
+    return [...manifest.clips].filter(([name, { rest }]) => rest && this.offers(name) === name).map(([name]) => name);
   }
 
   resolve(clip: string): string | null {
     return this.scene?.resolve(clip) ?? null;
+  }
+
+  offers(clip: string): string | null {
+    const { scene } = this;
+    if (!scene || !this.fetchesClips) return this.resolve(clip);
+    return chooseClip(clip, (name) => scene.has(name) && this.events.mayPlay(name));
   }
 
   museZones(): MuseZones | null {
@@ -222,12 +272,41 @@ export class CharacterStage {
     return findTouchArea(this.touchAreas, x, y);
   }
 
-  react(wish: Wish): void {
+  react(wish: Wish, urgent = true): void {
     this.wish = wish;
+    this.urgent = urgent;
     this.element.dataset.reaction = wish.clip;
     this.leanTowards(wish);
-    if (this.scene) this.scene.react(wish);
+    if (this.scene) this.follow(this.scene);
     else if (wish.once) this.events.onWishEnded(wish.id);
+  }
+
+  private follow(scene: ClipScene): void {
+    clearTimeout(this.waitTimer);
+    scene.react(this.mustWait() ? RESTING : this.wish);
+  }
+
+  private get stillWaits(): boolean {
+    return this.waiting !== null && performance.now() < this.waiting.until;
+  }
+
+  private mustWait(): boolean {
+    const { wish } = this;
+    const target = this.fetchesClips ? this.offers(wish.clip) : null;
+    if (target === null || target === REST_CLIP || this.clipReady(target)) {
+      this.waiting = null;
+      return false;
+    }
+    this.player?.ask(target, this.urgent);
+    if (wish.id === RESTING.id) return false;
+    const now = performance.now();
+    if (this.waiting?.id !== wish.id) this.waiting = { id: wish.id, until: now + LONGEST_CLIP_WAIT_MS };
+    const left = this.waiting.until - now;
+    if (left <= 0) return false;
+    this.waitTimer = setTimeout(() => {
+      if (this.scene && this.wish.id === wish.id) this.follow(this.scene);
+    }, left);
+    return true;
   }
 
   private leanTowards({ clip }: Wish): void {
@@ -247,53 +326,61 @@ export class CharacterStage {
       return this.events.onStatus({ kind: "still", reducedMotion: this.reducedMotion.matches });
     }
 
+    const wholeClips = keepsWholeClips();
+    this.fetchesClips = wholeClips;
     const scene = new ClipScene(manifest.clips, {
-      mayPlay: (clip) => this.events.mayPlay(clip),
+      mayPlay: (clip) => this.events.mayPlay(clip) && (!wholeClips || clip === REST_CLIP || this.clipReady(clip)),
       onStep: (step) => void this.player?.show(step),
       onWishEnded: (id) => this.events.onWishEnded(id),
     });
     this.playback = freshPlayback();
     const update = (change: Partial<Playback>) => {
       Object.assign(this.playback, change);
-      if (this.scene === scene) this.reportClips(manifest, scene);
+      if (this.scene === scene) this.reportClips(scene);
     };
     const events: ClipPlayerEvents = {
       onBlocked: () => update({ blocked: true }),
       onRetrying: () => update({ retrying: true }),
       onSubstituted: (failure) => update({ substitute: addSubstitute(this.playback.substitute, failure) }),
       onShown: (step, video) => {
-        update({ shown: true, blocked: false, retrying: false });
+        update({ clip: step.clip, moving: true, blocked: false, retrying: false });
         this.element.dataset.clip = step.clip;
         this.element.dataset.part = step.part;
         this.events.onClipShown(step, video);
       },
+      onMoving: (moving) => update({ moving }),
+      onArrived: () => {
+        if (this.scene === scene && (!this.wish.once || this.stillWaits)) this.follow(scene);
+      },
+      isExpected: (clip) => this.events.isExpected?.(clip) ?? true,
+      voiceTime: (video) => this.events.voiceTime?.(video) ?? null,
       onEnded: (step) => scene.stepEnded(step),
       onLost: (clip, part, failure) => {
         if (clip === REST_CLIP) this.playback.restFailure = failure;
         const lost = manifest.clips.get(clip)?.lines ? "main" : part;
         if (lost === "main") manifest.clips.delete(clip);
         scene.partLost(clip, lost);
-        this.reportClips(manifest, scene);
+        this.reportClips(scene);
       },
     };
-    const loadsAtOnce = isPhoneViewport() ? PHONE_LOADS_AT_ONCE : Infinity;
+    const loadsAtOnce = wholeClips ? PHONE_LOADS_AT_ONCE : Infinity;
     const bridge = createPoseBridge(this.clipLayer, manifest);
-    this.player = new ClipPlayer(this.clipLayer, manifest, fileAddress, events, bridge, undefined, loadsAtOnce);
+    this.player = new ClipPlayer(this.clipLayer, manifest, fileAddress, events, bridge, undefined, loadsAtOnce, wholeClips);
     this.scene = scene;
     this.react(this.wish);
-    this.reportClips(manifest, scene);
+    this.reportClips(scene);
   }
 
-  private reportClips(manifest: ClipManifest, scene: ClipScene): void {
-    const { shown, blocked, retrying, substitute, restFailure } = this.playback;
+  private reportClips(scene: ClipScene): void {
+    const { clip, moving, blocked, retrying, substitute, restFailure } = this.playback;
     this.faceButton.hidden = !scene.current;
     if (!scene.current) {
       delete this.element.dataset.clip;
       return this.events.onStatus({ kind: "missing", failure: restFailure });
     }
     if (blocked) return this.events.onStatus({ kind: "blocked" });
-    if (!shown) return this.events.onStatus({ kind: "loading", retrying });
-    this.events.onStatus({ kind: "playing", clips: [...manifest.clips.keys()], substitute });
+    if (clip === null || !moving) return this.events.onStatus({ kind: "loading", retrying });
+    this.events.onStatus({ kind: "playing", clips: [clip], substitute });
   }
 
   private layOut(): void {

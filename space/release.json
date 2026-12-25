@@ -1,10 +1,14 @@
 {
  "name": "muse-room-space-repo",
- "source": "e9a11a6",
- "builtAt": "2026-12-25T08:12:06.432Z",
+ "source": "b1ba701",
+ "builtAt": "2026-12-25T10:27:10.602Z",
  "generated": [
   ".gitattributes",
   "client/src/App.tsx",
+  "client/src/art/backgrounds/awakening-cave.webp",
+  "client/src/art/backgrounds/campus-grounds.webp",
+  "client/src/art/backgrounds/campus-library.webp",
+  "client/src/art/backgrounds/cave-outside.webp",
   "client/src/art/backgrounds/harbor-clinic-night.webp",
   "client/src/art/backgrounds/harbor-clinic.webp",
   "client/src/art/backgrounds/harbor-inn-day.webp",
@@ -13,6 +17,7 @@
   "client/src/art/backgrounds/harbor-lighthouse-steps.webp",
   "client/src/art/backgrounds/harbor-pier-night.webp",
   "client/src/art/backgrounds/harbor-pier.webp",
+  "client/src/art/backgrounds/human-city-state.webp",
   "client/src/art/backgrounds/manor-corridor-afternoon.webp",
   "client/src/art/backgrounds/manor-corridor-morning.webp",
   "client/src/art/backgrounds/manor-corridor.webp",
@@ -22,6 +27,8 @@
   "client/src/art/backgrounds/manor-tearoom-afternoon.webp",
   "client/src/art/backgrounds/manor-tearoom-evening.webp",
   "client/src/art/backgrounds/manor-tearoom.webp",
+  "client/src/art/backgrounds/nana-kitchen.webp",
+  "client/src/art/backgrounds/summer-beach.webp",
   "client/src/art/portraits/muse-maid-angry.webp",
   "client/src/art/portraits/muse-maid-laugh.webp",
   "client/src/art/portraits/muse-maid-nervous.webp",
@@ -80,6 +87,7 @@
   "client/src/viewer/home/clip-player.ts",
   "client/src/viewer/home/clip-rotation.ts",
   "client/src/viewer/home/clip-scene.ts",
+  "client/src/viewer/home/clip-shelf.ts",
   "client/src/viewer/home/clip-supply.ts",
   "client/src/viewer/home/clock.ts",
   "client/src/viewer/home/connection.ts",
@@ -120,7 +128,9 @@
   "client/src/viewer/home/reactions.ts",
   "client/src/viewer/home/reply-banner.ts",
   "client/src/viewer/home/room-cover.ts",
+  "client/src/viewer/home/room-reveal.ts",
   "client/src/viewer/home/room-transport.ts",
+  "client/src/viewer/home/room-visits.ts",
   "client/src/viewer/home/scene-choice.ts",
   "client/src/viewer/home/scenery-layer.ts",
   "client/src/viewer/home/script-performance.ts",
@@ -148,6 +158,7 @@
   "client/src/viewer/home/usage-battery.css",
   "client/src/viewer/home/usage-battery.ts",
   "client/src/viewer/home/usage-feed.ts",
+  "client/src/viewer/home/usage-reading.ts",
   "client/src/viewer/home/usage-week.ts",
   "client/src/viewer/home/usage-window.css",
   "client/src/viewer/home/usage-window.ts",
@@ -171,6 +182,7 @@
   "client/src/viewer/roleplay/art.ts",
   "client/src/viewer/roleplay/contract.ts",
   "client/src/viewer/roleplay/controller.ts",
+  "client/src/viewer/roleplay/cover.ts",
   "client/src/viewer/roleplay/format-value.ts",
   "client/src/viewer/roleplay/icons.ts",
   "client/src/viewer/roleplay/import-file.ts",
@@ -210,6 +222,7 @@
   "server/src/privileged.ts",
   "server/src/prompt.ts",
   "server/src/roleplay/contract.ts",
+  "server/src/roleplay/core/catalog.ts",
   "server/src/roleplay/core/data.ts",
   "server/src/roleplay/core/engine.ts",
   "server/src/roleplay/core/import.ts",
@@ -230,10 +243,12 @@
   "server/src/roleplay/worlds/index.ts",
   "server/src/roleplay/worlds/rainy-manor.ts",
   "server/src/roleplay-actions.ts",
+  "server/src/roleplay-card-pack.ts",
   "server/src/roleplay-core.ts",
   "server/src/schema.ts",
   "SKILL.md",
   "stills/index.json",
+  "stills/prone-v2/poster.webp",
   "stills/seated-v3/poster.webp",
   "stills/v2/base.webp",
   "UPDATE-PROMPT.txt"
@@ -246,8 +261,28 @@
   },
   {
    "path": "client/src/App.tsx",
-   "size": 2026,
-   "sha256": "919ec2ae7db05d91c61381887f5e8c5c8e04624f3369510205a3e22c1296004f"
+   "size": 2345,
+   "sha256": "ddc85219bcf31abe25492ce19c3351f2c30430ac125d1eb0a556f0ffdc8652a5"
+  },
+  {
+   "path": "client/src/art/backgrounds/awakening-cave.webp",
+   "size": 372622,
+   "sha256": "630529b5b32e79cc45a6f13497753c1ad70f46df00d219320e33c8539cf6ad70"
+  },
+  {
+   "path": "client/src/art/backgrounds/campus-grounds.webp",
+   "size": 867316,
+   "sha256": "0462f8738bf1f3ddb3f7876823afcfac7bb3882a47a7ecd91cf7d93854f8da6b"
+  },
+  {
+   "path": "client/src/art/backgrounds/campus-library.webp",
+   "size": 499258,
+   "sha256": "9758a97dabd73933d802cdf63ac642a68a3ada9c3b621d2eeb20ecce9e51e89a"
+  },
+  {
+   "path": "client/src/art/backgrounds/cave-outside.webp",
+   "size": 836790,
+   "sha256": "a54277d543b24e7ab15b037a848c8d624e96de0d5934abcec8c98d5f559f0103"
   },
   {
    "path": "client/src/art/backgrounds/harbor-clinic-night.webp",
@@ -288,6 +323,11 @@
    "path": "client/src/art/backgrounds/harbor-pier.webp",
    "size": 281800,
    "sha256": "0348c7f9ac478af03a5521b0f42f26aca4146a3c7ad4770a45492321748752a6"
+  },
+  {
+   "path": "client/src/art/backgrounds/human-city-state.webp",
+   "size": 854146,
+   "sha256": "f9863677a5bbd1b13df0429498d9cc5be5dfae37b85a000bda8fdb1423124cdd"
   },
   {
    "path": "client/src/art/backgrounds/manor-corridor-afternoon.webp",
@@ -335,6 +375,16 @@
    "sha256": "1de459e44efc1bb43fa888c4e554d018de82f94105a608471ea728026e19da4c"
   },
   {
+   "path": "client/src/art/backgrounds/nana-kitchen.webp",
+   "size": 293700,
+   "sha256": "4afd81329daccd065cd06948d0995f521662a7e4366e17fd529564c0f73138a8"
+  },
+  {
+   "path": "client/src/art/backgrounds/summer-beach.webp",
+   "size": 342436,
+   "sha256": "686d4496cebb28f04a3449df9dfb4096f6d13a72222f1d8f81fd55d3ee7f0d82"
+  },
+  {
    "path": "client/src/art/portraits/muse-maid-angry.webp",
    "size": 924004,
    "sha256": "cb6272f1d7efe8cc3ef15841ab06be0c93265969ef37a5aca8553c5a469a9452"
@@ -356,8 +406,8 @@
   },
   {
    "path": "client/src/art/portraits/muse-maid-relieved.webp",
-   "size": 922800,
-   "sha256": "964c3fc4eae6caad95c657f6ae77c98a35ff29f5a852b1673b05a0e75ca2d825"
+   "size": 950334,
+   "sha256": "b72bbc486d4acc82ed1a88f525a60821b12ec3c4f089d3e55c6ae01c64bb7a8c"
   },
   {
    "path": "client/src/art/portraits/muse-maid-sad.webp",
@@ -411,8 +461,8 @@
   },
   {
    "path": "client/src/roleplay-art.ts",
-   "size": 3243,
-   "sha256": "96f09e685e1fa07f76932dc3104d3501ea03a7f3e88c139a92091a2883cf6db0"
+   "size": 3963,
+   "sha256": "191a936008fe6689453fa3d1132422bfe25e17a4896e7cee5b870c139a50797d"
   },
   {
    "path": "client/src/scene-media.ts",
@@ -421,8 +471,8 @@
   },
   {
    "path": "client/src/space.css",
-   "size": 4856,
-   "sha256": "f928132d4039a6b9a6ef0fbbe4bd5c710928c70d518c3cf153d9bddc5a29ee08"
+   "size": 6583,
+   "sha256": "d48fa889e65028b3bf1558474d95e8d6c02cd54d131c99d42b43917912823bfb"
   },
   {
    "path": "client/src/viewer/audio/analysis.ts",
@@ -436,8 +486,8 @@
   },
   {
    "path": "client/src/viewer/audio/reactor.ts",
-   "size": 11160,
-   "sha256": "b9a77550b87a940415cdf5d8811446a06a7340e7dd51fd7e943ce1ac4d8b2b03"
+   "size": 11645,
+   "sha256": "5028fbac13236be8c498f81732aa5e4940a51bd5ef10d8347e1299ad0aa87393"
   },
   {
    "path": "client/src/viewer/audio/settings.ts",
@@ -566,8 +616,8 @@
   },
   {
    "path": "client/src/viewer/home/character-stage.ts",
-   "size": 13049,
-   "sha256": "abeab647eb5f2d77a824582e2cc25ffad384ae94372d6a1d96504f4eec3750b2"
+   "size": 16316,
+   "sha256": "770c7d24044868b7aaf5ed16feb249e5aaef88ed1ff77ada5b555c9dc3b17f7d"
   },
   {
    "path": "client/src/viewer/home/chat-dock.ts",
@@ -591,8 +641,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-choice.ts",
-   "size": 992,
-   "sha256": "851a7d3206ca245badd4330b1cb6edd0df52b185b99776d2eaee139001556e89"
+   "size": 1602,
+   "sha256": "85bd700aa3775736cacb5e5625975b4de69a69411a9842775240bcc443325aee"
   },
   {
    "path": "client/src/viewer/home/clip-manifest.d.mts",
@@ -611,8 +661,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-player.ts",
-   "size": 18174,
-   "sha256": "880450e25d7d9d9ab49d99ef6c5f934167dede80f13c35daf473cb235d1b2f1b"
+   "size": 37380,
+   "sha256": "8e3ba68817ec520d8579a51149fbe9616832f1635d55e3bfc4fa387625c37595"
   },
   {
    "path": "client/src/viewer/home/clip-rotation.ts",
@@ -621,13 +671,18 @@
   },
   {
    "path": "client/src/viewer/home/clip-scene.ts",
-   "size": 5310,
-   "sha256": "eeba966bf540ddb11386046fc61d0a24d550cbad8f7953eb49883027f24b7413"
+   "size": 5347,
+   "sha256": "c7aef93074f9ad97bc92da91d8e217ee86cff0fa7f0f441e7c41d9d8adc548c5"
+  },
+  {
+   "path": "client/src/viewer/home/clip-shelf.ts",
+   "size": 755,
+   "sha256": "be2c2b65dcc237456980b410054150276beb33f978c69362c5d15ecbf7ce8384"
   },
   {
    "path": "client/src/viewer/home/clip-supply.ts",
-   "size": 3794,
-   "sha256": "cfa2a92298b98a64e652ac8c1dbca062a19805b0cd7c7cb3990807f683714dbf"
+   "size": 11016,
+   "sha256": "4215b9e8cb8f213f40fd99a7f25571bb9216b8a817a2f0e8be97625d5bc06883"
   },
   {
    "path": "client/src/viewer/home/clock.ts",
@@ -671,8 +726,8 @@
   },
   {
    "path": "client/src/viewer/home/dialogue.ts",
-   "size": 10170,
-   "sha256": "0bbbbdf278c5587d4fd796a2221bc92eff039761e94df318f258549c00368509"
+   "size": 10655,
+   "sha256": "bfbdbac922f0feb51e55dd2b5f3c857612fbe4b8d23aa7d63624450ca053c6b4"
   },
   {
    "path": "client/src/viewer/home/draft-send.ts",
@@ -681,8 +736,8 @@
   },
   {
    "path": "client/src/viewer/home/emotion-placement.json",
-   "size": 479,
-   "sha256": "4d1202b343325b15f72e295fdcad5c52c46f640c99928b15d9146dcf8387c502"
+   "size": 677,
+   "sha256": "0240e29033d908d2410c30094f42869d21ab6b6fa6e6f420ca9a4f69cf493a3d"
   },
   {
    "path": "client/src/viewer/home/emotion-sounds.ts",
@@ -726,8 +781,8 @@
   },
   {
    "path": "client/src/viewer/home/home.css",
-   "size": 28276,
-   "sha256": "d6b4436d5e6247ac49dcf1b9bbce38c715f6e90c04065b383dc6da0343c5d4bb"
+   "size": 33213,
+   "sha256": "80102db0392965ce51a79e00332ad593f6ae26d83f3e70528064ea2b3e9a8855"
   },
   {
    "path": "client/src/viewer/home/icons.ts",
@@ -746,8 +801,8 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 27329,
-   "sha256": "07e62aa38268e1d6df79febcdd89ff0047b6c0fc83559355a5e092c5ac420d41"
+   "size": 29350,
+   "sha256": "fb3e537ce0b25ecf2a9d6c092bb232a19c9eb639c1419b8da3c429a2ce91d487"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -791,18 +846,18 @@
   },
   {
    "path": "client/src/viewer/home/pose-bridge.ts",
-   "size": 17134,
-   "sha256": "20379409bd267554536387f98a6cd2f0f9329b6001deb2bbb697bcea4b022f3c"
+   "size": 18540,
+   "sha256": "23271a9f37cebb033621a3da99af7e9fdb3c9154bc572377ef68bc53fc86790e"
   },
   {
    "path": "client/src/viewer/home/pose-change.ts",
-   "size": 1777,
-   "sha256": "3eb7d5ee3da243b09e915b864d5a6df1b69112b969f325769a21c3705122a17c"
+   "size": 2109,
+   "sha256": "734a2582638f84503ba1f31789f3ea0ad36ec265cee74b5836269769fd62ab24"
   },
   {
    "path": "client/src/viewer/home/pose-flow.ts",
-   "size": 11623,
-   "sha256": "d10a4025435f49e15c808e11180bf19336874fea1222b0a2553a397e17945767"
+   "size": 11989,
+   "sha256": "bc779143be4926a4450df5b194da1c81611482a461846464e3581c99f0a84d9b"
   },
   {
    "path": "client/src/viewer/home/reaction-settings.ts",
@@ -821,13 +876,23 @@
   },
   {
    "path": "client/src/viewer/home/room-cover.ts",
-   "size": 349,
-   "sha256": "f92b01b26f8b75a3cbc919132da56ae084c4f262f4947f05009ee65c2ce5ee2e"
+   "size": 720,
+   "sha256": "a8f85a19d984950847816e2f22308900a737a7596183fb4305dea2aee6c7c0e6"
+  },
+  {
+   "path": "client/src/viewer/home/room-reveal.ts",
+   "size": 595,
+   "sha256": "a56672616f381ee919ad946cb2b15f04281dc9510e2e2fe87985758aaf5f7296"
   },
   {
    "path": "client/src/viewer/home/room-transport.ts",
    "size": 3202,
    "sha256": "c84a361be11ef01be299f432bd40181d35191a0fd04491fcaf20d24af3052875"
+  },
+  {
+   "path": "client/src/viewer/home/room-visits.ts",
+   "size": 297,
+   "sha256": "6628bf7865046b6379f44e2c68e7e36aec2192751803081ba4a43a623b06174b"
   },
   {
    "path": "client/src/viewer/home/scene-choice.ts",
@@ -851,8 +916,8 @@
   },
   {
    "path": "client/src/viewer/home/settings-window.ts",
-   "size": 11554,
-   "sha256": "407730ae9a9da0283f27d355d06e81c9d74f60a53477b5aa35bc59003b688dac"
+   "size": 13667,
+   "sha256": "d1090b9a6f83265235e23c61afc7db11468b749dff91670ba24b6cc33dc0cb0e"
   },
   {
    "path": "client/src/viewer/home/situations.ts",
@@ -866,8 +931,8 @@
   },
   {
    "path": "client/src/viewer/home/space-roleplay.ts",
-   "size": 5932,
-   "sha256": "97883a6fcfb501f05a00c6af74cdec214f1d3aedc93d5208246dde928052f458"
+   "size": 9143,
+   "sha256": "9c0bd2df74659a64af53b544066ccabbcb06c3bc0a3264def04635f5d9885aef"
   },
   {
    "path": "client/src/viewer/home/space-settings.ts",
@@ -881,8 +946,8 @@
   },
   {
    "path": "client/src/viewer/home/stage-status.ts",
-   "size": 1987,
-   "sha256": "738270e4f3570e8756639c12272b6a73ba192249edf9807d220942cfb4a7c13d"
+   "size": 2999,
+   "sha256": "fbd06a31f2194bbcdc9ce9a84f6b1d313e061904af81cf3970ed4efae8aed61d"
   },
   {
    "path": "client/src/viewer/home/status-panel.ts",
@@ -906,8 +971,8 @@
   },
   {
    "path": "client/src/viewer/home/timed-sound.ts",
-   "size": 1185,
-   "sha256": "3a1adac068ee517bb8c14cbb57415f4d238eacd3a2a8f10f2a148a484eec150f"
+   "size": 4953,
+   "sha256": "1581388590921da0419db3bc093be0da96cbbc5d5065888ab36a05e62c892300"
   },
   {
    "path": "client/src/viewer/home/todo-list.ts",
@@ -921,8 +986,8 @@
   },
   {
    "path": "client/src/viewer/home/todo-window.ts",
-   "size": 2505,
-   "sha256": "da1fcda82db8e937c9c66aa00d8c5ee0d53b313a6e6483338217931a65799e13"
+   "size": 2845,
+   "sha256": "4b24dd7e657b4db9921e81c322ced19f6a41a9f3061b454ddb2e67961f903354"
   },
   {
    "path": "client/src/viewer/home/touch-areas.ts",
@@ -965,6 +1030,11 @@
    "sha256": "c35600ed4e4ed74bac7410576e187e5a717c6b618f8227da5ed2fcfec676229e"
   },
   {
+   "path": "client/src/viewer/home/usage-reading.ts",
+   "size": 853,
+   "sha256": "c1c43912995525eec6c7094b8c81e2780907c4c4322847632658e0a070a43790"
+  },
+  {
    "path": "client/src/viewer/home/usage-week.ts",
    "size": 6132,
    "sha256": "982c759fb3c7f8c948ceb385376d6630e681d924dfbe16dac42edeb89e5c08c7"
@@ -996,8 +1066,8 @@
   },
   {
    "path": "client/src/viewer/home/welcome.ts",
-   "size": 3803,
-   "sha256": "8ed6c81cd68b309f10847cd380e4ca6ea20530a2e3031bb64830c9d535fc13fa"
+   "size": 5020,
+   "sha256": "3f7ff735a66dea7248e19ca9895cb0f814d33d1cb692788442754d63d343b0da"
   },
   {
    "path": "client/src/viewer/home/window-cues.ts",
@@ -1071,13 +1141,18 @@
   },
   {
    "path": "client/src/viewer/roleplay/contract.ts",
-   "size": 2683,
-   "sha256": "4f24334591a314c12245fb8978233c71ae868dd756d2580a94be069747468acd"
+   "size": 2822,
+   "sha256": "4525bc56b3c71c3007e438fa17e502e90ef16ce0b26e713eef2ae79deaf40e3f"
   },
   {
    "path": "client/src/viewer/roleplay/controller.ts",
-   "size": 16420,
-   "sha256": "a33efe705ee0b53d864f03063ed7c413a318baba6f403541a69b4a84bc94f5eb"
+   "size": 16522,
+   "sha256": "238552cdeb5b33472429ad43c8f1a936066f92ad4bdf9a54bfcfddd1289a6be0"
+  },
+  {
+   "path": "client/src/viewer/roleplay/cover.ts",
+   "size": 3254,
+   "sha256": "0c30fe30fabc598442a80c048a421efe2aaba5676b2a17abcf826beeafd3a31d"
   },
   {
    "path": "client/src/viewer/roleplay/format-value.ts",
@@ -1106,13 +1181,13 @@
   },
   {
    "path": "client/src/viewer/roleplay/panel.ts",
-   "size": 40560,
-   "sha256": "0222a795250650e8670970e002e22a65e969ce486dd4d426b13b7272f0087426"
+   "size": 47368,
+   "sha256": "882ce560e4ebf2e111fc0606d1b5783fb51f70ee596b843b96d2572a6d0a7b23"
   },
   {
    "path": "client/src/viewer/roleplay/roleplay.css",
-   "size": 32007,
-   "sha256": "e1eb23a3cd6f01aa21a3679e1e0be05104365db5d94f441d584d4168ef6a5d33"
+   "size": 36611,
+   "sha256": "c4b97cbc0f6cbc0014cc54bcd5dee801f01b5d8c13ccce4db25b6d559e73f435"
   },
   {
    "path": "client/src/viewer/roleplay/security.ts",
@@ -1131,13 +1206,13 @@
   },
   {
    "path": "client/src/viewer/roleplay/typewriter.ts",
-   "size": 3291,
-   "sha256": "d86399815f277444ebc07ed179a8dd62f11efce611f8c165d78d47a359febf60"
+   "size": 3367,
+   "sha256": "f42b20988aa596144e187299bc6e686444c4616e10efebcac4aad1554566dbae"
   },
   {
    "path": "client/src/viewer/roleplay/vn.ts",
-   "size": 5542,
-   "sha256": "876308a0fd15667d29186e1b6a8d14abc3dfa8eabea6cb40bf2cd9fabc39947b"
+   "size": 7973,
+   "sha256": "99bc561728e7965776bab5d2f1b068cfb1ff5bc10d758e5f8a6c0e55581aaa97"
   },
   {
    "path": "client/src/viewer-entry.ts",
@@ -1156,8 +1231,8 @@
   },
   {
    "path": "INSTALL-PROMPT.txt",
-   "size": 3075,
-   "sha256": "6bd7552b10b1667e718a2cfc90e3243aab2522a6f5b9a44d9846b5b72e0816c6"
+   "size": 3286,
+   "sha256": "c4bcdc1c8e492aad8c2d8b87f7285709666875919cf8fd6bb93e1d6eddbeae3c"
   },
   {
    "path": "package.json",
@@ -1266,8 +1341,13 @@
   },
   {
    "path": "server/src/roleplay/contract.ts",
-   "size": 2668,
-   "sha256": "a9fd92e3c13ddc5b7246f51285bee83ee3ea98c24ed7523dcd458b886a468987"
+   "size": 2807,
+   "sha256": "c3eb108f195284d71d681c00b007ccdfec320eb2a2e8d48a2934869062b64cf1"
+  },
+  {
+   "path": "server/src/roleplay/core/catalog.ts",
+   "size": 2545,
+   "sha256": "4e0932b4e36053c72d0e5b412193e8edd53990d5ad81a809dc3be466ae7ef3c1"
   },
   {
    "path": "server/src/roleplay/core/data.ts",
@@ -1286,13 +1366,13 @@
   },
   {
    "path": "server/src/roleplay/core/index.ts",
-   "size": 237,
-   "sha256": "8a3de80717aa36ac0efd0b4a60c1dba052e190ce790a88c3f61eb4030188cea9"
+   "size": 264,
+   "sha256": "a7ebe8a65b270f97a2292f5c1a36f4e1972f66b1e9e9565d9233950694613bbf"
   },
   {
    "path": "server/src/roleplay/core/presentation.ts",
-   "size": 28279,
-   "sha256": "70457cd491819b5424e54db2c9832bf66176e5248bc7fb557c91fd515ad2ba7c"
+   "size": 30262,
+   "sha256": "63b5840244c7f57d880eb1df13e50167d4640e05858a6d0169d58f622e02a7cc"
   },
   {
    "path": "server/src/roleplay/core/prompt.ts",
@@ -1321,8 +1401,8 @@
   },
   {
    "path": "server/src/roleplay/core/world.ts",
-   "size": 26411,
-   "sha256": "90887b701be3aaca543b31e8eb52012449725a5fc96b16a06488ece476c92ef9"
+   "size": 26597,
+   "sha256": "89e2d42e6652c9168c637f9f25fa379c8995c1e35b0d0b20b08acc5b02cdc856"
   },
   {
    "path": "server/src/roleplay/vendor/yumina-engine/engine.d.ts",
@@ -1366,8 +1446,13 @@
   },
   {
    "path": "server/src/roleplay-actions.ts",
-   "size": 18182,
-   "sha256": "77b82c7b6cd7ba8602cdc2830d69eda5a37c246e30963704f13c6715d0c31b3a"
+   "size": 20067,
+   "sha256": "572270fbdebe803167a035f6016fe04433811f8831bde39d9f89504840548eb8"
+  },
+  {
+   "path": "server/src/roleplay-card-pack.ts",
+   "size": 997482,
+   "sha256": "de56549e703f97c5e10b3bba2364b304cb616446373a089fb269ca77050bade1"
   },
   {
    "path": "server/src/roleplay-core.ts",
@@ -1381,8 +1466,13 @@
   },
   {
    "path": "stills/index.json",
-   "size": 273,
-   "sha256": "40ce18fbd8f9da0e10b286f8c68072fdad505e70f3e0d0435355f03a50f6c685"
+   "size": 413,
+   "sha256": "930e77f8f2d5835f07e2ab42c8047fe615a21cd0d4c40d41bfd1ca7ab399d5b7"
+  },
+  {
+   "path": "stills/prone-v2/poster.webp",
+   "size": 1178148,
+   "sha256": "7c20d4923620a1c7e0814bf37e9f855a90c650cda1b43ec603ed52e9d528c6f8"
   },
   {
    "path": "stills/seated-v3/poster.webp",
@@ -1396,8 +1486,8 @@
   },
   {
    "path": "UPDATE-PROMPT.txt",
-   "size": 3439,
-   "sha256": "c0bd119b5c24487821be97a7c40adba33224e7047be1da6d989455a1a8d13a1e"
+   "size": 3955,
+   "sha256": "a32d8263df301023ec6839f32e237974b4d6fb63236ac4cdd1c5372dac56359e"
   }
  ]
 }

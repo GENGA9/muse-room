@@ -282,6 +282,7 @@ export class RoleplayController {
 
     const targetSessionId = this.session.id;
     const sentDraft = this.draft;
+    this.interruptPlayback();
     this.sending = true;
     this.pendingActionText = text;
     if (fromDraft) this.draft = "";
@@ -435,14 +436,17 @@ export class RoleplayController {
           }
         }
       }
-      if (newlyArrived.length > 0 && this.onSegment && this.opened) {
-        const activeSessionId = session.id;
-        const playback = this.playbackGeneration;
-        for (const item of newlyArrived) {
-          this.segmentQueue = this.segmentQueue.then(async () => {
-            if (this.disposed || playback !== this.playbackGeneration || this.session?.id !== activeSessionId) return;
-            await this.onSegment?.(session, item.turn, item.segment);
-          }).catch(() => undefined);
+      if (newlyArrived.length > 0) {
+        this.interruptPlayback();
+        if (this.onSegment && this.opened) {
+          const activeSessionId = session.id;
+          const playback = this.playbackGeneration;
+          for (const item of newlyArrived) {
+            this.segmentQueue = this.segmentQueue.then(async () => {
+              if (this.disposed || playback !== this.playbackGeneration || this.session?.id !== activeSessionId) return;
+              await this.onSegment?.(session, item.turn, item.segment);
+            }).catch(() => undefined);
+          }
         }
       }
     }

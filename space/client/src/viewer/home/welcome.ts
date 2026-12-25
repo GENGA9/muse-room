@@ -19,10 +19,20 @@ export interface WelcomeHost {
   speakSeated(voiced: boolean): void;
   silence(): void;
   dropClip(): void;
+  forgoVideo?(): void;
+  videoMsLeft?(): number | null;
+  talking?(): boolean;
+  readyToTalk?(): boolean;
+}
+
+export interface WelcomePatience {
+  longestVideoWaitMs: number;
+  appearLimitMs: number;
 }
 
 const READY_LIMIT_MS = 2500;
-const APPEAR_LIMIT_MS = 1500;
+const PATIENCE: WelcomePatience = { longestVideoWaitMs: READY_LIMIT_MS, appearLimitMs: 1500 };
+export const SMALL_DEVICE_PATIENCE: WelcomePatience = { longestVideoWaitMs: 15_000, appearLimitMs: 4000 };
 const POLL_MS = 100;
 
 export class Welcome {
@@ -33,10 +43,17 @@ export class Welcome {
   private attempt = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly host: WelcomeHost) {}
+  constructor(
+    private readonly host: WelcomeHost,
+    private readonly patience: WelcomePatience = PATIENCE,
+  ) {}
 
   get underway(): boolean {
     return this.state === "waiting" || (this.state === "started" && this.host.performing());
+  }
+
+  get awaited(): boolean {
+    return this.state === "waiting";
   }
 
   request(): void {
@@ -58,8 +75,10 @@ export class Welcome {
     if (!host.sceneReady()) return this.retry();
     if (host.busy()) {
       this.state = "idle";
+      host.forgoVideo?.();
       return;
     }
+    if (host.talking?.()) return this.retry();
     if (host.voiceOn() && !host.unlocked()) {
       this.deadline = null;
       return;
@@ -76,7 +95,7 @@ export class Welcome {
       return this.speakSitting(true);
     }
     if (host.videoReady()) return this.curtsy();
-    if (late) return this.speakSitting(true);
+    if (late && !this.arrivesInTime(this.deadline) && this.maySit(this.deadline)) return this.speakSitting(true);
     if (!this.warmed) {
       this.warmed = true;
       host.warmVideo();
@@ -88,6 +107,7 @@ export class Welcome {
     if (this.state === "waiting") {
       this.clearTimer();
       this.state = "idle";
+      this.host.forgoVideo?.();
       return;
     }
     if (this.state === "started" && this.host.speechPending()) this.abandon();
@@ -101,6 +121,19 @@ export class Welcome {
     this.clearTimer();
     this.state = "idle";
     this.attempt++;
+  }
+
+  private arrivesInTime(deadline: number): boolean {
+    const msLeft = this.host.videoMsLeft?.() ?? null;
+    return msLeft !== null && Date.now() + msLeft <= this.waitsUntil(deadline);
+  }
+
+  private maySit(deadline: number): boolean {
+    return (this.host.readyToTalk?.() ?? true) || Date.now() >= this.waitsUntil(deadline);
+  }
+
+  private waitsUntil(deadline: number): number {
+    return deadline - READY_LIMIT_MS + this.patience.longestVideoWaitMs;
   }
 
   private abandon(): void {
@@ -128,12 +161,14 @@ export class Welcome {
       if (this.host.clipShown() || this.host.speechPending() || this.host.busy()) return;
       this.host.dropClip();
       this.host.speakSeated(true);
-    }, APPEAR_LIMIT_MS);
+      this.host.forgoVideo?.();
+    }, this.patience.appearLimitMs);
   }
 
   private speakSitting(voiced: boolean): void {
     this.state = "started";
     this.host.speakSeated(voiced);
+    this.host.forgoVideo?.();
   }
 
   private retry(): void {

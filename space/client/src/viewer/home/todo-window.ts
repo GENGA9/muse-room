@@ -1,8 +1,19 @@
 // @ts-nocheck
 import { createElement } from "../desktop/dom";
 import { icon } from "./icons";
+import { PHONE_QUERY } from "./phone-screen";
 import { remainingCount, type Todo, TODO_TEXT_LIMIT } from "./todo-list";
 import { homeTodos } from "./todo-store";
+
+function focusOnOpenOutsidePhone(input: HTMLInputElement): void {
+  const phone = window.matchMedia(PHONE_QUERY);
+  const mark = () => {
+    if (phone.matches) delete input.dataset.firstFocus;
+    else input.dataset.firstFocus = "";
+  };
+  phone.addEventListener("change", mark);
+  mark();
+}
 
 export class TodoWindow {
   readonly element = createElement("div", { className: "todo" });
@@ -19,7 +30,7 @@ export class TodoWindow {
       ariaLabel: "새 할 일",
       autocomplete: "off",
     });
-    input.dataset.firstFocus = "";
+    focusOnOpenOutsidePhone(input);
     const form = createElement("form", { className: "entry-form" });
     form.append(input, createElement("button", { type: "submit", textContent: "추가" }));
     form.addEventListener("submit", (event) => {

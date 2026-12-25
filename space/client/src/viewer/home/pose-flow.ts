@@ -51,11 +51,17 @@ export function differenceWithin({ left, top, right, bottom }: SampleArea, from:
   return total / ((right - left) * (bottom - top));
 }
 
-export function sharpestDifference(from: Shade, to: Shade): number {
+function tileStarts(start: number, end: number): number[] {
+  const count = Math.ceil((end - start) / TILE);
+  return Array.from({ length: count }, (_, index) => Math.max(start, Math.min(start + index * TILE, end - TILE)));
+}
+
+export function sharpestDifference(from: Shade, to: Shade, area: SampleArea = { left: 0, top: 0, right: from.width, bottom: from.height }): number {
   let sharpest = 0;
-  for (let top = 0; top + TILE <= from.height; top += TILE) {
-    for (let left = 0; left + TILE <= from.width; left += TILE) {
-      sharpest = Math.max(sharpest, differenceWithin({ left, top, right: left + TILE, bottom: top + TILE }, from, to));
+  for (const top of tileStarts(area.top, area.bottom)) {
+    for (const left of tileStarts(area.left, area.right)) {
+      const tile = { left, top, right: Math.min(left + TILE, area.right), bottom: Math.min(top + TILE, area.bottom) };
+      sharpest = Math.max(sharpest, differenceWithin(tile, from, to));
     }
   }
   return sharpest;

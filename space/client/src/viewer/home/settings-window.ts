@@ -9,10 +9,13 @@ import { describeStage, type StageStatus } from "./stage-status";
 import { isRecord, readStored, writeStored } from "./storage";
 import { formatMoment } from "./time-format";
 import { parsePercent, parseUsage, type UsageNote } from "./usage";
+import { latestAutoUsage, latestServerTime } from "./usage-reading";
+import { percentText } from "./usage-week";
 
 const VOICE_KEY = "muse.home.voice";
 const USAGE_KEY = "muse.home.usage";
 const REACTIONS_KEY = "muse.home.reactions";
+const VITALS_EVERY_MS = 1000;
 
 const AUTONOMY_NAMES: Readonly<Record<AutonomyLevel, string>> = { off: "끔", some: "가끔", often: "자주" };
 
@@ -30,6 +33,7 @@ export interface SettingsHost {
   onUsage(usage: UsageNote | null): void;
   chooseScene(id: string): void;
   reloadClips(): void;
+  describeVitals?(): string | null;
 }
 
 export async function avatarModeAvailable(page: string, modelUrl: string): Promise<boolean> {
@@ -65,10 +69,17 @@ function createSwitch(name: string, checked: boolean, onSwitch: (on: boolean) =>
   return label;
 }
 
-function createPlace(name: string, detail: string, input: Partial<HTMLInputElement>): HTMLLabelElement {
+function describeAutoUsage(): string {
+  const reading = latestAutoUsage();
+  if (!reading) return "자동으로 읽은 값을 쓰고 있습니다.";
+  return `${percentText(reading.remaining)} 남음 · ${formatMoment(reading.readAt, latestServerTime())}에 자동으로 읽었습니다.`;
+}
+
+function createPlace(name: string, detail: string | null, input: Partial<HTMLInputElement>): HTMLLabelElement {
   const label = createElement("label", { className: "place" });
   const text = createElement("span");
-  text.append(createElement("b", { textContent: name }), createElement("small", { textContent: detail }));
+  text.append(createElement("b", { textContent: name }));
+  if (detail !== null) text.append(createElement("small", { textContent: detail }));
   label.append(createElement("input", { type: "radio", name: "place", ...input }), text);
   return label;
 }
@@ -93,7 +104,13 @@ export class SettingsWindow {
   private usageForm!: HTMLFormElement;
   private autoUsage = false;
   private readonly clipNote = createElement("p", { className: "hint" });
-  private readonly scenes = new Map<string, { input: HTMLInputElement; detail: HTMLElement }>();
+  private readonly clipDetail = createElement("details", { className: "clip-detail", hidden: true });
+  private readonly clipDetailText = createElement("p", { className: "hint" });
+  private readonly vitalsText = createElement("p", { className: "hint", hidden: true });
+  private vitalsTimer: ReturnType<typeof setInterval> | undefined;
+  private shown = false;
+  private readonly scenes = new Map<string, { label: HTMLElement; input: HTMLInputElement }>();
+  private modeGroup: HTMLFieldSetElement | null = null;
   private voice = recallVoice();
   private reactions = parseReactionSettings(readStored(REACTIONS_KEY));
   private readonly syncControls: Array<() => void> = [];
@@ -101,13 +118,17 @@ export class SettingsWindow {
 
   constructor(private readonly host: SettingsHost, scenes: readonly HomeScene[] = VISIBLE_HOME_SCENES) {
     const modeGroup = this.createModeGroup(scenes);
+    this.modeGroup = modeGroup;
+    this.clipDetail.append(createElement("summary", { textContent: "자세히" }), this.clipDetailText);
+    if (host.describeVitals) this.clipDetail.append(this.vitalsText);
+    this.clipDetail.addEventListener("toggle", () => this.followVitals());
     this.element.append(
       createGroup("실행 위치", ...createRunPlaces(host)),
       ...(modeGroup ? [modeGroup] : []),
       createGroup("목소리", ...this.createVoiceControls()),
       createGroup("반응", ...this.createReactionControls()),
       createGroup("뮤즈 남은 사용량", this.usageForm = this.createUsageForm(), this.usageNote),
-      createGroup("캐릭터 영상", this.clipNote, this.createReloadButton()),
+      createGroup("캐릭터 영상", this.clipNote, this.clipDetail, this.createReloadButton()),
     );
     this.applyVoice(false);
     this.applyReactions(false);
@@ -127,23 +148,24 @@ export class SettingsWindow {
   private createModeGroup(scenes: readonly HomeScene[]): HTMLFieldSetElement | null {
     const visible = scenes.filter(({ legacy }) => !legacy);
     if (visible.length <= 1) return null;
-    return createGroup(
+    const group = createGroup(
       "모드",
       ...visible.map(({ id, name }) => {
-        const label = createPlace(name, "준비 중", { name: "scene", value: id, disabled: true });
+        const label = createPlace(name, null, { name: "scene", value: id });
         const input = label.querySelector("input")!;
-        const detail = label.querySelector("small")!;
-        this.scenes.set(id, { input, detail });
+        this.scenes.set(id, { label, input });
         input.addEventListener("change", () => {
           if (input.checked) this.host.chooseScene(id);
         });
         return label;
       }),
     );
+    group.hidden = true;
+    return group;
   }
 
   showAutoUsage(active: boolean): void {
-    if (this.autoUsage === active) return;
+    if (this.autoUsage === active && !active) return;
     this.autoUsage = active;
     this.describeUsage();
   }
@@ -154,16 +176,48 @@ export class SettingsWindow {
   }
 
   showStage(status: StageStatus): void {
-    this.clipNote.textContent = describeStage(status);
+    const { summary, detail } = describeStage(status);
+    this.clipNote.textContent = summary;
+    this.clipDetailText.textContent = detail ?? "";
+    this.showVitals();
+  }
+
+  opened(): void {
+    this.shown = true;
+    this.followVitals();
+  }
+
+  closed(): void {
+    this.shown = false;
+    this.followVitals();
+  }
+
+  dispose(): void {
+    this.closed();
+  }
+
+  private followVitals(): void {
+    clearInterval(this.vitalsTimer);
+    this.showVitals();
+    if (this.shown && this.clipDetail.open && !this.vitalsText.hidden) this.vitalsTimer = setInterval(() => this.showVitals(), VITALS_EVERY_MS);
+  }
+
+  private showVitals(): void {
+    const vitals = this.host.describeVitals?.() ?? null;
+    this.vitalsText.hidden = vitals === null;
+    this.vitalsText.textContent = vitals ?? "";
+    this.clipDetailText.hidden = this.clipDetailText.textContent === "";
+    this.clipDetail.hidden = this.clipDetailText.hidden && this.vitalsText.hidden;
   }
 
   showScenes(id: string, catalog: SceneCatalog): void {
-    for (const [scene, { input, detail }] of this.scenes) {
-      input.disabled = !catalog.has(scene);
+    let offered = 0;
+    for (const [scene, { label, input }] of this.scenes) {
+      label.hidden = !catalog.has(scene);
       input.checked = scene === id;
-      detail.textContent = input.disabled ? "준비 중" : "";
-      detail.hidden = !input.disabled;
+      if (!label.hidden) offered++;
     }
+    if (this.modeGroup) this.modeGroup.hidden = offered <= 1;
   }
 
   private createVoiceControls(): HTMLElement[] {
@@ -261,7 +315,7 @@ export class SettingsWindow {
 
   private describeUsage(): void {
     this.usageForm.hidden = this.autoUsage;
-    if (this.autoUsage) this.usageNote.textContent = "자동으로 읽는 중";
+    if (this.autoUsage) this.usageNote.textContent = describeAutoUsage();
     else if (this.usage) this.usageNote.textContent = `${formatMoment(this.usage.at)}에 직접 적은 값입니다.`;
     else this.usageNote.textContent = "자동으로 읽은 값이 없어 직접 적습니다.";
   }

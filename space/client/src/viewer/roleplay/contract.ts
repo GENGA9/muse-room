@@ -1,10 +1,17 @@
 // @ts-nocheck
+export interface WorldCoverArt {
+  background: string | null;
+  portrait: string | null;
+}
+
 export interface WorldSummary {
   id: string;
   name: string;
   description: string;
+  author?: string;
   tags: string[];
   cover: string | null;
+  coverArt?: WorldCoverArt;
   greetings: { id: string; title: string }[];
   warnings?: string[];
 }

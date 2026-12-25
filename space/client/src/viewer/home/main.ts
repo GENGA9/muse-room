@@ -6,12 +6,13 @@ import { CueDirector } from "../cue/director";
 import type { Cue } from "../cue/schema";
 import { shownLine } from "../desktop/speech-bubble";
 import { createRoleplayPanel } from "../roleplay";
-import { roomCovered } from "./room-cover";
+import { roomCovered, topFullScreenWindow, type FullScreenWindow } from "./room-cover";
+import { countRoomVisit } from "./room-visits";
 import { registerHomeApps } from "./app-registry";
 import { Autonomy } from "./autonomy";
-import { CharacterStage } from "./character-stage";
+import { CharacterStage, keepsWholeClips } from "./character-stage";
 import { ChatWindow } from "./chat-window";
-import { REST_CLIP } from "./clip-choice";
+import { REST_CLIP, TALK_CLIP, wishWhileTalking } from "./clip-choice";
 import { dockChat, dockRoleplay, dockWidth } from "./chat-dock";
 import type { Size } from "./cover-geometry";
 import { createBackTrap } from "./chat-history";
@@ -39,18 +40,18 @@ import { HOME_SCENE_KEY, requestedScene, savedSceneName, SceneChoice, sceneFileA
 import { ScriptedClips, type ScriptSource } from "./scripted-clips";
 import { SettingsWindow } from "./settings-window";
 import { Situations } from "./situations";
-import { stageNotice } from "./stage-status";
+import { describeVitals, stageNotice } from "./stage-status";
 import { StatusPanel } from "./status-panel";
 import { createSteadySchedule } from "./steady-timer";
 import { onStorageHydrated, readStored, writeStored } from "./storage";
-import { TimedSound } from "./timed-sound";
+import { SpokenTimeline, TimedSound } from "./timed-sound";
 import { TodoWindow } from "./todo-window";
 import { watchTouches } from "./touch-input";
 import { TouchResponder } from "./touch-responder";
 import { UsageFeed } from "./usage-feed";
 import { autoUsage } from "./usage-week";
 import { UsageWindow } from "./usage-window";
-import { Welcome, WELCOME_CLIP } from "./welcome";
+import { SMALL_DEVICE_PATIENCE, Welcome, WELCOME_CLIP } from "./welcome";
 import { WindowDesk } from "./window-desk";
 import { windowCues } from "./window-cues";
 import { clearPlacement, type ScreenRect } from "./window-placement";
@@ -110,6 +111,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   startClock(byId<HTMLTimeElement>("clock"));
 
   let desk: WindowDesk;
+  const visit = countRoomVisit();
+  const smallDevice = keepsWholeClips();
+  let roomIsCovered = false;
+  const spokenTimeline = new SpokenTimeline((video) => stage.pictureTime(video as HTMLVideoElement));
   const stage = new CharacterStage(byId("stage"), {
     onStatus: (status) => {
       const notice = stageNotice(status);
@@ -141,8 +146,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       scripted.use(active && { clips: active.manifest.clips, address: active.fileAddress }, standbyScript());
       preloadVoices();
     },
+    voiceTime: (video) => spokenTimeline.voiceAt(video),
+    isExpected: (clip) => clip !== WELCOME_CLIP || !greeted || welcome.awaited,
     onClipShown: ({ clip, part }, video) => {
-      scripted.shown(clip, part, video);
+      scripted.shown(clip, part, scripted.has(clip) ? spokenTimeline.show(video, !scripted.onVideo(clip)) : video);
       const { id: wishId } = reactions.current;
       emotions.shown({ scene: stage.sceneId, clip, part, wishId, origin: reactions.origin, speaks: scripted.has(clip) || wishId === voicedActId }, video);
     },
@@ -150,20 +157,23 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   const reactions = new ReactionState({
     sleepAfterMs: homeSleepMinutes * 60_000,
     onChange: (wish) => {
-      stage.react(wish);
+      showWish();
       dialogue.showClip(wish.clip);
     },
     isGesturing: () => stage.gesturing,
     isScripted: (clip) => scripted.has(clip),
     onActStarted: ({ id, line, scripted: hasOwnLines }) => {
-      const voice = !hasOwnLines && line && lines.say(line);
+      const voice = !roomIsCovered && !hasOwnLines && line && lines.say(line);
       if (!voice) return;
       voicedActId = id;
       reactions.lineStarted(id);
-      void voice.then(() => reactions.lineEnded(id));
+      void voice.then(() => {
+        reactions.lineEnded(id);
+        showWish();
+      });
     },
   });
-  const responder = new TouchResponder(reactions, (clip) => stage.resolve(clip));
+  const responder = new TouchResponder(reactions, (clip) => stage.offers(clip));
   const situations = new Situations({
     greet: (request, waitMs) => reactions.greet(request, waitMs),
     welcome: () => welcome.request(),
@@ -175,6 +185,19 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   let lastTypedAt = -Infinity;
   let greeted = false;
   let voicedActId: number | null = null;
+  let scriptVoiced = false;
+  const speaksSeated = () => scriptVoiced && spokenAloud() && scripted.speechPending && !scripted.onVideo(WELCOME_CLIP);
+  const showWish = () => {
+    const { current } = reactions;
+    const urgent = reactions.origin !== "self";
+    const wish = wishWhileTalking(current, {
+      voiced: lines.voicing || speaksSeated(),
+      actId: voicedActId,
+      talksBeforeActing: smallDevice && stage.resolve(TALK_CLIP) === TALK_CLIP,
+    });
+    if (wish !== current) stage.fetchAhead(current.clip, urgent);
+    stage.react(wish, urgent);
+  };
 
   const sound = createSoundReactor(
     audio,
@@ -212,13 +235,16 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     onBack: () => desk.close("chat"),
     sendFailed: labels?.sendFailed,
   });
-  let fullScreenWindow: "chat" | "usage" | "settings" | "roleplay" | null = null;
+  let fullScreenWindow: FullScreenWindow | null = null;
   let roleplayOpen = false;
   let roleplayImmersive = false;
   const coverRoom = () => {
     const covered = roomCovered({ phone: isPhone(), fullWindowOpen: fullScreenWindow !== null, roleplayOpen, roleplayImmersive });
     byId("hud").inert = covered;
     byId("stage").inert = covered;
+    if (covered === roomIsCovered) return;
+    roomIsCovered = covered;
+    if (!covered) welcome.poke();
   };
   const isPhone = watchPhoneScreen(() => {
     desk.rearrange();
@@ -248,22 +274,27 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   const scripted = new ScriptedClips({
     voiceOn: spokenAloud,
     unlocked: () => sound.status().unlocked,
-    prepare: (url) => sound.prepare(url),
+    prepare: async (url) => spokenTimeline.voiced(await sound.prepare(url)),
     subtitle: ({ sentence, url }, spoken) => {
       lines.giveWay();
       const holdSec = sentence.seconds + sentence.pause + SUBTITLE_LINGER_SECONDS;
       dialogue.hear({ text: sentence.ko, holdSec, audio: spoken ? url : null }, 0, spoken?.done ?? null);
-      if (spoken) dialogue.voiceTimed(url, sentence.seconds, performance.now() + spoken.startsInSeconds * 1000);
+      scriptVoiced = spoken !== null;
+      showWish();
+      if (!spoken) return;
+      dialogue.voiceTimed(url, sentence.seconds, performance.now() + spoken.startsInSeconds * 1000);
+      void spoken.done.then(showWish);
     },
     stuck: (clip) => {
       scripted.speakSeated(clip, true);
       reactions.dropScripted();
+      showWish();
     },
   });
   const emotions = new EmotionSounds(
     emotionPlacement as EmotionPlacement,
     {
-      voiceOn: spokenAloud,
+      voiceOn: () => spokenAloud() && !roomIsCovered,
       unlocked: () => sound.status().unlocked,
       speechBusy: () => reactions.speaking || lines.voicing || scripted.speechPending,
       preloadScene: () =>
@@ -276,7 +307,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     new URL(EMOTION_FOLDER, location.href).href,
   );
   const welcome = new Welcome({
-    hidden: () => document.hidden,
+    hidden: () => document.hidden || roomIsCovered,
     busy: () => reactions.speaking,
     sceneReady: () => stage.ready,
     voiceOn: spokenAloud,
@@ -293,9 +324,13 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       reactions.greet({ clip }, GREETING_WAIT_MS);
     },
     speakSeated: (voiced) => scripted.speakSeated(WELCOME_CLIP, voiced),
+    forgoVideo: () => stage.forgoClip(WELCOME_CLIP),
     silence: () => scripted.stop(),
     dropClip: () => reactions.dropScripted(),
-  });
+    videoMsLeft: () => stage.msUntilReady(WELCOME_CLIP),
+    talking: () => smallDevice && lines.voicing,
+    readyToTalk: () => stage.readyToTalk,
+  }, smallDevice ? SMALL_DEVICE_PATIENCE : undefined);
   const preloadVoices = () => {
     if (!sound.status().unlocked) return;
     for (const clip of scripted.scriptedClipNames) void scripted.loadVoices(clip);
@@ -307,13 +342,14 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     emotions.preload();
   });
   const onVisibility = () => {
-    if (document.hidden) welcome.interrupt();
-    else welcome.poke();
+    if (document.hidden) return welcome.interrupt();
+    stage.resume();
+    welcome.poke();
   };
   document.addEventListener("visibilitychange", onVisibility);
   const autonomy = new Autonomy({
-    isFree: () => reactions.calm && !document.hidden && !dialogue.speaking && Date.now() - lastTypedAt > TYPING_REST_MS,
-    canShow: (clip) => ![null, REST_CLIP].includes(stage.resolve(clip)),
+    isFree: () => reactions.calm && !document.hidden && !roomIsCovered && !dialogue.speaking && Date.now() - lastTypedAt > TYPING_REST_MS,
+    canShow: (clip) => ![null, REST_CLIP].includes(stage.offers(clip)),
     restClips: () => stage.restClips,
     move: (clip, times) => reactions.moveAlone({ clip, times }),
   });
@@ -342,13 +378,15 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
         onExit: () => desk.close("roleplay"),
       })
     : null;
-  menu.register({
-    id: "roleplay",
-    title: "롤플레잉",
-    icon: "roleplay",
-    order: 1,
-    ...(roleplayPanel ? {} : { disabled: true, note: "준비 중" }),
-  });
+  if (roleplayPanel || transport.mode !== "space") {
+    menu.register({
+      id: "roleplay",
+      title: "롤플레잉",
+      icon: "roleplay",
+      order: 1,
+      ...(roleplayPanel ? {} : { disabled: true, note: "준비 중" }),
+    });
+  }
   let catalog = new Map<string, SceneSource>();
   const standbyScript = (): ScriptSource | null => {
     const source = catalog.get(DEFAULT_HOME_SCENE.id);
@@ -372,7 +410,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       if (unavailable !== undefined) {
         const missingName = HOME_SCENES.find((scene) => scene.id === unavailable)?.name;
         const openedName = HOME_SCENES.find((scene) => scene.id === id)?.name ?? DEFAULT_HOME_SCENE.name;
-        sceneNotice.textContent = `${missingName ? `‘${missingName}’ 장면은 준비 중입니다.` : "요청한 장면을 찾을 수 없습니다."} ${openedName} 장면을 엽니다.`;
+        sceneNotice.textContent = `${missingName ? `‘${missingName}’ 장면은 지금 열 수 없습니다.` : "요청한 장면을 찾을 수 없습니다."} ${openedName} 장면을 엽니다.`;
         noticeTimer = window.setTimeout(() => (sceneNotice.textContent = ""), 4000);
       }
       if ((rememberChoice && unavailable === undefined) || (unavailable !== undefined && new URL(location.href).searchParams.has("scene"))) {
@@ -434,6 +472,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       void lines.findVoices();
       void emotions.findSounds();
     },
+    describeVitals: () => {
+      const { vitals } = stage;
+      return vitals && describeVitals(vitals, visit);
+    },
   });
   desk = new WindowDesk(
     byId("desk"),
@@ -459,9 +501,9 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       { id: "todo", title: "할 일", content: new TodoWindow(
         (count) => menu.showCount("todo", count),
         () => situations.todoDone(),
-      ).element, firstSpot: { x: 0.12, y: 0.48 } },
-      { id: "notice", title: "알림", content: notices.element, firstSpot: { x: 0.15, y: 0.58 }, onOpen: () => notices.markSeen() },
-      { id: "settings", title: "설정", content: settings.element, firstSpot: { x: 0.94, y: 0.44 }, fillsScreen: isPhone },
+      ).element, firstSpot: { x: 0.12, y: 0.48 }, fillsScreen: isPhone },
+      { id: "notice", title: "알림", content: notices.element, firstSpot: { x: 0.15, y: 0.58 }, fillsScreen: isPhone, onOpen: () => notices.markSeen() },
+      { id: "settings", title: "설정", content: settings.element, firstSpot: { x: 0.94, y: 0.44 }, fillsScreen: isPhone, onOpen: () => settings.opened(), onClose: () => settings.closed() },
       {
         id: "usage",
         title: "사용량",
@@ -497,7 +539,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     ],
     (openIds) => {
       menu.showOpen(openIds);
-      fullScreenWindow = openIds.has("settings") ? "settings" : openIds.has("chat") ? "chat" : openIds.has("usage") ? "usage" : openIds.has("roleplay") ? "roleplay" : null;
+      fullScreenWindow = topFullScreenWindow(openIds);
       roleplayOpen = openIds.has("roleplay");
       coverRoom();
       backTrap.sync();
@@ -689,6 +731,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   return {
     dispose() {
       window.clearTimeout(greetingTimer);
+      settings.dispose();
       document.removeEventListener("visibilitychange", onVisibility);
       welcome.dispose();
       scripted.stop();

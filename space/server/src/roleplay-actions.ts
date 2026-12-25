@@ -6,10 +6,14 @@ import {
   beginTurn,
   buildActorPrompt,
   commitSession,
+  coverArtOf,
   failTurn,
   fogHarbor,
   importWorld,
   loadSession,
+  preferredStartWorld,
+  visibleWorldSummaries,
+  worldsFromCardPack,
   parseActorReply,
   rainyManor,
   retryTurn,
@@ -27,6 +31,7 @@ import {
   type SessionView,
   type WorldSummary,
 } from "./roleplay-core";
+import { ROLEPLAY_CARD_PACK } from "./roleplay-card-pack";
 import * as schema from "./schema";
 
 export const ROLEPLAY_REPLY_TIMEOUT_MS = 60_000;
@@ -38,6 +43,29 @@ const MAX_DIRECTIVES = 32;
 const MAX_CHOICES = 4;
 const BUILTIN_WORLDS: readonly RoleplayWorld[] = [rainyManor, fogHarbor];
 const STORY_CHANGED = "그 사이에 이야기가 바뀌었어요. 다시 열어 확인해 주세요.";
+
+function bundledWorlds(): readonly RoleplayWorld[] {
+  return worldsFromCardPack(ROLEPLAY_CARD_PACK);
+}
+
+function savedSummaryParts(json: string): Pick<WorldSummary, "author" | "coverArt"> {
+  try {
+    const saved = JSON.parse(json) as Partial<RoleplayWorld>;
+    const author = typeof saved.definition?.author === "string" ? saved.definition.author.trim() : "";
+    const coverArt = coverArtOf(saved.presentation);
+    return { ...(author ? { author } : {}), ...(coverArt ? { coverArt } : {}) };
+  } catch {
+    return {};
+  }
+}
+
+function summaryFromRow(row: WorldRow): WorldSummary {
+  const summary = JSON.parse(row.summary) as WorldSummary;
+  const author = summary.author?.trim();
+  if (author && summary.coverArt) return summary;
+  const saved = savedSummaryParts(row.json);
+  return { ...saved, ...summary, ...(!author && saved.author ? { author: saved.author } : {}) };
+}
 
 type SessionRow = typeof schema.roleplaySessions.$inferSelect;
 type SessionListRow = Omit<SessionSummary, "updatedAt"> & { updatedAt: Date };
@@ -110,14 +138,30 @@ function screenView(session: RoleplaySession, now = Date.now()): SessionView {
   };
 }
 
-async function findWorld(ctx: Ctx, worldId: string): Promise<RoleplayWorld> {
-  const builtin = BUILTIN_WORLDS.find((world) => world.definition.id === worldId);
-  if (builtin) return builtin;
+async function sessionWorldIds(ctx: Ctx): Promise<Set<string>> {
+  const db = ctx.db<typeof schema>();
+  const rows: { worldId: string }[] = await db
+    .select({ worldId: schema.roleplaySessions.worldId })
+    .from(schema.roleplaySessions);
+  return new Set(rows.map((row) => row.worldId));
+}
+
+async function savedWorld(ctx: Ctx, worldId: string): Promise<RoleplayWorld | null> {
   const db = ctx.db<typeof schema>();
   const [row] = await db.select().from(schema.roleplayWorlds).where(eq(schema.roleplayWorlds.id, worldId)).limit(1);
-  if (!row) throw new Error("선택한 세계를 찾지 못했어요.");
+  if (!row) return null;
   const saved = JSON.parse((row as WorldRow).json) as RoleplayWorld;
   return validateWorld(saved.definition, saved);
+}
+
+async function findWorld(ctx: Ctx, worldId: string): Promise<RoleplayWorld> {
+  const builtin = BUILTIN_WORLDS.find((world) => world.definition.id === worldId) ?? null;
+  const bundled = builtin ? null : (bundledWorlds().find((world) => world.definition.id === worldId) ?? null);
+  const saved = builtin ? null : await savedWorld(ctx, worldId);
+  const hasSession = Boolean(bundled && saved) && (await sessionWorldIds(ctx)).has(worldId);
+  const chosen = preferredStartWorld({ builtin, bundled, saved, hasSession });
+  if (!chosen) throw new Error("선택한 세계를 찾지 못했어요.");
+  return chosen;
 }
 
 async function commitOrExplain(store: SessionStore, current: RoleplaySession, next: RoleplaySession): Promise<void> {
@@ -252,7 +296,12 @@ export const roleplayActions = {
       return answerScreen(async (): Promise<WorldSummary[]> => {
         const db = ctx.db<typeof schema>();
         const rows: WorldRow[] = await db.select().from(schema.roleplayWorlds).orderBy(desc(schema.roleplayWorlds.createdAt));
-        return [...rows.map((row) => JSON.parse(row.summary) as WorldSummary), ...BUILTIN_WORLDS.map(summarizeWorld)];
+        return visibleWorldSummaries({
+          imported: rows.map(summaryFromRow),
+          sessionWorldIds: await sessionWorldIds(ctx),
+          bundled: bundledWorlds(),
+          builtin: BUILTIN_WORLDS,
+        });
       });
     },
   }),

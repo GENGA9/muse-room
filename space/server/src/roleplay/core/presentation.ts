@@ -1,4 +1,4 @@
-import type { SessionLocation, Stat, StatChange, StatDisplay, StatItem, StatTier } from '../contract';
+import type { SessionLocation, Stat, StatChange, StatDisplay, StatItem, StatTier, WorldCoverArt } from '../contract';
 import { isAiWritable } from '../vendor/yumina-engine/engine.js';
 import type { EngineValue, GameState, Variable, WorldDefinition } from '../vendor/yumina-engine/engine.js';
 import { record, safeKey } from './data';
@@ -233,6 +233,24 @@ function parseCharacters(raw: unknown): PresentationCharacter[] {
       ...(voiceId !== undefined ? { voiceId } : {}),
     };
   });
+}
+
+function portraitOf(character: PresentationCharacter): string | null {
+  const expressions = character.expressions ?? {};
+  const fallback = character.fallbackExpression;
+  return character.portrait
+    ?? (fallback ? expressions[fallback] : undefined)
+    ?? expressions['normal']
+    ?? Object.values(expressions)[0]
+    ?? null;
+}
+
+export function coverArtOf(presentation: WorldPresentation | undefined): WorldCoverArt | undefined {
+  const locations = presentation?.locations;
+  const start = locations?.items.find(item => item.id === locations.defaultLocation);
+  const background = start?.background ?? locations?.items.find(item => item.background)?.background ?? null;
+  const portrait = presentation?.characters?.map(portraitOf).find(Boolean) ?? null;
+  return background || portrait ? { background, portrait } : undefined;
 }
 
 function parseListSchema(raw: unknown, label: string): PresentationListSchema {
@@ -592,15 +610,24 @@ function summarizeArrayValue(value: unknown[], rule: PresentationStatRule | unde
     return parts.join(' · ');
   }
   if (value.length === 0) return '0개';
-  const labels = value.slice(-2).map(item => {
-    if (typeof item === 'string') return shortText(item, 16);
-    if (record(item)) {
-      const candidate = item['name'] ?? item['title'] ?? item['task'] ?? item['label'] ?? item['info'] ?? item['victim'];
-      if (typeof candidate === 'string' && candidate.trim()) return shortText(candidate, 16);
-    }
-    return '항목';
-  });
-  return `${value.length}개 (${labels.join(', ')})`;
+  return `${value.length}개 (${value.slice(-2).map(itemLabel).join(', ')})`;
+}
+
+function itemLabel(item: unknown): string {
+  if (typeof item === 'string') return shortText(item, 16);
+  if (record(item)) {
+    const candidate = item['name'] ?? item['title'] ?? item['task'] ?? item['label'] ?? item['info'] ?? item['victim'];
+    if (typeof candidate === 'string' && candidate.trim()) return shortText(candidate, 16);
+  }
+  return '항목';
+}
+
+function summarizeArrayDiff(before: unknown[], after: unknown[], rule: PresentationStatRule | undefined): { from: string; to: string } {
+  const from = summarizeArrayValue(before, rule);
+  const to = summarizeArrayValue(after, rule);
+  if (from !== to) return { from, to };
+  const changed = after.filter((item, index) => JSON.stringify(item) !== JSON.stringify(before[index]));
+  return { from: `${before.length}개`, to: `${after.length}개 · ${changed.slice(0, 3).map(itemLabel).join(', ')} 바뀜` };
 }
 
 function summarizeChecklistDiff(before: unknown[], after: unknown[], schema: PresentationListSchema): { from: string; to: string } {
@@ -623,6 +650,15 @@ function summarizeChecklistDiff(before: unknown[], after: unknown[], schema: Pre
   return { from, to: `완료 ${nextDone}/${nextItems.length} · ${shortText(changed.text, 22)}` };
 }
 
+function summarizeObjectDiff(before: Record<string, unknown>, after: Record<string, unknown>): { from: string; to: string } {
+  const from = `${Object.keys(before).length}개`;
+  const count = `${Object.keys(after).length}개`;
+  const changed = Object.keys(after).find(key => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+  if (changed === undefined) return { from, to: count };
+  const value = after[changed];
+  return { from, to: `${count} · ${shortText(typeof value === 'string' ? value : JSON.stringify(value), 22)}` };
+}
+
 export function formatPresentedChange(
   variable: Variable,
   before: EngineValue,
@@ -638,12 +674,10 @@ export function formatPresentedChange(
       const diff = summarizeChecklistDiff(prevArr, nextArr, rule.list);
       return { id: variable.id, name: variable.name, from: diff.from, to: diff.to };
     }
-    return {
-      id: variable.id,
-      name: variable.name,
-      from: summarizeArrayValue(prevArr, rule),
-      to: summarizeArrayValue(nextArr, rule),
-    };
+    return { id: variable.id, name: variable.name, ...summarizeArrayDiff(prevArr, nextArr, rule) };
+  }
+  if (record(before) && record(after)) {
+    return { id: variable.id, name: variable.name, ...summarizeObjectDiff(before, after) };
   }
   const formatScalar = (val: EngineValue): string => {
     const mapped = mapDisplayValue(val, rule);

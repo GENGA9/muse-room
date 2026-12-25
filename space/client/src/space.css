@@ -4,8 +4,8 @@
   overflow: hidden;
   font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", system-ui, sans-serif;
   line-height: 1.5;
-  color: var(--ink);
-  background: var(--backdrop);
+  color: var(--muse-ui-ink);
+  background: var(--muse-ui-backdrop);
 }
 
 #muse-room .menu-label {
@@ -20,16 +20,73 @@
 }
 
 @media (max-width: 640px) and (max-aspect-ratio: 1) {
+  html,
+  body {
+    background: #625a4f;
+  }
+
   #muse-room {
+    --phone-safe: env(safe-area-inset-bottom, 0px);
     --phone-bar: 30px;
     --phone-bar-touch: 44px;
-    --phone-dock: 2.6rem;
-    --phone-menu-row: 56px;
-    --phone-menu-gap: 4px;
+    --phone-open: 2.3rem;
     --talk-height: min(15.5vh, 9rem);
     --talk-head: 2rem;
     --talk-top: 0.35rem;
-    background: #8d7b69;
+    --talk-collapsed: calc(var(--talk-top) * 2 + var(--talk-head));
+    --phone-talk: var(--talk-collapsed);
+    --phone-dock: calc(var(--talk-collapsed) + var(--phone-safe));
+    --phone-menu-row: 56px;
+    --phone-menu-gap: 4px;
+    background: #625a4f;
+  }
+
+  #muse-room:has(#dialogue[data-open]) {
+    --phone-talk: var(--talk-height);
+  }
+
+  #muse-room:has(#dialogue[data-tucked]) {
+    --phone-talk: var(--phone-open);
+    --phone-dock: 0px;
+  }
+
+  #muse-room #stage {
+    background: transparent;
+  }
+
+  #muse-room #stage,
+  #muse-room #hud,
+  #muse-room #desk {
+    transition: opacity 0.45s ease;
+  }
+
+  #muse-room:not([data-room-ready]) #stage,
+  #muse-room:not([data-room-ready]) #hud,
+  #muse-room:not([data-room-ready]) #desk {
+    opacity: 0;
+  }
+
+  #muse-room #desk {
+    bottom: calc(var(--talk-height) + var(--phone-safe));
+  }
+
+  #muse-room .talk-band {
+    height: calc(var(--talk-collapsed) + var(--phone-safe));
+    padding-bottom: var(--phone-safe);
+    background: linear-gradient(
+      to top,
+      rgb(32, 40, 60) var(--phone-dock),
+      var(--talk-panel) calc(var(--phone-dock) + 1.6rem)
+    );
+  }
+
+  #muse-room #dialogue[data-open] .talk-band {
+    height: calc(var(--talk-height) + var(--phone-safe));
+  }
+
+  #muse-room .talk-open {
+    min-height: calc(var(--phone-open) + var(--phone-safe));
+    padding-bottom: var(--phone-safe);
   }
 
   #muse-room .talk-line {
@@ -55,7 +112,7 @@
     height: var(--phone-bar);
     background: rgba(252, 253, 255, 0.86);
     border: 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--muse-ui-line);
     border-radius: 0;
     box-shadow: none;
   }
@@ -146,7 +203,7 @@
   }
 
   #muse-room #usage[data-tone="critical"] > b {
-    color: var(--alert);
+    color: var(--muse-ui-alert);
   }
 
   #muse-room #usage[data-tone="critical"] > b::after {
@@ -160,7 +217,7 @@
 
   #muse-room #usage[data-reading="stale"] > b {
     font-weight: 400;
-    color: var(--muted);
+    color: var(--muse-ui-muted);
   }
 
   #muse-room #usage[data-reading="none"] .battery {
@@ -187,11 +244,12 @@
     position: fixed;
     top: auto;
     right: 0;
-    bottom: calc(var(--talk-height) + var(--phone-menu-gap));
+    bottom: calc(var(--phone-talk) + var(--phone-safe) + var(--phone-menu-gap));
     left: 0;
     justify-self: stretch;
     grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
+    transition: bottom 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
     grid-template-rows: none;
     align-content: end;
     justify-items: center;
@@ -227,9 +285,17 @@
   #muse-room #notes {
     position: fixed;
     right: 0.4rem;
-    bottom: calc(var(--talk-height) + var(--phone-menu-gap) + var(--phone-menu-row) + 0.4rem);
+    bottom: calc(var(--phone-talk) + var(--phone-safe) + var(--phone-menu-gap) + var(--phone-menu-row) + 0.4rem);
     left: 0.4rem;
     pointer-events: none;
+  }
+
+  #muse-room:has(#dialogue:is([data-open], [data-tucked])) #notes {
+    justify-content: flex-start;
+  }
+
+  #muse-room:has(#dialogue:is([data-open], [data-tucked])) #notes button {
+    max-width: 45vw;
   }
 
   #muse-room #notes > * {

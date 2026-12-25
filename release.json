@@ -1,10 +1,26 @@
 {
  "name": "muse-room",
- "source": "e9a11a6",
- "builtAt": "2026-12-25T08:12:05.117Z",
+ "source": "b1ba701",
+ "builtAt": "2026-12-25T10:27:05.715Z",
  "generated": [
   ".gitattributes",
   "voice/voicedesign_a.wav",
+  "web/home-clips/prone-v2/idle.mp4",
+  "web/home-clips/prone-v2/legswing.mp4",
+  "web/home-clips/prone-v2/listen.mp4",
+  "web/home-clips/prone-v2/manifest.json",
+  "web/home-clips/prone-v2/pat-enter.mp4",
+  "web/home-clips/prone-v2/pat-exit.mp4",
+  "web/home-clips/prone-v2/pat.mp4",
+  "web/home-clips/prone-v2/poster.png",
+  "web/home-clips/prone-v2/smile.mp4",
+  "web/home-clips/prone-v2/talk-b.mp4",
+  "web/home-clips/prone-v2/talk.mp4",
+  "web/home-clips/prone-v2/think.mp4",
+  "web/home-clips/prone-v2/welcome-line1.wav",
+  "web/home-clips/prone-v2/welcome-line2.wav",
+  "web/home-clips/prone-v2/welcome.mp4",
+  "web/home-clips/prone-v2/wink.mp4",
   "web/home-clips/seated-v3/idle.mp4",
   "web/home-clips/seated-v3/listen.mp4",
   "web/home-clips/seated-v3/manifest.json",
@@ -96,6 +112,86 @@
    "path": "voice/voicedesign_a.wav",
    "size": 384044,
    "sha256": "e768918e8aad18ee0e921c68eac7e15b71d05f9039eaee07d5410b7da7cbf8d5"
+  },
+  {
+   "path": "web/home-clips/prone-v2/idle.mp4",
+   "size": 3387831,
+   "sha256": "1b2a639829df2372330190c195b1867e96ccae44440f5d2650be81e82ad5414c"
+  },
+  {
+   "path": "web/home-clips/prone-v2/legswing.mp4",
+   "size": 4454776,
+   "sha256": "94e410c879cf04b6ce82101864fec37d0edea99cc17b46139edab1969f8e0a74"
+  },
+  {
+   "path": "web/home-clips/prone-v2/listen.mp4",
+   "size": 3363021,
+   "sha256": "d1e759dca621e825c5583cfa9255dd7c18936a274f55ba22f1d7fcf851c89a40"
+  },
+  {
+   "path": "web/home-clips/prone-v2/manifest.json",
+   "size": 2341,
+   "sha256": "8678953318e14b4690921309f65240130cf93dcbfa74394fb198022064f86ecf"
+  },
+  {
+   "path": "web/home-clips/prone-v2/pat-enter.mp4",
+   "size": 2684010,
+   "sha256": "dc875252d7f1b76a1850c6af2cc57a38d0d4a7068d44951817251e4d90405d36"
+  },
+  {
+   "path": "web/home-clips/prone-v2/pat-exit.mp4",
+   "size": 2700982,
+   "sha256": "2a4f73b0d54a2b828a2d2a67186df22f78b7479586b683940b0c93ba1546facc"
+  },
+  {
+   "path": "web/home-clips/prone-v2/pat.mp4",
+   "size": 3175966,
+   "sha256": "0ced03f8b6186ee6c8293160fe31f4881f7c9be2157036ea1eb516d54027ce31"
+  },
+  {
+   "path": "web/home-clips/prone-v2/poster.png",
+   "size": 5976679,
+   "sha256": "4e1508f8035a62669b77fc94017554743fb22180708e836b1341211b4a5a5450"
+  },
+  {
+   "path": "web/home-clips/prone-v2/smile.mp4",
+   "size": 2842928,
+   "sha256": "92edec565c6a8d65e85f5bbdd9093c16bbb22f098ae97210996f82dc2b73644d"
+  },
+  {
+   "path": "web/home-clips/prone-v2/talk-b.mp4",
+   "size": 3001469,
+   "sha256": "cb5b7761e2bafd2d3aaa4e1d42725de625bf496b510fd681b8af08d4e49db606"
+  },
+  {
+   "path": "web/home-clips/prone-v2/talk.mp4",
+   "size": 2843845,
+   "sha256": "0bf5cac1afd71c3d64f4587b94f86967057855198072328d4695766e4c72de8e"
+  },
+  {
+   "path": "web/home-clips/prone-v2/think.mp4",
+   "size": 2830974,
+   "sha256": "e12eb9a854b9add5a64311a54793dcef070c570e859a04fe33a1d38e9698417f"
+  },
+  {
+   "path": "web/home-clips/prone-v2/welcome-line1.wav",
+   "size": 230444,
+   "sha256": "69ebba47d74c88237a4987b3316a18eab0c7d3c938c2c547452dee1687e48ef7"
+  },
+  {
+   "path": "web/home-clips/prone-v2/welcome-line2.wav",
+   "size": 268844,
+   "sha256": "c8c2d20c2634769578176e4b3212e1281bb23b90383840162814bf5ed5002104"
+  },
+  {
+   "path": "web/home-clips/prone-v2/welcome.mp4",
+   "size": 3420770,
+   "sha256": "fc1979ef69e97287025436b37a1c3ed1cbb17979762697b2415b20b0acf32f17"
+  },
+  {
+   "path": "web/home-clips/prone-v2/wink.mp4",
+   "size": 2755373,
+   "sha256": "c6fe9743a380176890d6ea42067a4c8727b8b494c09394ebba257a28908d6082"
   },
   {
    "path": "web/home-clips/seated-v3/idle.mp4",

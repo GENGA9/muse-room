@@ -4,7 +4,7 @@ import type {
   Condition, Effect, EngineValue, Entry, Reaction, ReactionEffect, ReactionMatch, Variable, WorldDefinition,
 } from '../vendor/yumina-engine/engine.js';
 import { MAX_TEXT, record, safeCover, safeJson, safeKey } from './data';
-import { parsePresentation } from './presentation';
+import { coverArtOf, parsePresentation } from './presentation';
 import type { WorldPresentation } from './presentation';
 import { isRendererOnlyEntry, splitGreetingParagraphs, stripEntryAssets } from './sanitize';
 import { parseChoices, parseSegments } from './reply';
@@ -558,12 +558,16 @@ export function validateWorld(value: unknown, extras: {
 }
 
 export function summarizeWorld(world: RoleplayWorld): WorldSummary {
+  const author = world.definition.author.trim();
+  const coverArt = coverArtOf(world.presentation);
   return {
     id: world.definition.id,
     name: world.definition.name,
     description: world.definition.description,
+    ...(author ? { author } : {}),
     tags: [...world.tags],
     cover: world.cover,
+    ...(coverArt ? { coverArt } : {}),
     greetings: world.openings.map(({ id, title }) => ({ id, title })),
     ...(world.warnings?.length ? { warnings: [...world.warnings] } : {}),
   };
