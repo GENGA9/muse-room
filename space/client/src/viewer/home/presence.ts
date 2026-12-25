@@ -7,6 +7,7 @@ type PresenceStore = Pick<Storage, "getItem" | "setItem">;
 
 export class Presence {
   private seenAt: number | null = null;
+  private owedSince: number | null = null;
 
   constructor(private readonly store: () => PresenceStore = () => localStorage) {}
 
@@ -17,6 +18,7 @@ export class Presence {
 
   mark(): void {
     this.seenAt = Date.now();
+    if (this.owedSince !== null && !this.greetedElsewhere()) return;
     try {
       this.store().setItem(PRESENT_AT_KEY, String(this.seenAt));
     } catch {
@@ -25,18 +27,37 @@ export class Presence {
 
   arrive(): boolean {
     const away = this.isAway();
-    this.mark();
+    if (away) this.owe();
+    else this.mark();
     return away;
   }
 
+  owe(): void {
+    if (this.owedSince === null || this.greetedElsewhere()) this.owedSince = this.storedAt();
+    this.mark();
+  }
+
+  settle(): void {
+    this.owedSince = null;
+    this.mark();
+  }
+
+  greetedElsewhere(): boolean {
+    return this.owedSince !== null && this.storedAt() > this.owedSince;
+  }
+
   private lastSeenAt(): number | null {
+    const latest = Math.max(this.storedAt(), this.seenAt ?? 0);
+    return latest > 0 ? latest : null;
+  }
+
+  private storedAt(): number {
     let stored = 0;
     try {
       stored = Number(this.store().getItem(PRESENT_AT_KEY));
     } catch {
     }
-    const known = [stored, this.seenAt ?? 0].filter((at) => Number.isFinite(at) && at > 0);
-    return known.length > 0 ? Math.max(...known) : null;
+    return Number.isFinite(stored) && stored > 0 ? stored : 0;
   }
 }
 

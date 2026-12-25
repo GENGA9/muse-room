@@ -18,7 +18,7 @@ import {
 import { type BackdropSource, createBackdrop, createFigure, type StageTools } from "./stage-view";
 import { renderStatusPanel, summarizeStats } from "./stats-view";
 import { TypewriterManager } from "./typewriter";
-import { buildScenePages, pageLimitForWidth, SceneReader } from "./vn";
+import { buildScenePages, pageLimitForWidth, type ScenePage, SceneReader } from "./vn";
 import "./roleplay.css";
 
 export interface RoleplayPanelOptions {
@@ -118,6 +118,8 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   let detailStatsOpen = false;
   let immersive = false;
   let shownPageKey: string | null = null;
+  let figureReplyKey: string | null = null;
+  let figurePageKey: string | null = null;
   let selectedGreetingId = "";
   let playerNameDraft = "";
   let lastWorldIdForStart: string | null = null;
@@ -842,6 +844,37 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     void backdrop.show(candidates);
   }
 
+  function portraitUrls(page: ScenePage): string[] {
+    return [page.portrait, ...page.portraitFallbacks].map((id) => art.portrait(id)).filter((url) => url !== null);
+  }
+
+  function clearFigure(): void {
+    if (figurePageKey === null) return;
+    figurePageKey = null;
+    figureReplyKey = null;
+    figure.clear();
+  }
+
+  function renderFigure(pages: readonly ScenePage[]): void {
+    if (!opened) return;
+    const page = reader.page;
+    const candidates = page ? portraitUrls(page) : [];
+    const firstUrls = pages.map((item) => portraitUrls(item)[0] ?? null);
+    const replyKey = JSON.stringify([page?.turnId, page?.kind === "player", [...new Set(firstUrls)]]);
+    const pageKey = JSON.stringify([replyKey, reader.index, page?.portraitSpeaker, page?.kind, candidates]);
+    if (pageKey === figurePageKey) return;
+    const preload = replyKey !== figureReplyKey
+      ? firstUrls.slice(reader.index + 1).filter((url) => url !== null)
+      : undefined;
+    figureReplyKey = replyKey;
+    figurePageKey = pageKey;
+    void figure.show(candidates, {
+      speaker: page?.portraitSpeaker ?? null,
+      hideOnSpeakerChange: page?.kind === "speech",
+      preload,
+    });
+  }
+
   function renderPage(snapshot: RoleplaySnapshot, session: SessionView): void {
     const page = reader.page;
     pageCounter.textContent = reader.count > 1 ? `${reader.index + 1} / ${reader.count}` : "";
@@ -849,8 +882,6 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     skipButton.hidden = reader.atEnd;
     nextButton.hidden = reader.atEnd;
     const key = page ? JSON.stringify([session.id, page.turnId, page.seq, reader.index, page.blocks]) : "";
-    const portraitIds = page ? [page.portrait, ...page.portraitFallbacks] : [];
-    void figure.show(portraitIds.map((id) => art.portrait(id)).filter((url) => url !== null));
     if (key === shownPageKey) return;
     shownPageKey = key;
     dialogue.dataset.kind = page?.kind ?? "empty";
@@ -931,6 +962,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       typewriter.reset();
       reader.reset();
       backdrop.clear();
+      clearFigure();
       shownPageKey = null;
       lastRenderedTurnCount = 0;
       openSheet = null;
@@ -984,6 +1016,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     if (lastTurn && unread) playableTurns.add(`${session.id}:${lastTurn.id}`);
     reader.sync(session, pages, unread);
     renderScene(session);
+    renderFigure(pages);
     renderPage(snapshot, session);
     syncPageVoice(session);
     syncSheets();
@@ -1061,6 +1094,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     startScreen.hidden = snapshot.screen !== "start";
     storyScreen.hidden = snapshot.screen !== "story";
 
+    if (snapshot.screen !== "story" || !snapshot.session) clearFigure();
     if (snapshot.screen === "lobby") {
       renderLobby(snapshot);
     } else if (snapshot.screen === "start") {
@@ -1105,11 +1139,13 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     close(): void {
       if (opened) closedVoiceKey = activeVoiceKey;
       opened = false;
+      clearFigure();
       typewriter.revealAll();
       controller.close();
     },
     dispose(): void {
       opened = false;
+      clearFigure();
       resizeObserver?.disconnect();
       visualViewport?.removeEventListener("resize", onVisualViewportResize);
       typewriter.dispose();

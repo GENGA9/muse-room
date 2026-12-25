@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "4ced217",
- "builtAt": "2026-12-25T11:39:42.518Z",
+ "source": "ff5c9df",
+ "builtAt": "2026-12-25T13:53:48.256Z",
  "generated": [
   ".gitattributes",
   "client/src/App.tsx",
@@ -40,6 +40,72 @@
   "client/src/art/backgrounds/manor-tearoom.webp",
   "client/src/art/backgrounds/nana-kitchen.webp",
   "client/src/art/backgrounds/summer-beach.webp",
+  "client/src/art/portraits/campus-emi-angry.webp",
+  "client/src/art/portraits/campus-emi-normal.webp",
+  "client/src/art/portraits/campus-emi-sad.webp",
+  "client/src/art/portraits/campus-emi-shy.webp",
+  "client/src/art/portraits/campus-emi-smile.webp",
+  "client/src/art/portraits/campus-emi-surprised.webp",
+  "client/src/art/portraits/campus-emiko-angry.webp",
+  "client/src/art/portraits/campus-emiko-normal.webp",
+  "client/src/art/portraits/campus-emiko-sad.webp",
+  "client/src/art/portraits/campus-emiko-shy.webp",
+  "client/src/art/portraits/campus-emiko-smile.webp",
+  "client/src/art/portraits/campus-emiko-surprised.webp",
+  "client/src/art/portraits/campus-mimi-angry.webp",
+  "client/src/art/portraits/campus-mimi-normal.webp",
+  "client/src/art/portraits/campus-mimi-sad.webp",
+  "client/src/art/portraits/campus-mimi-shy.webp",
+  "client/src/art/portraits/campus-mimi-smile.webp",
+  "client/src/art/portraits/campus-mimi-surprised.webp",
+  "client/src/art/portraits/campus-miyu-angry.webp",
+  "client/src/art/portraits/campus-miyu-normal.webp",
+  "client/src/art/portraits/campus-miyu-sad.webp",
+  "client/src/art/portraits/campus-miyu-shy.webp",
+  "client/src/art/portraits/campus-miyu-smile.webp",
+  "client/src/art/portraits/campus-miyu-surprised.webp",
+  "client/src/art/portraits/campus-morikawa-angry.webp",
+  "client/src/art/portraits/campus-morikawa-normal.webp",
+  "client/src/art/portraits/campus-morikawa-sad.webp",
+  "client/src/art/portraits/campus-morikawa-shy.webp",
+  "client/src/art/portraits/campus-morikawa-smile.webp",
+  "client/src/art/portraits/campus-morikawa-surprised.webp",
+  "client/src/art/portraits/campus-nana-angry.webp",
+  "client/src/art/portraits/campus-nana-normal.webp",
+  "client/src/art/portraits/campus-nana-sad.webp",
+  "client/src/art/portraits/campus-nana-shy.webp",
+  "client/src/art/portraits/campus-nana-smile.webp",
+  "client/src/art/portraits/campus-nana-surprised.webp",
+  "client/src/art/portraits/knight-elowen-angry.webp",
+  "client/src/art/portraits/knight-elowen-normal.webp",
+  "client/src/art/portraits/knight-elowen-sad.webp",
+  "client/src/art/portraits/knight-elowen-shy.webp",
+  "client/src/art/portraits/knight-elowen-smile.webp",
+  "client/src/art/portraits/knight-elowen-surprised.webp",
+  "client/src/art/portraits/knight-kestra-angry.webp",
+  "client/src/art/portraits/knight-kestra-normal.webp",
+  "client/src/art/portraits/knight-kestra-sad.webp",
+  "client/src/art/portraits/knight-kestra-shy.webp",
+  "client/src/art/portraits/knight-kestra-smile.webp",
+  "client/src/art/portraits/knight-kestra-surprised.webp",
+  "client/src/art/portraits/knight-liora-angry.webp",
+  "client/src/art/portraits/knight-liora-normal.webp",
+  "client/src/art/portraits/knight-liora-sad.webp",
+  "client/src/art/portraits/knight-liora-shy.webp",
+  "client/src/art/portraits/knight-liora-smile.webp",
+  "client/src/art/portraits/knight-liora-surprised.webp",
+  "client/src/art/portraits/knight-rell-angry.webp",
+  "client/src/art/portraits/knight-rell-normal.webp",
+  "client/src/art/portraits/knight-rell-sad.webp",
+  "client/src/art/portraits/knight-rell-shy.webp",
+  "client/src/art/portraits/knight-rell-smile.webp",
+  "client/src/art/portraits/knight-rell-surprised.webp",
+  "client/src/art/portraits/maid-margot-angry.webp",
+  "client/src/art/portraits/maid-margot-normal.webp",
+  "client/src/art/portraits/maid-margot-sad.webp",
+  "client/src/art/portraits/maid-margot-shy.webp",
+  "client/src/art/portraits/maid-margot-smile.webp",
+  "client/src/art/portraits/maid-margot-surprised.webp",
   "client/src/art/portraits/muse-maid-angry.webp",
   "client/src/art/portraits/muse-maid-laugh.webp",
   "client/src/art/portraits/muse-maid-nervous.webp",
@@ -452,6 +518,336 @@
    "sha256": "686d4496cebb28f04a3449df9dfb4096f6d13a72222f1d8f81fd55d3ee7f0d82"
   },
   {
+   "path": "client/src/art/portraits/campus-emi-angry.webp",
+   "size": 589666,
+   "sha256": "40c1015cdfc47abfa05f359cd2c46fb95dcf3eb5be73e5dcd8410468f551bd9a"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emi-normal.webp",
+   "size": 590114,
+   "sha256": "df266b01c8659e14c7308be1ddba4756fc4e3b6830dc9c2de314ce690b4fda82"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emi-sad.webp",
+   "size": 588858,
+   "sha256": "32dca90a276b682b50fd5425970eca70bfe71593abdd4b9695773b45139a0121"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emi-shy.webp",
+   "size": 589370,
+   "sha256": "33fdd33a563faaffc5077847906d6cb1f79eee7f8bccc6a923fbdb06f4d0a253"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emi-smile.webp",
+   "size": 589248,
+   "sha256": "1d0bbce22cca7b4f603a12abdc3fbf3e3101e44592087b2d102318a5cd9b029e"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emi-surprised.webp",
+   "size": 590926,
+   "sha256": "bda9694cab53d9b913043bcf86475073fcdb15d23d5a2e3ef6e33ad44621dc7f"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emiko-angry.webp",
+   "size": 628634,
+   "sha256": "e15ff236430f548ff1be00f516b499fcf410c66c057b41ed3c1ba34d5ad5f428"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emiko-normal.webp",
+   "size": 628958,
+   "sha256": "f86fe675f26fb79f0d91137caea7abd05e704d0bb6c8349cf6bb64b880d0fa1d"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emiko-sad.webp",
+   "size": 627622,
+   "sha256": "11f1ab38cb438d7328dcb462f05ccff3e8e4e22596696827956a3092369a3520"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emiko-shy.webp",
+   "size": 628520,
+   "sha256": "965e45c2ea7c3a7498837792d44866e22db01d14e69bb77f86c26e2b4d9cb303"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emiko-smile.webp",
+   "size": 629002,
+   "sha256": "8d14c6b906b106579ecc49a0dc3e5a4ac947ed9afda542e72ac0dd5f4049fb4f"
+  },
+  {
+   "path": "client/src/art/portraits/campus-emiko-surprised.webp",
+   "size": 628338,
+   "sha256": "66d8fc85a63d6af09ba074348612838c429bc6b1266947865f35245bca4d8152"
+  },
+  {
+   "path": "client/src/art/portraits/campus-mimi-angry.webp",
+   "size": 630140,
+   "sha256": "dd8774235cf77b3defa356b9becdfe78d3b0468d7b98f35093a581b952b02ee0"
+  },
+  {
+   "path": "client/src/art/portraits/campus-mimi-normal.webp",
+   "size": 630436,
+   "sha256": "84c4bcd235b409d86e369a073826f94effc4dfe53dc6ef498dcd6c4b13429cab"
+  },
+  {
+   "path": "client/src/art/portraits/campus-mimi-sad.webp",
+   "size": 629718,
+   "sha256": "a8d17629ba44ce619e49b8634d3c9f5fa1104ec05d812774e1dbcc3451a79808"
+  },
+  {
+   "path": "client/src/art/portraits/campus-mimi-shy.webp",
+   "size": 629326,
+   "sha256": "92527bfac461678540b02c12f1ae73038df2d7478bf22fd06e48c5dd7ddbd7af"
+  },
+  {
+   "path": "client/src/art/portraits/campus-mimi-smile.webp",
+   "size": 630100,
+   "sha256": "a69f1a04ff0a35ab02e2c31e9c6ebcf141b016ae34dd9caeae799dd691c994bd"
+  },
+  {
+   "path": "client/src/art/portraits/campus-mimi-surprised.webp",
+   "size": 629838,
+   "sha256": "a93f427b7b501ec16633d589e09a28e3b63c3e1517b51005ceafa3e7656d79f3"
+  },
+  {
+   "path": "client/src/art/portraits/campus-miyu-angry.webp",
+   "size": 607300,
+   "sha256": "ced85492c0cdf59bf9adefe3fc21b920a9af2ec277640e4d7d7f1ad0ee0106ce"
+  },
+  {
+   "path": "client/src/art/portraits/campus-miyu-normal.webp",
+   "size": 607170,
+   "sha256": "b3e1f6f2350d087e3944d4f7f9d39e08a9e48a02fbe4f7fd3038807639d06761"
+  },
+  {
+   "path": "client/src/art/portraits/campus-miyu-sad.webp",
+   "size": 607132,
+   "sha256": "926ca6707fe113be5bc425e18b6cd6432e3266074a63f4fcb696c520e1dc6da2"
+  },
+  {
+   "path": "client/src/art/portraits/campus-miyu-shy.webp",
+   "size": 607068,
+   "sha256": "61724fe9b56053cac7702c06299d5e19760e03e69e7b760fd568e13b231c335b"
+  },
+  {
+   "path": "client/src/art/portraits/campus-miyu-smile.webp",
+   "size": 607248,
+   "sha256": "f15ec6d09e934f836c9a765ef704e74f96c190769858cc32f3ca2a2b840a028f"
+  },
+  {
+   "path": "client/src/art/portraits/campus-miyu-surprised.webp",
+   "size": 607344,
+   "sha256": "0c2d4a3c1ce8cdc9a3e105341e46cd0cc6450bff2e53fafc4148296217bd30dd"
+  },
+  {
+   "path": "client/src/art/portraits/campus-morikawa-angry.webp",
+   "size": 532576,
+   "sha256": "19636756b3c12fc525216420626733e519583d711a615512e8fce11c3999f891"
+  },
+  {
+   "path": "client/src/art/portraits/campus-morikawa-normal.webp",
+   "size": 533234,
+   "sha256": "6f87a58aefefa22557ecdd2578565d798847cd5554e495d7162a7a3e35e67d75"
+  },
+  {
+   "path": "client/src/art/portraits/campus-morikawa-sad.webp",
+   "size": 532638,
+   "sha256": "ab135569bb070cd45c95b813b52f3a4c8494ff7223b93d6ca64e9fff66cf81ff"
+  },
+  {
+   "path": "client/src/art/portraits/campus-morikawa-shy.webp",
+   "size": 533084,
+   "sha256": "a9e8579a4bf06235777e74f5634a96c738a40aaaf76126431f05470e4ceeb54f"
+  },
+  {
+   "path": "client/src/art/portraits/campus-morikawa-smile.webp",
+   "size": 532768,
+   "sha256": "3306a9ebd5afea15e9d53a2466c6688c2321956acfca6072947280190ed0a687"
+  },
+  {
+   "path": "client/src/art/portraits/campus-morikawa-surprised.webp",
+   "size": 532756,
+   "sha256": "366393a3d169d70177097ca823ff7cf0507cf41eb4c0824c3e03a997f7a0097e"
+  },
+  {
+   "path": "client/src/art/portraits/campus-nana-angry.webp",
+   "size": 780312,
+   "sha256": "8c6e6c589bca033eeeab9bbcbf58ecf14b432da271c544613e3d564246790705"
+  },
+  {
+   "path": "client/src/art/portraits/campus-nana-normal.webp",
+   "size": 781412,
+   "sha256": "21310f67ab488696f68077d76b226ba8706d6130ad6a2ce18407b13668872d43"
+  },
+  {
+   "path": "client/src/art/portraits/campus-nana-sad.webp",
+   "size": 779992,
+   "sha256": "b030a47a850c5f49c0a9ff309a7dc38b6f82720fc07af54e340f92c91f7a18dd"
+  },
+  {
+   "path": "client/src/art/portraits/campus-nana-shy.webp",
+   "size": 780010,
+   "sha256": "6c85114e38ca01c4a3327786889a6c1cd4720f0b0a042038385088701ccb3993"
+  },
+  {
+   "path": "client/src/art/portraits/campus-nana-smile.webp",
+   "size": 780388,
+   "sha256": "b5a3c2e93c6db2446462220b1b7bf57871c0c61616d601e05f72cc2d414686e1"
+  },
+  {
+   "path": "client/src/art/portraits/campus-nana-surprised.webp",
+   "size": 780496,
+   "sha256": "d9de3726949023820331a087ee9d407898bf32ab6c3dbd2bb59507af62f09286"
+  },
+  {
+   "path": "client/src/art/portraits/knight-elowen-angry.webp",
+   "size": 909064,
+   "sha256": "7226f2aa2f1754d1aaf74f73b9428f7d0fd6b3e0902660030d003aa0aaecccab"
+  },
+  {
+   "path": "client/src/art/portraits/knight-elowen-normal.webp",
+   "size": 910490,
+   "sha256": "fe13bd962bc72f4c89c6fb4669804cd479fd028890454b004744cf6ada446a69"
+  },
+  {
+   "path": "client/src/art/portraits/knight-elowen-sad.webp",
+   "size": 908022,
+   "sha256": "877181f670a8899a7eca0a8df100e745001cafaf94c5d30a87b9c278033dd505"
+  },
+  {
+   "path": "client/src/art/portraits/knight-elowen-shy.webp",
+   "size": 908536,
+   "sha256": "9a7d3b9205edf6eceaf1ff4439bd6e7438410ed2aa016845a13c10e68b258813"
+  },
+  {
+   "path": "client/src/art/portraits/knight-elowen-smile.webp",
+   "size": 908256,
+   "sha256": "9d50d7f12686f66ef8e8b2a6b61b53611d83eb68895d814d21be22a39f186419"
+  },
+  {
+   "path": "client/src/art/portraits/knight-elowen-surprised.webp",
+   "size": 909714,
+   "sha256": "4c7aa6f574aaff702ec041c1215889785bbcd4715bf04891d54ff0590f8caf24"
+  },
+  {
+   "path": "client/src/art/portraits/knight-kestra-angry.webp",
+   "size": 794494,
+   "sha256": "2dce24b7d463d18f96116f1d49cdb4a40d88a5671ecd25db1e74bf8d3a2e832a"
+  },
+  {
+   "path": "client/src/art/portraits/knight-kestra-normal.webp",
+   "size": 794442,
+   "sha256": "f3c6833ecd7bf10c8f804b6c0c7e5ba640aad734dac93d9b54efbb2b5167b22a"
+  },
+  {
+   "path": "client/src/art/portraits/knight-kestra-sad.webp",
+   "size": 794406,
+   "sha256": "1c03a2fe63922e0af8b0bf827dabd0da8c0fa1c3107b3193c17d97cfb28e0bcd"
+  },
+  {
+   "path": "client/src/art/portraits/knight-kestra-shy.webp",
+   "size": 795080,
+   "sha256": "60c60dd0b95624921306f5ca6cc59c5075de1a1bf4226fac646b4d6bf12d052b"
+  },
+  {
+   "path": "client/src/art/portraits/knight-kestra-smile.webp",
+   "size": 794122,
+   "sha256": "014099d6da6f50f1a55665458d29ef45b880cb12cdabb550d77ec7d937d4aa25"
+  },
+  {
+   "path": "client/src/art/portraits/knight-kestra-surprised.webp",
+   "size": 793998,
+   "sha256": "e1dd2fa1c29abc9762d535bdb3a5752d5b67690197feffe666dc40add66cada0"
+  },
+  {
+   "path": "client/src/art/portraits/knight-liora-angry.webp",
+   "size": 802030,
+   "sha256": "8a098d18b5feedd0917a8a9cdf875f751b3c96d9eb975edd7dd7893132289a81"
+  },
+  {
+   "path": "client/src/art/portraits/knight-liora-normal.webp",
+   "size": 801932,
+   "sha256": "45c7cf62b74033f136ab23088c83b466f85576fb3e93d8815a53d1327085eaae"
+  },
+  {
+   "path": "client/src/art/portraits/knight-liora-sad.webp",
+   "size": 801598,
+   "sha256": "797779df926890570cd76192bfa531949500726dee642c56de8bc8b7461a1849"
+  },
+  {
+   "path": "client/src/art/portraits/knight-liora-shy.webp",
+   "size": 800884,
+   "sha256": "85eaeeb328118a28743d313ce9695253b08dccc3fd9cacdf76dd91526c7c62db"
+  },
+  {
+   "path": "client/src/art/portraits/knight-liora-smile.webp",
+   "size": 801550,
+   "sha256": "43de6095786fd4e94237baa319489254bc3056cd4e142bf91b6b1fe181c996c4"
+  },
+  {
+   "path": "client/src/art/portraits/knight-liora-surprised.webp",
+   "size": 802230,
+   "sha256": "4f7c55e0b6301c6ab764e807a023b5479662dbb5ba0a4f805f7247bc9a1ef151"
+  },
+  {
+   "path": "client/src/art/portraits/knight-rell-angry.webp",
+   "size": 736978,
+   "sha256": "3f00e483252eb368b2c672e26de986445f810fa8828cd3482baf91060987b0af"
+  },
+  {
+   "path": "client/src/art/portraits/knight-rell-normal.webp",
+   "size": 737100,
+   "sha256": "77c67f2c207ac240a71e67a3d084d79c6810f408efa936e7c2df94e5f387ada0"
+  },
+  {
+   "path": "client/src/art/portraits/knight-rell-sad.webp",
+   "size": 737070,
+   "sha256": "ba6eb456670c9c96780470fb4dce2a122ecf9c742e5962d879d5c991de040a04"
+  },
+  {
+   "path": "client/src/art/portraits/knight-rell-shy.webp",
+   "size": 737056,
+   "sha256": "6b34a99aeb4e9e42821d6b27b60b66a58573d1f57ac2ec635a01046f25e284a2"
+  },
+  {
+   "path": "client/src/art/portraits/knight-rell-smile.webp",
+   "size": 737442,
+   "sha256": "41671d8d3656bef83d40fffe6adc5fbcdbcf144bedf02379cbce130be581ccc5"
+  },
+  {
+   "path": "client/src/art/portraits/knight-rell-surprised.webp",
+   "size": 736630,
+   "sha256": "7ea2024a2d26ad0fbfb27c9e4451c148c2b4bcdbb3ead10daf25edf43cb2c38b"
+  },
+  {
+   "path": "client/src/art/portraits/maid-margot-angry.webp",
+   "size": 534992,
+   "sha256": "635e553c3e7186f2ae08e693ad5d85fd8c252818f2a9a7e892d15c26a1748b57"
+  },
+  {
+   "path": "client/src/art/portraits/maid-margot-normal.webp",
+   "size": 534004,
+   "sha256": "73b9a49a71f09157eff537966bb2c680ff91b3d3281f6c8f49faf22d646bc753"
+  },
+  {
+   "path": "client/src/art/portraits/maid-margot-sad.webp",
+   "size": 534192,
+   "sha256": "bcd0a5ba8772941c422605d2607eb5b7c1e2c14a34af760f87f73fa328ae6fa7"
+  },
+  {
+   "path": "client/src/art/portraits/maid-margot-shy.webp",
+   "size": 533432,
+   "sha256": "c297ca1647dee2ee2c5aeab9361e90fbe418496a8bbbcc9a0d6da6217ba28c42"
+  },
+  {
+   "path": "client/src/art/portraits/maid-margot-smile.webp",
+   "size": 533564,
+   "sha256": "915a0d4d636e93e3b715a5ba98332dc46ca6fb3dc5eab931ed6d56f2193d7ba9"
+  },
+  {
+   "path": "client/src/art/portraits/maid-margot-surprised.webp",
+   "size": 534394,
+   "sha256": "926b9bebe176311ca8b3a84a4f52af2c5a7074043acb19b58f329f5a7ed7f6b2"
+  },
+  {
    "path": "client/src/art/portraits/muse-maid-angry.webp",
    "size": 924004,
    "sha256": "cb6272f1d7efe8cc3ef15841ab06be0c93265969ef37a5aca8553c5a469a9452"
@@ -528,8 +924,8 @@
   },
   {
    "path": "client/src/roleplay-art.ts",
-   "size": 5077,
-   "sha256": "2ef80313ed1a1536571561ded42013e31bfb105caf70d5f71a7410fd07570748"
+   "size": 12071,
+   "sha256": "c5651de5bfc3a3de8624dcef8cf10360d703396d9d59acf9e269ff8b6f2cbb63"
   },
   {
    "path": "client/src/scene-media.ts",
@@ -868,8 +1264,8 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 29857,
-   "sha256": "1ced529465a352fdc92885286319af53431a21d51788a6ccfbbcad2be22044c4"
+   "size": 30004,
+   "sha256": "fd033d6f63f899ee7ff0bd4ed2e545460e1e1e8cfcff04cf954735b96eb7831d"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -928,8 +1324,8 @@
   },
   {
    "path": "client/src/viewer/home/presence.ts",
-   "size": 1907,
-   "sha256": "581746c293b439e1af73638a18b8dbe489f558bf0e0d1d6987afb929f9c2c4c2"
+   "size": 2412,
+   "sha256": "1e5f878996f4bd7477c17a25a0a6a0c5b8d194fcaa7ff3ac27cbb2caaf5ad9b8"
   },
   {
    "path": "client/src/viewer/home/reaction-settings.ts",
@@ -983,8 +1379,8 @@
   },
   {
    "path": "client/src/viewer/home/scripted-clips.ts",
-   "size": 5287,
-   "sha256": "a70684322e4b53344fbdc6a8f7d9e9f5f5d2effc30b749aa14057d9880dc5cde"
+   "size": 5368,
+   "sha256": "0d92400507b77abede2d8ec688efd6f6c2bbea0b80080b5967453cb664ebbce0"
   },
   {
    "path": "client/src/viewer/home/settings-window.ts",
@@ -1138,8 +1534,8 @@
   },
   {
    "path": "client/src/viewer/home/welcome.ts",
-   "size": 5233,
-   "sha256": "ea563d2ec3281d70c02a8bec35a78597c0c1250955eabe93d5efbec0d42a8a35"
+   "size": 5415,
+   "sha256": "8253585b25c152a15681b392096ae66447e6abcb70d1436fd0c55e6231291823"
   },
   {
    "path": "client/src/viewer/home/window-cues.ts",
@@ -1253,8 +1649,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/panel.ts",
-   "size": 47368,
-   "sha256": "882ce560e4ebf2e111fc0606d1b5783fb51f70ee596b843b96d2572a6d0a7b23"
+   "size": 48641,
+   "sha256": "7f6bb9997883a1c28c0c7ff73d90c9b25e6291796b92c75b604bbf406e3814cf"
   },
   {
    "path": "client/src/viewer/roleplay/roleplay.css",
@@ -1268,8 +1664,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/stage-view.ts",
-   "size": 3557,
-   "sha256": "c33d11264ad1c5ae7cbbb7a236395cce827141db47f7f18ababab88642bcad74"
+   "size": 6288,
+   "sha256": "f413428e87936e33738ab5a68a83cd7f8d0e6ed31daca8732be029a0cea16dc7"
   },
   {
    "path": "client/src/viewer/roleplay/stats-view.ts",
@@ -1283,8 +1679,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/vn.ts",
-   "size": 7973,
-   "sha256": "99bc561728e7965776bab5d2f1b068cfb1ff5bc10d758e5f8a6c0e55581aaa97"
+   "size": 8107,
+   "sha256": "fadb18a6e2221a4ca36cafebf6d59929a86a25926d4dccdc3084caf706dbe4f8"
   },
   {
    "path": "client/src/viewer-entry.ts",
@@ -1303,8 +1699,8 @@
   },
   {
    "path": "INSTALL-PROMPT.txt",
-   "size": 3269,
-   "sha256": "b69d2e49b8cec26a462a4ab3ffce796e14d30f7f1eca274222572f3f61ec7936"
+   "size": 3403,
+   "sha256": "f335e67203bba88aecb3ee41b0db964d7780741ef5d92dec91e91d1477d86c71"
   },
   {
    "path": "package.json",
@@ -1523,8 +1919,8 @@
   },
   {
    "path": "server/src/roleplay-card-pack.ts",
-   "size": 997638,
-   "sha256": "f785f3d39425ae6530022424427dfbef0f9f6c5b88c59db04586f25b9ae1cef9"
+   "size": 1003574,
+   "sha256": "b9f5cad49e282d644eb496182a0a0f70f648f93c678649930f83b82078a47338"
   },
   {
    "path": "server/src/roleplay-core.ts",
@@ -1558,8 +1954,8 @@
   },
   {
    "path": "UPDATE-PROMPT.txt",
-   "size": 5624,
-   "sha256": "ce0536c74bc82db684ae316743303f237147bcc5ea721e4e82a0c01f758a8851"
+   "size": 6431,
+   "sha256": "3dbf2ab3b596c6c3983f317b764c57f9236a8f72d978e32b74b17a7aa63c6e77"
   }
  ]
 }

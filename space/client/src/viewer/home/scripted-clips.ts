@@ -48,6 +48,10 @@ export class ScriptedClips {
     return this.variants(this.scene, clip).length > 0;
   }
 
+  hasVoices(clip: string): boolean {
+    return this.urls(clip).length > 0;
+  }
+
   maySpeak(clip: string): boolean {
     if (!this.has(clip) || !this.host.voiceOn()) return true;
     return this.host.unlocked() && this.urls(clip).every((url) => this.voices.has(url));

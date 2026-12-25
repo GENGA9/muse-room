@@ -181,7 +181,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   const situations = new Situations({
     greet: (request, waitMs) => reactions.greet(request, waitMs),
     welcome: () => {
-      presence.mark();
+      presence.owe();
       welcome.request();
     },
   });
@@ -337,6 +337,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     videoMsLeft: () => stage.msUntilReady(WELCOME_CLIP),
     talking: () => smallDevice && lines.voicing,
     readyToTalk: () => stage.readyToTalk,
+    greetedElsewhere: () => presence.greetedElsewhere(),
+    settled: () => {
+      if (scripted.hasVoices(WELCOME_CLIP)) presence.settle();
+    },
   }, smallDevice ? SMALL_DEVICE_PATIENCE : undefined);
   const preloadVoices = () => {
     if (!sound.status().unlocked) return;

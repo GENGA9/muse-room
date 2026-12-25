@@ -23,6 +23,8 @@ export interface WelcomeHost {
   videoMsLeft?(): number | null;
   talking?(): boolean;
   readyToTalk?(): boolean;
+  greetedElsewhere?(): boolean;
+  settled?(): void;
 }
 
 export interface WelcomePatience {
@@ -81,12 +83,9 @@ export class Welcome {
     this.clearTimer();
     const { host } = this;
     if (host.hidden()) return;
+    if (host.greetedElsewhere?.()) return this.skip();
     if (!host.sceneReady()) return this.retry();
-    if (host.busy()) {
-      this.state = "idle";
-      host.forgoVideo?.();
-      return;
-    }
+    if (host.busy()) return this.skip();
     if (host.talking?.()) return this.retry();
     if (host.voiceOn() && !host.unlocked()) {
       this.deadline = null;
@@ -115,9 +114,7 @@ export class Welcome {
   reply(): void {
     if (this.state === "waiting") {
       this.clearTimer();
-      this.state = "idle";
-      this.host.forgoVideo?.();
-      return;
+      return this.skip();
     }
     if (this.state === "started" && this.host.speechPending()) this.abandon();
   }
@@ -151,6 +148,12 @@ export class Welcome {
     this.host.dropClip();
   }
 
+  private skip(): void {
+    this.state = "idle";
+    this.host.settled?.();
+    this.host.forgoVideo?.();
+  }
+
   private load(): void {
     if (this.voices !== "unloaded") return;
     this.voices = "loading";
@@ -170,6 +173,7 @@ export class Welcome {
 
   private curtsy(): void {
     this.start();
+    this.host.settled?.();
     this.host.playClip(WELCOME_CLIP);
     this.timer = setTimeout(() => {
       if (this.host.clipShown() || this.host.speechPending() || this.host.busy()) return;
@@ -181,6 +185,7 @@ export class Welcome {
 
   private speakSitting(voiced: boolean): void {
     this.start();
+    if (voiced) this.host.settled?.();
     this.host.speakSeated(voiced);
     this.host.forgoVideo?.();
   }

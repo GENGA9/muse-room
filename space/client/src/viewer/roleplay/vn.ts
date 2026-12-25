@@ -11,6 +11,7 @@ export interface ScenePage {
   seq: number | null;
   kind: "narration" | "speech" | "player";
   speaker: string | null;
+  portraitSpeaker: string | null;
   portrait: string | null;
   portraitFallbacks: string[];
   blocks: Block[];
@@ -117,12 +118,16 @@ export function paginate(text: string, limit = PAGE_SPLIT_LIMIT): Block[][] {
   return pages;
 }
 
-type Portrayal = Pick<ScenePage, "portrait" | "portraitFallbacks">;
+type Portrayal = Pick<ScenePage, "portraitSpeaker" | "portrait" | "portraitFallbacks">;
 
-const NOBODY: Portrayal = { portrait: null, portraitFallbacks: [] };
+const NOBODY: Portrayal = { portraitSpeaker: null, portrait: null, portraitFallbacks: [] };
 
 function portrayalOf(segment: Segment): Portrayal {
-  return { portrait: segment.portrait ?? null, portraitFallbacks: segment.portraitFallbacks ?? [] };
+  return {
+    portraitSpeaker: segment.speaker || null,
+    portrait: segment.portrait ?? null,
+    portraitFallbacks: segment.portraitFallbacks ?? [],
+  };
 }
 
 function portrayalCarriedInto(turns: readonly Turn[]): Portrayal {
