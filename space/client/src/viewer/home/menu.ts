@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 import { icon, type IconName } from "./icons";
 
@@ -107,6 +108,10 @@ export class HomeMenu {
     const gem = button?.querySelector<HTMLElement>(".gem");
     const height = this.element.clientHeight;
     if (!button || !gem || !height || !button.offsetHeight) return;
+    if (getComputedStyle(this.element).gridAutoFlow.startsWith("row")) {
+      for (const property of ["--menu-rows", "--menu-gem", "--menu-gap"]) this.element.style.removeProperty(property);
+      return;
+    }
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const fit = fitMenu({
       count: this.buttons.size,

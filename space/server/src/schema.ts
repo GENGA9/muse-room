@@ -32,3 +32,22 @@ export const roomSettings = sqliteTable("room_settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+export const roleplaySessions = sqliteTable("roleplay_sessions", {
+  id: text("id").primaryKey(),
+  revision: integer("revision").notNull(),
+  json: text("json").notNull(),
+  worldId: text("world_id").notNull(),
+  worldName: text("world_name").notNull(),
+  title: text("title").notNull(),
+  turnCount: integer("turn_count").notNull(),
+  lastLine: text("last_line").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export const roleplayWorlds = sqliteTable("roleplay_worlds", {
+  id: text("id").primaryKey(),
+  json: text("json").notNull(),
+  summary: text("summary").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});

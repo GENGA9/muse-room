@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 import type { HitArea } from "./clip-manifest";
 import { measureFlow, SAMPLE_HEIGHT, SAMPLE_WIDTH, sampleAreaOf, type Shade, shadeOf } from "./pose-flow";

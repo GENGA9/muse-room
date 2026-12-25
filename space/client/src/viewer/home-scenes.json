@@ -1,5 +1,5 @@
 [
-  { "id": "close", "name": "가까이", "folder": "v2", "mode": "room" },
-  { "id": "seated", "name": "앉은 자세", "folder": "seated-v1", "mode": "room-seated" },
-  { "id": "prone", "name": "엎드린 자세", "folder": "prone-v1", "mode": "room-prone" }
+  { "id": "close", "name": "가까이", "folder": "v2", "mode": "room", "legacy": true },
+  { "id": "seated", "name": "앉은 자세", "folder": "seated-v3", "mode": "room-seated" },
+  { "id": "prone", "name": "엎드린 자세", "folder": "prone-v2", "mode": "room-prone" }
 ]

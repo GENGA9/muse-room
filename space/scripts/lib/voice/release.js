@@ -66,7 +66,7 @@ export function launchPlan({ home, enabled, decoder, environment, release = OFFI
   const paths = voicePaths(home, release);
   const needed = [paths.binary, paths.model, paths.voice, ...(decoder === release.decoder.name ? [paths.decoder] : [])];
   if (!needed.every((file) => existsSync(file))) {
-    return { state: "missing", reason: "음성이 설치되지 않았습니다. voice.sh로 설치할 수 있습니다." };
+    return { state: "missing", reason: "음성이 설치되지 않았습니다. speak-turn.mjs --install로 설치할 수 있습니다." };
   }
   return {
     command: paths.binary,

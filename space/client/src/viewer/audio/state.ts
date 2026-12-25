@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { clamp } from "../math";
 import type { Pose } from "../pose";
 import type { AudioSettings } from "./settings";

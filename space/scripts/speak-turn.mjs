@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadVoiceModules } from "./lib-paths.mjs";
+import { writeFileAtomically, writeFileIfChanged, writeVoiceStatus } from "./space-files.mjs";
 import { openVoiceBackend, SecondEngineRefused } from "./voice-backend.mjs";
 
 const DEFAULT_PORT = 47134;
 const KEEP_MS = 24 * 60 * 60 * 1000;
 const OWNED_FILE = ".muse-room-owned.json";
-const TURN_FILE_PATTERN = /^turn-\d+-\d+\.(wav|failed)$/;
+const TURN_FILE_PATTERN = /^(?:turn-\d+-\d+|rp-[a-z0-9]{1,64}-\d+-\d+)\.(wav|failed)$/;
+const ROLEPLAY_KEY_PATTERN = /^[a-z0-9]{1,64}-\d+$/;
 const WARMUP_TEXT = "準備ができました、ご主人様。";
 const MAX_SEGMENTS = 8;
 const MAX_SEGMENT_TEXT = 300;
@@ -19,17 +20,6 @@ const MAX_SEQ = 32;
 const REFUSED_EXIT_CODE = 3;
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
-
-export function writeFileAtomically(filePath, content) {
-  mkdirSync(dirname(filePath), { recursive: true });
-  const tempPath = join(dirname(filePath), `.${randomBytes(6).toString("hex")}.tmp`);
-  try {
-    writeFileSync(tempPath, content);
-    renameSync(tempPath, filePath);
-  } finally {
-    rmSync(tempPath, { force: true });
-  }
-}
 
 function readOwnedRegistry(voiceDir) {
   const file = join(voiceDir, OWNED_FILE);
@@ -44,7 +34,7 @@ function readOwnedRegistry(voiceDir) {
 }
 
 function saveOwnedRegistry(voiceDir, files) {
-  writeFileAtomically(join(voiceDir, OWNED_FILE), JSON.stringify({ version: 1, files }, null, 2));
+  writeFileIfChanged(join(voiceDir, OWNED_FILE), JSON.stringify({ version: 1, files }, null, 2));
 }
 
 export function recordOwnedVoiceFile(voiceDir, name, now = Date.now()) {
@@ -75,13 +65,6 @@ export function cleanupOwnedVoiceFiles(voiceDir, { now = Date.now(), keepMs = KE
   }
   saveOwnedRegistry(voiceDir, kept);
   return removed;
-}
-
-function writeStatus(voiceDir, state, message = "") {
-  writeFileAtomically(
-    join(voiceDir, "status.json"),
-    JSON.stringify({ state, message, at: new Date().toISOString() }),
-  );
 }
 
 export function parseTurnInput(raw) {
@@ -119,9 +102,20 @@ async function readStandardInput() {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-function recordFailure(voiceDir, turnId, segments, reason) {
+export function voiceFilePrefix({ turn = "", roleplay = "" }) {
+  if (roleplay) {
+    if (turn) throw new Error("--turn과 --roleplay는 함께 쓰지 않습니다.");
+    if (!ROLEPLAY_KEY_PATTERN.test(roleplay)) throw new Error("--roleplay <이야기 음성 키>가 올바르지 않습니다.");
+    return `rp-${roleplay}`;
+  }
+  const turnId = Number(turn);
+  if (!Number.isInteger(turnId) || turnId < 1) throw new Error("--turn <1 이상 정수>가 필요합니다.");
+  return `turn-${turnId}`;
+}
+
+function recordFailure(voiceDir, prefix, segments, reason) {
   for (const { seq } of segments) {
-    const name = `turn-${turnId}-${seq}.failed`;
+    const name = `${prefix}-${seq}.failed`;
     writeFileAtomically(join(voiceDir, name), reason);
     recordOwnedVoiceFile(voiceDir, name);
   }
@@ -140,6 +134,7 @@ async function main() {
       "second-engine": { type: "boolean", default: false },
       reference: { type: "string", default: "" },
       turn: { type: "string", default: "" },
+      roleplay: { type: "string", default: "" },
       "worker-command": { type: "string", default: "" },
       "worker-args": { type: "string", default: "" },
     },
@@ -149,8 +144,7 @@ async function main() {
   const spaceDir = resolve(options.space);
   const homeDir = resolve(options.home);
   const voiceDir = join(spaceDir, "shared", "voice");
-  const turnId = Number(options.turn);
-  if (!options.setup && (!Number.isInteger(turnId) || turnId < 1)) throw new Error("--turn <1 이상 정수>가 필요합니다.");
+  const prefix = options.setup ? "" : voiceFilePrefix(options);
   const segments = options.setup ? [] : parseTurnInput(await readStandardInput());
   mkdirSync(voiceDir, { recursive: true });
 
@@ -160,7 +154,7 @@ async function main() {
       ? resolve(options.reference)
       : [resolve(scriptDir, "../voice/voicedesign_a.wav"), resolve(scriptDir, "../../voice/voicedesign_a.wav")].find((file) => existsSync(file)) ??
         resolve(scriptDir, "../voice/voicedesign_a.wav");
-    writeStatus(voiceDir, "starting", "음성 엔진과 모델을 설치하는 중입니다.");
+    writeVoiceStatus(voiceDir, "starting", "음성 엔진과 모델을 설치하는 중입니다.");
     await installVoice({ home: homeDir, referenceWav });
   }
 
@@ -175,26 +169,26 @@ async function main() {
       workerCommand: options["worker-command"],
       workerArgs: options["worker-args"],
       secondEngine: options["second-engine"],
-      onStarting: () => writeStatus(voiceDir, "starting", "음성 엔진을 시작하는 중입니다."),
+      onStarting: () => writeVoiceStatus(voiceDir, "starting", "음성 엔진을 시작하는 중입니다."),
     });
 
     if (options.setup) {
       const warmupSec = wavSeconds(await backend.speak(WARMUP_TEXT, 7));
-      writeStatus(voiceDir, "ready");
+      writeVoiceStatus(voiceDir, "ready");
       const removed = cleanupOwnedVoiceFiles(voiceDir);
       console.log(JSON.stringify({ ok: true, engine: backend.kind, started: backend.started, warmupSec, removed }));
       return;
     }
 
-    for (const { seq } of segments) rmSync(join(voiceDir, `turn-${turnId}-${seq}.failed`), { force: true });
+    for (const { seq } of segments) rmSync(join(voiceDir, `${prefix}-${seq}.failed`), { force: true });
     const written = [];
     for (const { seq, text } of segments) {
       const audio = await backend.speak(text, seq);
       const durationSec = wavSeconds(audio);
-      const name = `turn-${turnId}-${seq}.wav`;
+      const name = `${prefix}-${seq}.wav`;
       writeFileAtomically(join(voiceDir, name), audio);
       recordOwnedVoiceFile(voiceDir, name);
-      writeStatus(voiceDir, "ready");
+      writeVoiceStatus(voiceDir, "ready");
       written.push({ name, bytes: audio.length, durationSec });
       pending = pending.slice(1);
     }
@@ -202,8 +196,8 @@ async function main() {
     console.log(JSON.stringify({ ok: true, engine: backend.kind, started: backend.started, files: written, removed }));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    writeStatus(voiceDir, "error", reason);
-    recordFailure(voiceDir, turnId, pending, reason);
+    writeVoiceStatus(voiceDir, "error", reason, { newEvent: true });
+    recordFailure(voiceDir, prefix, pending, reason);
     throw error;
   }
 }

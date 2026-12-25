@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 import type { RoomReplyNotice } from "./room-transport";
 

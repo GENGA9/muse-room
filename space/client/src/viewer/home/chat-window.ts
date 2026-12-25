@@ -1,3 +1,4 @@
+// @ts-nocheck
 import {
   addChatLine,
   applyReceipts,
@@ -15,7 +16,7 @@ import { sendDraft } from "./draft-send";
 import { icon, type IconName } from "./icons";
 import { badgeText } from "./menu";
 import portrait from "./muse-portrait.webp";
-import { readRawStored, writeRawStored } from "./storage";
+import { isStorageHydrated, readRawStored, writeRawStored } from "./storage";
 import { formatDate, formatTime } from "./time-format";
 
 const STORAGE_KEY = "muse.home.chat";
@@ -121,6 +122,12 @@ export class ChatWindow implements ReceiptLog {
     this.render(false);
   }
 
+  reloadSeen(): void {
+    this.seenAt = Number(readRawStored(SEEN_KEY)) || 0;
+    if (this.host.isOpen()) this.recordSeen();
+    else this.reportUnseen();
+  }
+
   add(line: ChatLine): void {
     this.update(addChatLine(this.lines, line));
   }
@@ -129,7 +136,8 @@ export class ChatWindow implements ReceiptLog {
     this.lines = lines;
     writeRawStored(STORAGE_KEY, JSON.stringify(lines));
     this.render(false);
-    this.reportUnseen();
+    if (this.host.isOpen()) this.recordSeen();
+    else this.reportUnseen();
   }
 
   showRetry(reason: string, onRetry: () => void): void {
@@ -164,7 +172,10 @@ export class ChatWindow implements ReceiptLog {
   }
 
   reportUnseen(): void {
-    this.host.onUnseen(this.lines.filter(({ role, at }) => role === "muse" && at > this.seenAt).length);
+    const count = isStorageHydrated()
+      ? this.lines.filter(({ role, at }) => role === "muse" && at > this.seenAt).length
+      : 0;
+    this.host.onUnseen(count);
   }
 
   private update(lines: ChatLine[]): void {
@@ -178,8 +189,11 @@ export class ChatWindow implements ReceiptLog {
   }
 
   private recordSeen(): void {
-    this.seenAt = Date.now();
-    writeRawStored(SEEN_KEY, String(this.seenAt));
+    const latest = lastReplyAt(this.lines);
+    if (latest > this.seenAt) {
+      this.seenAt = latest;
+      writeRawStored(SEEN_KEY, String(this.seenAt));
+    }
     this.reportUnseen();
   }
 

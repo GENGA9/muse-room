@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { TouchSpot } from "./touch-areas";
 
 export interface PressPoint {

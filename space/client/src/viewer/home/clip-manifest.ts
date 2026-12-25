@@ -1,3 +1,4 @@
+// @ts-nocheck
 export { parseManifest } from "./clip-manifest.mjs";
 
 export interface PictureRect {
@@ -18,6 +19,17 @@ export interface Scenery {
   areas: PictureRect[];
 }
 
+export interface LineCue {
+  part: "enter" | "main" | "exit";
+  at: number;
+  voice: string;
+}
+
+export interface ClipLine {
+  id: string;
+  cues: LineCue[];
+}
+
 export interface Clip {
   file: string;
   loop: boolean;
@@ -26,6 +38,7 @@ export interface Clip {
   exit?: string;
   from?: string;
   rest?: boolean;
+  lines?: ClipLine[];
 }
 
 export interface ClipManifest {

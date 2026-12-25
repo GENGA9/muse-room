@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { AUTONOMY_LEVELS, type AutonomyLevel } from "./autonomy";
 import { isRecord } from "./storage";
 

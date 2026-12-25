@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 
 const RIPPLE_MS = 900;

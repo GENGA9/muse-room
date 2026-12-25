@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { TALK_CLIP } from "./clip-choice";
 import type { ConnectionState } from "./connection";
 

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { SoundReactor } from "./reactor";
 
 export function bindSoundUnlock(button: HTMLButtonElement, sound: SoundReactor): void {

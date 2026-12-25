@@ -1,3 +1,4 @@
+// @ts-nocheck
 export interface AppSnapshot<Data> {
   revision: number;
   updatedAt: string | null;

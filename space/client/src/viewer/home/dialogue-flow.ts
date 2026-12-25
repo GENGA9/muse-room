@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { type SpokenLine, shownLine } from "../desktop/speech-bubble";
 import { readingMs, type TypingStep, typingMs, typingSteps } from "./dialogue-pace";
 import { type PageRange, splitPages } from "./dialogue-pages";

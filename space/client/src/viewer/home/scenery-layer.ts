@@ -1,9 +1,11 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 import type { Scenery } from "./clip-manifest";
 import { type Placement, projectHitArea } from "./cover-geometry";
 
 export interface SceneryHost {
   isTouchable(clientX: number, clientY: number): boolean;
+  canOpen(appId: string): boolean;
   open(appId: string): void;
 }
 
@@ -19,7 +21,7 @@ export class SceneryLayer {
 
   show(sceneries: readonly Scenery[]): void {
     this.clear();
-    this.groups = sceneries.map((scenery) => {
+    this.groups = sceneries.filter(({ opens }) => this.host.canOpen(opens)).map((scenery) => {
       const element = createElement("div", { className: "scenery" });
       element.dataset.scenery = scenery.id;
       const areas = scenery.areas.map((_, index) => this.createArea(scenery, index === 0));

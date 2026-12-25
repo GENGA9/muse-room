@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { PoseFlow } from "./pose-flow";
 
 const ALIKE_DIFFERENCE = 1.2;

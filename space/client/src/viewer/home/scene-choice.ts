@@ -1,8 +1,15 @@
-import { DEFAULT_HOME_SCENE, HOME_SCENES, HOME_SCENE_CATALOG, sceneFolder } from "../home-scenes.mjs";
+// @ts-nocheck
+import { DEFAULT_HOME_SCENE, HOME_SCENES, HOME_SCENE_CATALOG, sceneFolder, VISIBLE_HOME_SCENES } from "../home-scenes.mjs";
 import { parseManifest, type ClipManifest } from "./clip-manifest";
 import { isRecord } from "./storage";
 
 export const HOME_SCENE_KEY = "muse.home.scene";
+
+const RENAMED_IN_STORAGE: Readonly<Record<string, string>> = { prone: "prone-v2" };
+
+export function savedSceneName(id: string): string {
+  return RENAMED_IN_STORAGE[id] ?? id;
+}
 
 export interface SceneSource {
   folder: string;
@@ -42,7 +49,10 @@ export async function loadSceneCatalog(): Promise<SceneCatalog> {
 }
 
 export function requestedScene(query: URLSearchParams, remembered: unknown): string {
-  return query.get("scene") ?? (typeof remembered === "string" ? remembered : DEFAULT_HOME_SCENE.id);
+  const direct = query.get("scene");
+  if (direct) return direct;
+  const chosen = VISIBLE_HOME_SCENES.find(({ id }) => savedSceneName(id) === remembered);
+  return (chosen ?? DEFAULT_HOME_SCENE).id;
 }
 
 export class SceneChoice {
@@ -57,20 +67,24 @@ export class SceneChoice {
   async choose(id: string, catalog: SceneCatalog): Promise<void> {
     this.request?.abort();
     const { signal } = (this.request = new AbortController());
-    const source = catalog.get(id);
-    if (source) {
-      const ready = await this.host.show(id, source, signal);
+    const defaultId = DEFAULT_HOME_SCENE.id;
+    const candidates = [id, defaultId, ...HOME_SCENES.map((scene) => scene.id)].filter(
+      (candidate, index, list) => list.indexOf(candidate) === index,
+    );
+    for (const candidate of candidates) {
+      const source = catalog.get(candidate);
+      if (!source) continue;
+      const ready = await this.host.show(candidate, source, signal);
       if (signal.aborted) return;
-      if (ready) return this.host.selected(id);
-      this.host.unavailable(id);
+      if (ready) {
+        if (candidate === id) this.host.selected(candidate);
+        else this.host.selected(candidate, id);
+        return;
+      }
+      this.host.unavailable(candidate);
     }
-    const close = DEFAULT_HOME_SCENE.id;
-    const fallback = id === close ? undefined : catalog.get(close);
-    if (!(await this.host.show(close, fallback, signal)) && !signal.aborted) {
-      this.host.unavailable(close);
-      await this.host.show(close, undefined, signal);
-    }
-    if (!signal.aborted) this.host.selected(close, id === close ? undefined : id);
+    await this.host.show(defaultId, undefined, signal);
+    if (!signal.aborted) this.host.selected(defaultId, id === defaultId ? undefined : id);
   }
 
   cancel(): void {

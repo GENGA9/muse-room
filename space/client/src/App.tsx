@@ -1,5 +1,8 @@
 import { useEffect } from "react";
 import { api } from "./api";
+import { emotionVoice } from "./emotion-voice";
+import { lineVoice } from "./line-voice";
+import { roleplayArt } from "./roleplay-art";
 import { sceneMedia } from "./scene-media";
 import { bootHomeRoom, createSpaceTransport, type HomeRoomHandle, type SpaceActionApi } from "./viewer-entry";
 import "./space.css";
@@ -21,6 +24,9 @@ export function App() {
     let handle: HomeRoomHandle | null = null;
     const transport = createSpaceTransport(api as unknown as SpaceActionApi, {
       sceneEntries: sceneMedia,
+      roleplayArt,
+      lineVoice,
+      emotionVoice,
     });
     void bootHomeRoom(transport).then((room) => {
       if (disposed) {
@@ -46,9 +52,7 @@ export function App() {
         <nav id="menu" aria-label="메뉴" />
         <div id="notes">
           <p id="scene-notice" role="status" />
-          <p id="clip-pending" hidden>
-            영상 준비 중
-          </p>
+          <p id="clip-pending" role="status" hidden />
           <div id="sound-prompt" hidden>
             <button id="sound-unlock" type="button" hidden>
               화면을 누르면 목소리가 켜집니다

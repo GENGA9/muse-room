@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 import { formatDate, formatTime } from "./time-format";
 

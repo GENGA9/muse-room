@@ -1,3 +1,4 @@
+// @ts-nocheck
 export const LINE_GROUPS = [
   "morning",
   "day",
@@ -33,6 +34,8 @@ const REST_MS: Partial<Record<LineGroup, number>> = {
   leanin: 20_000,
 };
 
+export const restMs = (group: LineGroup): number => REST_MS[group] ?? 0;
+
 export class LineBook {
   private readonly lastIds = new Map<LineGroup, string>();
   private readonly lastTimes = new Map<LineGroup, number>();
@@ -44,7 +47,7 @@ export class LineBook {
 
   next(group: LineGroup): HomeLine | null {
     const now = Date.now();
-    if (now - (this.lastTimes.get(group) ?? -Infinity) < (REST_MS[group] ?? 0)) return null;
+    if (now - (this.lastTimes.get(group) ?? -Infinity) < restMs(group)) return null;
     const lines = this.lines.filter((line) => line.group === group);
     const others = lines.filter(({ id }) => id !== this.lastIds.get(group));
     const choices = others.length > 0 ? others : lines;

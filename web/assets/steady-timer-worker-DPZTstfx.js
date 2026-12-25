@@ -1,1 +1,0 @@
-(function(){self.addEventListener(`message`,({data:e})=>{setTimeout(()=>self.postMessage(e.id),e.delayMs)})})();

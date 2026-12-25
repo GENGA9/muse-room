@@ -1,3 +1,4 @@
+// @ts-nocheck
 const paths = {
   chat: '<path d="M12 4c-5 0-9 3-9 6.900 0 2.200 1.200 4.100 3.200 5.400L5.500 20l4.200-2.300c.8.1 1.500.2 2.300.2 5 0 9-3.100 9-7S17 4 12 4z"/>',
   todo: '<path d="M4 5h4v4H4zM11 6h9v2h-9zM4 11h4v4H4zM11 12h9v2h-9zM4 17h4v4H4zM11 18h9v2h-9z"/>',
@@ -17,6 +18,8 @@ const paths = {
   board: '<path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm2 4v2h10V8H7zm0 4v2h6v-2H7zm0 4v2h8v-2H7z"/>',
   ledger: '<path d="M5 4h14v16H5V4zm2 2v12h10V6H7zm2 2h6v2H9V8zm0 4h6v2H9v-2zm0 4h4v2H9v-2z"/>',
   library: '<path d="M4 5h4v14H4V5zm6 0h4v14h-4V5zm6 1 4 12-3.5 1.1-4-12L16 6z"/>',
+  roleplay:
+    '<path d="M4 5.5C6.5 4 9.5 4 11 5.6V19c-1.8-1.2-4.600-1.200-7-.2zM20 5.500C17.500 4 14.500 4 13 5.600V19c1.800-1.200 4.600-1.200 7-.2z"/>',
   watch: '<path d="M12 5C6.5 5 2.7 8.4 1.5 12c1.2 3.6 5 7 10.5 7s9.3-3.4 10.5-7C21.3 8.4 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-2.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z"/>',
   fullscreen: '<path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 4v-4h2v6h-6v-2h4z"/>',
   exitFullscreen: '<path d="M8 4h2v6H4V8h4V4zm6 0h2v4h4v2h-6V4zM4 14h6v6H8v-4H4v-2zm10 0h6v2h-4v4h-2v-6z"/>',

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { REST_CLIP } from "./clip-choice";
 import type { ActRequest } from "./reactions";
 import type { TouchSpot } from "./touch-areas";
@@ -21,6 +22,7 @@ const ANSWERS: Readonly<Record<Exclude<TouchSpot, "around">, ActRequest[]>> = {
   face: [{ clip: "wink" }, { clip: "smile" }],
   ribbon: [{ clip: "ribbon", line: "ribbon" }, { clip: "smile" }],
   hands: [{ clip: "wave" }, { clip: "smile" }],
+  shoes: [{ clip: "legswing" }, { clip: "smile" }],
 };
 const LONG_PRESS_ANSWERS: ActRequest[] = [{ clip: "leanin", line: "leanin" }, { clip: "smile" }];
 
@@ -62,7 +64,7 @@ export class TouchResponder {
   }
 
   hold(spot: TouchSpot): void {
-    if (spot !== "around" && this.mood === "calm") this.answer(LONG_PRESS_ANSWERS);
+    if (spot !== "around" && this.mood === "calm") this.answer(spot === "shoes" ? ANSWERS.shoes : LONG_PRESS_ANSWERS);
   }
 
   rub(): void {

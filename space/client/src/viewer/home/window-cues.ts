@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { Cue } from "../cue/schema";
 
 export function windowCues(

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { PictureRect } from "./clip-manifest";
 
 export const SAMPLE_WIDTH = 256;

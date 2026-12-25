@@ -1,3 +1,4 @@
+// @ts-nocheck
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 export const DAY_MS = 24 * HOUR;

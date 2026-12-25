@@ -130,7 +130,7 @@ export async function openVoiceBackend(options) {
     }
     if (room.state === "blocking" && !existsSync(approvalFile(homeDir))) {
       throw new SecondEngineRefused(
-        `${room.reason} 같은 음성 모델이 두 번 올라가 메모리를 두 배 쓰므로 새 엔진을 켜지 않았습니다. 사용자에게 물어 옛 방을 업데이트하거나 끈 뒤 다시 실행하고, 메모리를 두 배 써도 좋다는 승인을 받았을 때만 --second-engine을 붙이세요.`,
+        `${room.reason} 같은 음성 모델이 두 번 올라가 메모리를 두 배 쓰므로 새 엔진을 켜지 않았습니다. 사용자에게 물어 옛 방을 끈 뒤 다시 실행하고, 메모리를 두 배 써도 좋다는 승인을 받았을 때만 --second-engine을 붙이세요.`,
       );
     }
     onStarting();

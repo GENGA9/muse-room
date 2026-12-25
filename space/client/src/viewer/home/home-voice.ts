@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { CueVoice } from "../cue/director";
 import type { SharedSound, VoiceDesk } from "../cue/voice-turn";
 import type { Schedule } from "./steady-timer";

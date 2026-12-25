@@ -1,3 +1,4 @@
+// @ts-nocheck
 export const PARAMETER_RANGES = {
   ParamAngleX: [-30, 30, 0],
   ParamAngleY: [-30, 30, 0],

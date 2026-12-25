@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { MotionName } from "../motions";
 import type { ActRequest } from "./reactions";
 

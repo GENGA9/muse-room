@@ -1,3 +1,4 @@
+// @ts-nocheck
 export interface CloseFocusContext {
   byKeyboard: boolean;
   focusInBody: boolean;

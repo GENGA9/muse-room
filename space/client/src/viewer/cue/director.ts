@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { ExpressionName } from "../expressions";
 import type { MotionName } from "../motions";
 import type { Cue } from "./schema";

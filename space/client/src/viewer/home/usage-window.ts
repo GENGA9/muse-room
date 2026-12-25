@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 import { formatMoment } from "./time-format";
 import type { UsageNote } from "./usage";

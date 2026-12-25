@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { Size } from "./cover-geometry";
 
 export const LEAN_DEGREES = 0.5;

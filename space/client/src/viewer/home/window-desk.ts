@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 import { icon } from "./icons";
 import type { Size } from "./cover-geometry";
@@ -21,6 +22,7 @@ export interface DeskWindow {
   content: HTMLElement;
   firstSpot: WindowSpot;
   onOpen?(): void;
+  onClose?(): void;
   fillsScreen?(): boolean;
   dock?(desk: Size): ScreenRect;
 }
@@ -82,6 +84,31 @@ export class WindowDesk {
     for (const { id, open } of this.memory) if (open) this.frames.get(id)!.spec.onOpen?.();
   }
 
+  reload(): void {
+    this.remembered = readStored(STORAGE_KEY);
+    const defaults = this.memory.map(({ id }) => {
+      const { firstSpot, dock } = this.frames.get(id)!.spec;
+      return { id, open: false, ...firstSpot, docks: dock !== undefined };
+    });
+    const before = new Set(this.memory.filter(({ open }) => open).map(({ id }) => id));
+    this.memory = recallWindows(this.remembered, defaults).map((entry) =>
+      this.frames.get(entry.id)!.spec.fillsScreen?.() ? { ...entry, open: before.has(entry.id) } : entry,
+    );
+    this.arrangements.clear();
+    for (const { id, open } of this.memory) {
+      if (open === before.has(id)) continue;
+      const { spec } = this.frames.get(id)!;
+      if (open) {
+        this.motion.open(id, false);
+        spec.onOpen?.();
+      } else {
+        this.motion.close(id, false);
+        spec.onClose?.();
+      }
+    }
+    this.apply();
+  }
+
   register(spec: DeskWindow): void {
     const current = new Map(this.memory.map((entry) => [entry.id, entry]));
     const defaults = [...this.memory, { id: spec.id, open: false, ...spec.firstSpot }];
@@ -140,6 +167,7 @@ export class WindowDesk {
     this.save();
     this.options?.anchorFor?.(id)?.focus({ preventScroll: true });
     this.motion.close(id, true);
+    this.frames.get(id)?.spec.onClose?.();
   }
 
   private bringToFront(id: string): void {

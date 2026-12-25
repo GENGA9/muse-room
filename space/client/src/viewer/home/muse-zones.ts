@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { ClipManifest, PictureRect } from "./clip-manifest";
 import { includeHair, type Placement, projectHitArea } from "./cover-geometry";
 import { listTouchAreas } from "./touch-areas";

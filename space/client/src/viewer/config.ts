@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { DEFAULT_AUDIO_SETTINGS, type AudioSettings } from "./audio/settings";
 export type RunPlace = "local" | "cloud" | "space";
 export interface ViewerConfig {

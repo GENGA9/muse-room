@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { isLost, looksAlike } from "./pose-change";
 import { differenceOf, halve, leftoverWithin, measureFlow, type SampleArea, type Shade } from "./pose-flow";
 

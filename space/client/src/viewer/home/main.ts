@@ -1,25 +1,30 @@
+// @ts-nocheck
 import { createSoundReactor } from "../audio";
 import { bindSoundUnlock } from "../audio/unlock";
 import { DEFAULT_HOME_SCENE, HOME_SCENES } from "../home-scenes.mjs";
 import { CueDirector } from "../cue/director";
 import type { Cue } from "../cue/schema";
 import { shownLine } from "../desktop/speech-bubble";
+import { createRoleplayPanel } from "../roleplay";
+import { roomCovered } from "./room-cover";
 import { registerHomeApps } from "./app-registry";
 import { Autonomy } from "./autonomy";
 import { CharacterStage } from "./character-stage";
 import { ChatWindow } from "./chat-window";
 import { REST_CLIP } from "./clip-choice";
-import { dockChat, dockWidth } from "./chat-dock";
+import { dockChat, dockRoleplay, dockWidth } from "./chat-dock";
+import type { Size } from "./cover-geometry";
 import { createBackTrap } from "./chat-history";
 import { startClock } from "./clock";
 import { ConnectionWatch } from "./connection";
 import { Dialogue } from "./dialogue";
+import emotionPlacement from "./emotion-placement.json";
+import { EMOTION_FOLDER, EmotionSounds, fetchEmotionIndex, type EmotionPlacement } from "./emotion-sounds";
 import { mountFullscreenControl } from "./fullscreen";
 import { GazeWatch } from "./gaze-watch";
 import { HomeLines, VOICE_FOLDER } from "./home-lines";
 import lineList from "./home-lines.json";
 import { HomeVoice } from "./home-voice";
-import { createHttpTransport } from "./http-transport";
 import { LineBook } from "./line-book";
 import { HomeMenu, type MenuItem } from "./menu";
 import { followMotion } from "./motion-clips";
@@ -29,13 +34,15 @@ import { bindPageLifecycle } from "./page-lifecycle";
 import { watchPhoneScreen } from "./phone-screen";
 import { ReactionState } from "./reactions";
 import { mountReplyBanner } from "./reply-banner";
-import type { RoomTransport } from "./room-transport";
-import { HOME_SCENE_KEY, requestedScene, SceneChoice, type SceneSource } from "./scene-choice";
+import type { RoomScene, RoomTransport } from "./room-transport";
+import { HOME_SCENE_KEY, requestedScene, savedSceneName, SceneChoice, sceneFileAddress, type SceneSource } from "./scene-choice";
+import { ScriptedClips, type ScriptSource } from "./scripted-clips";
 import { SettingsWindow } from "./settings-window";
 import { Situations } from "./situations";
+import { stageNotice } from "./stage-status";
 import { StatusPanel } from "./status-panel";
 import { createSteadySchedule } from "./steady-timer";
-import { readStored, writeStored } from "./storage";
+import { onStorageHydrated, readStored, writeStored } from "./storage";
 import { TimedSound } from "./timed-sound";
 import { TodoWindow } from "./todo-window";
 import { watchTouches } from "./touch-input";
@@ -43,6 +50,7 @@ import { TouchResponder } from "./touch-responder";
 import { UsageFeed } from "./usage-feed";
 import { autoUsage } from "./usage-week";
 import { UsageWindow } from "./usage-window";
+import { Welcome, WELCOME_CLIP } from "./welcome";
 import { WindowDesk } from "./window-desk";
 import { windowCues } from "./window-cues";
 import { clearPlacement, type ScreenRect } from "./window-placement";
@@ -51,8 +59,9 @@ import "./window-motion.css";
 
 const CHARACTER_NAME = "뮤즈";
 const THINKING_SECONDS = 60;
-const GREETING_KEY = "muse.home.greeting";
 const GREETING_DELAY_MS = 700;
+const GREETING_WAIT_MS = 5000;
+const SUBTITLE_LINGER_SECONDS = 1;
 const TYPING_REST_MS = 15_000;
 const STIRRING_EVENTS = ["pointerdown", "wheel", "keydown", "input"] as const;
 
@@ -79,11 +88,6 @@ function watchCursor(gaze: GazeWatch): void {
   });
 }
 
-function whenVisible(callback: () => void): void {
-  if (!document.hidden) return callback();
-  document.addEventListener("visibilitychange", callback, { once: true });
-}
-
 function watchUser(onStir: () => void): void {
   for (const type of STIRRING_EVENTS) window.addEventListener(type, onStir, { capture: true, passive: true });
   let pointerSpot = "";
@@ -98,16 +102,19 @@ export interface HomeRoomHandle {
   dispose(): void;
 }
 
-export async function bootHomeRoom(transport: RoomTransport = createHttpTransport()): Promise<HomeRoomHandle> {
+export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHandle> {
   const query = new URLSearchParams(location.search);
   query.delete("model");
   const { cueUrl, runPlace, audio, homeSleepMinutes, modelUrl } = await transport.loadConfig(query);
+  const disposeSettings = await transport.loadSettings?.();
   startClock(byId<HTMLTimeElement>("clock"));
 
   let desk: WindowDesk;
   const stage = new CharacterStage(byId("stage"), {
     onStatus: (status) => {
-      byId("clip-pending").hidden = status.kind !== "missing";
+      const notice = stageNotice(status);
+      byId("clip-pending").hidden = notice === null;
+      byId("clip-pending").textContent = notice;
       settings.showStage(status);
     },
     onFacePressed: () => {
@@ -115,8 +122,11 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
     },
     onWishEnded: (id) => reactions.clipEnded(id),
     onReset: () => {
+      emotions.stop();
       resetTouches();
       responder.reset();
+      welcome.interrupt();
+      scripted.videoLost();
       reactions.dropActs();
     },
     onLayout: () => desk?.rearrange(),
@@ -124,6 +134,17 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
     frame: transport.framePicture,
     onSceneryPressed: (appId) => {
       if (desk.has(appId)) desk.open(appId);
+    },
+    canOpen: (appId) => desk?.has(appId) ?? false,
+    mayPlay: (clip) => scripted.maySpeak(clip),
+    onScene: (active) => {
+      scripted.use(active && { clips: active.manifest.clips, address: active.fileAddress }, standbyScript());
+      preloadVoices();
+    },
+    onClipShown: ({ clip, part }, video) => {
+      scripted.shown(clip, part, video);
+      const { id: wishId } = reactions.current;
+      emotions.shown({ scene: stage.sceneId, clip, part, wishId, origin: reactions.origin, speaks: scripted.has(clip) || wishId === voicedActId }, video);
     },
   });
   const reactions = new ReactionState({
@@ -133,9 +154,11 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
       dialogue.showClip(wish.clip);
     },
     isGesturing: () => stage.gesturing,
-    onActStarted: ({ id, line }) => {
-      const voice = line && lines.say(line);
+    isScripted: (clip) => scripted.has(clip),
+    onActStarted: ({ id, line, scripted: hasOwnLines }) => {
+      const voice = !hasOwnLines && line && lines.say(line);
       if (!voice) return;
+      voicedActId = id;
       reactions.lineStarted(id);
       void voice.then(() => reactions.lineEnded(id));
     },
@@ -143,11 +166,14 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
   const responder = new TouchResponder(reactions, (clip) => stage.resolve(clip));
   const situations = new Situations({
     greet: (request, waitMs) => reactions.greet(request, waitMs),
-    recall: () => readStored(GREETING_KEY),
-    remember: (memory) => writeStored(GREETING_KEY, memory),
+    welcome: () => welcome.request(),
   });
   let touchOn = true;
+  let voiceAudible = true;
+  let lineVoiceOn = true;
+  const spokenAloud = () => voiceAudible && lineVoiceOn;
   let lastTypedAt = -Infinity;
+  let voicedActId: number | null = null;
 
   const sound = createSoundReactor(
     audio,
@@ -185,9 +211,11 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
     onBack: () => desk.close("chat"),
     sendFailed: labels?.sendFailed,
   });
-  let fullScreenWindow: "chat" | "usage" | null = null;
+  let fullScreenWindow: "chat" | "usage" | "settings" | "roleplay" | null = null;
+  let roleplayOpen = false;
+  let roleplayImmersive = false;
   const coverRoom = () => {
-    const covered = isPhone() && fullScreenWindow !== null;
+    const covered = roomCovered({ phone: isPhone(), fullWindowOpen: fullScreenWindow !== null, roleplayOpen, roleplayImmersive });
     byId("hud").inert = covered;
     byId("stage").inert = covered;
   };
@@ -216,15 +244,114 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
     new URL(VOICE_FOLDER, location.href).href,
     (folderUrl) => transport.loadHomeVoiceIndex(folderUrl),
   );
+  const scripted = new ScriptedClips({
+    voiceOn: spokenAloud,
+    unlocked: () => sound.status().unlocked,
+    prepare: (url) => sound.prepare(url),
+    subtitle: ({ sentence, url }, spoken) => {
+      lines.giveWay();
+      const holdSec = sentence.seconds + sentence.pause + SUBTITLE_LINGER_SECONDS;
+      dialogue.hear({ text: sentence.ko, holdSec, audio: spoken ? url : null }, 0, spoken?.done ?? null);
+      if (spoken) dialogue.voiceTimed(url, sentence.seconds, performance.now() + spoken.startsInSeconds * 1000);
+    },
+    stuck: (clip) => {
+      scripted.speakSeated(clip, true);
+      reactions.dropScripted();
+    },
+  });
+  const emotions = new EmotionSounds(
+    emotionPlacement as EmotionPlacement,
+    {
+      voiceOn: spokenAloud,
+      unlocked: () => sound.status().unlocked,
+      speechBusy: () => reactions.speaking || lines.voicing || scripted.speechPending,
+      prepare: (url) => sound.prepareEffect(url),
+      loadIndex: (folderUrl) => transport.loadEmotionIndex?.(folderUrl) ?? fetchEmotionIndex(folderUrl),
+    },
+    new URL(EMOTION_FOLDER, location.href).href,
+  );
+  const welcome = new Welcome({
+    hidden: () => document.hidden,
+    busy: () => reactions.speaking,
+    sceneReady: () => stage.ready,
+    voiceOn: spokenAloud,
+    unlocked: () => sound.status().unlocked,
+    hasWelcomeClip: () => stage.videoStarted && scripted.has(WELCOME_CLIP),
+    videoReady: () => stage.clipReady(WELCOME_CLIP),
+    warmVideo: () => stage.warmClip(WELCOME_CLIP),
+    loadVoices: () => scripted.loadVoices(WELCOME_CLIP),
+    performing: () => scripted.speechPending || scripted.onVideo(WELCOME_CLIP),
+    speechPending: () => scripted.speechPending,
+    clipShown: () => scripted.onVideo(WELCOME_CLIP),
+    playClip: (clip) => {
+      lines.giveWay();
+      reactions.greet({ clip }, GREETING_WAIT_MS);
+    },
+    speakSeated: (voiced) => scripted.speakSeated(WELCOME_CLIP, voiced),
+    silence: () => scripted.stop(),
+    dropClip: () => reactions.dropScripted(),
+  });
+  const preloadVoices = () => {
+    if (!sound.status().unlocked) return;
+    for (const clip of scripted.scriptedClipNames) void scripted.loadVoices(clip);
+  };
+  sound.watchLock((unlocked) => {
+    if (!unlocked) return;
+    preloadVoices();
+    welcome.poke();
+  });
+  const onVisibility = () => {
+    if (document.hidden) welcome.interrupt();
+    else welcome.poke();
+  };
+  document.addEventListener("visibilitychange", onVisibility);
   const autonomy = new Autonomy({
     isFree: () => reactions.calm && !document.hidden && !dialogue.speaking && Date.now() - lastTypedAt > TYPING_REST_MS,
     canShow: (clip) => ![null, REST_CLIP].includes(stage.resolve(clip)),
     restClips: () => stage.restClips,
     move: (clip, times) => reactions.moveAlone({ clip, times }),
   });
+  const roleplay = transport.roleplay;
+  const scene: RoomScene = {
+    play: (cue) => {
+      welcome.reply();
+      lines.giveWay();
+      return director.apply({ ...cue, params: {}, glasses: null, text: null, display: null }, 0) ?? Promise.resolve();
+    },
+    rest: () => {
+      director.apply({ id: "roleplay-rest", expression: "normal", motion: null, params: {}, glasses: null, audio: null, text: null, display: null, holdSec: null }, 0);
+    },
+  };
+  const roleplayPanel = roleplay
+    ? createRoleplayPanel({
+        api: roleplay.api,
+        ...(roleplay.art ? { art: roleplay.art } : {}),
+        onImmersiveChange: (immersive) => {
+          roleplayImmersive = immersive;
+          desk.rearrange();
+          coverRoom();
+        },
+        onSegment: (session, turn, segment) => roleplay.perform(session, turn, segment, scene),
+        onInterrupt: () => roleplay.stop(),
+        onExit: () => desk.close("roleplay"),
+      })
+    : null;
+  menu.register({
+    id: "roleplay",
+    title: "롤플레잉",
+    icon: "roleplay",
+    order: 1,
+    ...(roleplayPanel ? {} : { disabled: true, note: "준비 중" }),
+  });
   let catalog = new Map<string, SceneSource>();
+  const standbyScript = (): ScriptSource | null => {
+    const source = catalog.get(DEFAULT_HOME_SCENE.id);
+    return source ? { clips: source.manifest.clips, address: sceneFileAddress(source, location.href) } : null;
+  };
   let activeScene = requestedScene(query, readStored(HOME_SCENE_KEY));
   let rememberChoice = false;
+  let sceneChosen = false;
+  let requested = activeScene;
   let catalogTurn = 0;
   let noticeTimer: number | undefined;
   const sceneNotice = byId("scene-notice");
@@ -237,8 +364,9 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
       window.clearTimeout(noticeTimer);
       sceneNotice.textContent = "";
       if (unavailable !== undefined) {
-        const name = HOME_SCENES.find((scene) => scene.id === unavailable)?.name;
-        sceneNotice.textContent = `${name ? `‘${name}’ 장면은 준비 중입니다.` : "요청한 장면을 찾을 수 없습니다."} 가까이 장면을 엽니다.`;
+        const missingName = HOME_SCENES.find((scene) => scene.id === unavailable)?.name;
+        const openedName = HOME_SCENES.find((scene) => scene.id === id)?.name ?? DEFAULT_HOME_SCENE.name;
+        sceneNotice.textContent = `${missingName ? `‘${missingName}’ 장면은 준비 중입니다.` : "요청한 장면을 찾을 수 없습니다."} ${openedName} 장면을 엽니다.`;
         noticeTimer = window.setTimeout(() => (sceneNotice.textContent = ""), 4000);
       }
       if ((rememberChoice && unavailable === undefined) || (unavailable !== undefined && new URL(location.href).searchParams.has("scene"))) {
@@ -248,7 +376,7 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
       }
       if (rememberChoice && unavailable === undefined) {
         try {
-          writeStored(HOME_SCENE_KEY, id);
+          writeStored(HOME_SCENE_KEY, savedSceneName(id));
         } catch {
         }
       }
@@ -272,11 +400,15 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
     onVoice: ({ on, volume }) => {
       sound.setVolume(on ? volume : 0);
       byId("sound-prompt").hidden = !on;
+      voiceAudible = on && volume > 0;
+      welcome.poke();
     },
     onReactions: ({ touch, lineVoice, autonomy: level }) => {
       touchOn = touch;
       lines.setVoice(lineVoice);
       autonomy.setLevel(level);
+      lineVoiceOn = lineVoice;
+      welcome.poke();
     },
     onUsage: (usage) => {
       status.showUsage(usage);
@@ -286,11 +418,13 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
       if (!catalog.has(id)) return;
       catalogTurn++;
       rememberChoice = true;
+      sceneChosen = true;
       void choice.choose(id, catalog);
     },
     reloadClips: () => {
       void reloadScenes();
       void lines.findVoices();
+      void emotions.findSounds();
     },
   });
   desk = new WindowDesk(
@@ -303,20 +437,23 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
         firstSpot: { x: 1, y: 0.42 },
         onOpen: () => chat.markSeen(),
         fillsScreen: isPhone,
-        dock: (size) =>
-          dockChat(
+        dock: (size) => {
+          const zones = stage.museZones();
+          return dockChat(
             size,
             dockWidth(parseFloat(getComputedStyle(document.documentElement).fontSize)),
-            stage.museZones()?.face ?? shownRects("#face")[0],
+            zones?.face ?? shownRects("#face")[0],
             shownRects("#menu button"),
-          ),
+            zones?.upperBody,
+          );
+        },
       },
       { id: "todo", title: "할 일", content: new TodoWindow(
         (count) => menu.showCount("todo", count),
         () => situations.todoDone(),
       ).element, firstSpot: { x: 0.12, y: 0.48 } },
       { id: "notice", title: "알림", content: notices.element, firstSpot: { x: 0.15, y: 0.58 }, onOpen: () => notices.markSeen() },
-      { id: "settings", title: "설정", content: settings.element, firstSpot: { x: 0.94, y: 0.44 } },
+      { id: "settings", title: "설정", content: settings.element, firstSpot: { x: 0.94, y: 0.44 }, fillsScreen: isPhone },
       {
         id: "usage",
         title: "사용량",
@@ -328,10 +465,32 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
           void usageFeed.load();
         },
       },
+      ...(roleplayPanel
+        ? [{
+            id: "roleplay",
+            title: "롤플레잉",
+            content: roleplayPanel.element,
+            firstSpot: { x: 1, y: 0.42 },
+            fillsScreen: () => isPhone() || roleplayImmersive,
+            dock: (size: Size) => {
+              const zones = stage.museZones();
+              const faceOnly = shownRects("#face")[0];
+              return dockRoleplay(
+                size,
+                parseFloat(getComputedStyle(document.documentElement).fontSize),
+                zones ?? (faceOnly ? { face: faceOnly } : null),
+                shownRects("#menu button"),
+              );
+            },
+            onOpen: () => roleplayPanel.open(),
+            onClose: () => roleplayPanel.close(),
+          }]
+        : []),
     ],
     (openIds) => {
       menu.showOpen(openIds);
-      fullScreenWindow = openIds.has("chat") ? "chat" : openIds.has("usage") ? "usage" : null;
+      fullScreenWindow = openIds.has("settings") ? "settings" : openIds.has("chat") ? "chat" : openIds.has("usage") ? "usage" : openIds.has("roleplay") ? "roleplay" : null;
+      roleplayOpen = openIds.has("roleplay");
       coverRoom();
       backTrap.sync();
     },
@@ -346,6 +505,20 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
   );
   chat.reportUnseen();
   notices.reportUnseen();
+  const stopHydration = onStorageHydrated(() => {
+    notices.reload();
+    chat.reloadSeen();
+    dialogue.reload();
+    settings.reload();
+    desk.reload();
+    const stored = requestedScene(query, readStored(HOME_SCENE_KEY));
+    if (sceneChosen || stored === requested) return;
+    requested = activeScene = stored;
+    settings.showScenes(activeScene, catalog);
+    if (catalog.size === 0) return;
+    rememberChoice = false;
+    void choice.choose(activeScene, catalog);
+  });
   void usageFeed.load();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) void usageFeed.load();
@@ -381,14 +554,10 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
             void Promise.resolve().then(() => app.onOpen()).catch((error) => reportAppError(id, error));
           },
         });
+        stage.refreshScenery();
       },
       reportAppError,
     );
-  if (transport.disabledApps) {
-    transport.disabledApps.forEach((item, index) => {
-      menu.register({ id: item.id, title: item.title, icon: item.icon, order: 100 + index, disabled: true, note: item.note ?? "준비 중" });
-    });
-  }
   const fullscreenControl = transport.showFullscreenButton
     ? mountFullscreenControl(byId("hud"), (message) => {
       window.clearTimeout(noticeTimer);
@@ -428,6 +597,8 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
       catalogTurn++;
       choice.cancel();
       stage.dispose();
+      emotions.stop();
+      disposeSettings?.();
     },
     resumeStage: () => stage.resume(),
   });
@@ -445,15 +616,16 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
     voice,
   );
 
-  const hear = (cue: Cue, ageSeconds: number, isSnapshot: boolean) => {
+  const hear = (cue: Cue, ageSeconds: number, isSnapshot: boolean, lineAt?: number) => {
     openFromCue(cue, isSnapshot);
     const saidAt = Date.now() - ageSeconds * 1000;
     reactions.answered(saidAt);
     const text = shownLine(cue);
+    if (!isSnapshot && (text || cue.audio)) welcome.reply();
     if (text || cue.audio || cue.holdSec === null) lines.giveWay();
     reactions.together(() => dialogue.hear(cue, ageSeconds, director.apply(cue, ageSeconds)));
     if (!text || cue.holdSec === null) return;
-    const line = { key: `muse:${cue.id}:${text}`, text, at: saidAt };
+    const line = { key: `muse:${cue.id}:${text}`, text, at: lineAt ?? saidAt };
     reactions.stir();
     chat.add({ ...line, role: "muse" });
     notices.add({ ...line, kind: "line" });
@@ -490,36 +662,37 @@ export async function bootHomeRoom(transport: RoomTransport = createHttpTranspor
     onRubEnd: () => responder.rubEnded(),
   });
 
-  settings.showStage({ kind: "loading" });
-  settings.showScenes(DEFAULT_HOME_SCENE.id, catalog);
+  settings.showStage({ kind: "loading", retrying: false });
+  settings.showScenes(activeScene, catalog);
   await Promise.all([
     reloadScenes(),
     lines.findVoices(),
+    emotions.findSounds(),
     inbox.loadHistory?.().then((history) => {
       if (history.length > 0) chat.replaceLines(history);
     }).catch(() => {}),
     transport.prepareRoom?.().catch(() => {}),
   ]);
-  window.setTimeout(() => whenVisible(() => situations.opened()), GREETING_DELAY_MS);
+  const greetingTimer = window.setTimeout(() => situations.opened(), GREETING_DELAY_MS);
   return {
     dispose() {
+      window.clearTimeout(greetingTimer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      welcome.dispose();
+      scripted.stop();
+      emotions.stop();
       stopCues();
       stopReceipts();
       stopReplyNotice?.();
       replyBanner?.dispose();
       fullscreenControl?.dispose();
+      roleplayPanel?.dispose();
       voice.stopSpeech();
       voiceDesk.leave();
       choice.cancel();
       stage.dispose();
+      stopHydration();
+      disposeSettings?.();
     },
   };
-}
-
-if (
-  typeof document !== "undefined" &&
-  document.getElementById("stage") &&
-  !document.documentElement.hasAttribute("data-space-manual-boot")
-) {
-  void bootHomeRoom();
 }

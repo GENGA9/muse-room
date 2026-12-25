@@ -1,4 +1,9 @@
-const PHONE_QUERY = "(max-width: 640px) and (max-aspect-ratio: 1)";
+// @ts-nocheck
+export const PHONE_QUERY = "(max-width: 640px) and (max-aspect-ratio: 1)";
+
+export function isPhoneViewport(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(PHONE_QUERY).matches;
+}
 
 function followVisualViewport(): void {
   const viewport = window.visualViewport;

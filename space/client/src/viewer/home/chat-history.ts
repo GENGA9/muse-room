@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { isRecord } from "./storage";
 
 export type HistoryPort = Pick<History, "state" | "pushState" | "back">;

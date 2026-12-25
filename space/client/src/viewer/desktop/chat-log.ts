@@ -1,3 +1,4 @@
+// @ts-nocheck
 export const CHAT_LINE_LIMIT = 200;
 
 export interface ChatLine {

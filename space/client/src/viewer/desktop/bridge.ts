@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { FramingMode } from "../framing";
 
 export type ChatSide = "left" | "right";

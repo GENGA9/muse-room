@@ -1,6 +1,7 @@
 import { defineAction, z, type ActionsModule, type Ctx } from "@hatch/space-sdk";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { contracts } from "@space/privileged";
+import { roleplayActions } from "./roleplay-actions";
 import * as schema from "./schema";
 import {
   buildReplyPrompt,
@@ -90,6 +91,51 @@ function toTurn(row: TurnRow, segments: readonly SegmentRow[]) {
   };
 }
 
+const SETTING_KEYS = [
+  "voice",
+  "scene",
+  "usage",
+  "reactions",
+  "chat-seen",
+  "notices",
+  "todos",
+  "windows:desktop",
+  "windows:mobile",
+  "dialogue-tucked:desktop",
+  "dialogue-tucked:mobile",
+] as const;
+
+type SettingKey = (typeof SETTING_KEYS)[number];
+
+const SETTING_MAX_LENGTH: Readonly<Record<SettingKey, number>> = {
+  voice: 120,
+  scene: 40,
+  usage: 120,
+  reactions: 160,
+  "chat-seen": 40,
+  notices: 16_384,
+  todos: 200_000,
+  "windows:desktop": 4_096,
+  "windows:mobile": 4_096,
+  "dialogue-tucked:desktop": 16,
+  "dialogue-tucked:mobile": 16,
+};
+
+const MAX_SETTING_VALUE_LENGTH = Math.max(...Object.values(SETTING_MAX_LENGTH));
+
+function isVoiceOff(value: string | undefined): boolean {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (trimmed === "off") return true;
+  if (trimmed === "on") return false;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return typeof parsed === "object" && parsed !== null && (parsed as { on?: unknown }).on === false;
+  } catch {
+    return false;
+  }
+}
+
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -148,6 +194,8 @@ async function groupSegmentsByTurn(
 }
 
 export const Actions = {
+  ...roleplayActions,
+
   getRoomState: defineAction({
     description: "뮤즈 룸의 최근 대화 내역과 저장된 설정을 반환합니다.",
     request: z.object({}),
@@ -381,7 +429,7 @@ export const Actions = {
   readVoice: defineAction({
     description: "VM 스크립트가 shared/voice에 만든 문장별 WAV 음성을 읽어 base64로 반환합니다.",
     request: z.object({
-      name: z.string().regex(/^turn-\d+-\d+\.wav$/),
+      name: z.string().regex(/^(?:turn-\d+-\d+|rp-[a-z0-9]{1,64}-\d+-\d+)\.wav$/),
     }),
     response: z.object({
       found: z.boolean(),
@@ -391,14 +439,26 @@ export const Actions = {
     privileged: [contracts.readVoice],
     async handler(ctx, args) {
       const db = ctx.db<typeof schema>();
-      const [turn] = await db
-        .select()
-        .from(schema.roomTurns)
-        .where(eq(schema.roomTurns.id, Number(args.name.split("-")[1])))
-        .limit(1);
+      const [kind, owner = ""] = args.name.split("-");
+      let requestedAt: Date | undefined;
+      if (kind === "rp") {
+        const [session] = await db
+          .select()
+          .from(schema.roleplaySessions)
+          .where(eq(schema.roleplaySessions.id, owner))
+          .limit(1);
+        requestedAt = session?.updatedAt;
+      } else {
+        const [turn] = await db
+          .select()
+          .from(schema.roomTurns)
+          .where(eq(schema.roomTurns.id, Number(owner)))
+          .limit(1);
+        requestedAt = turn?.createdAt;
+      }
       return ctx.executePrivileged(contracts.readVoice, {
         name: args.name,
-        ...(turn ? { since: turn.createdAt.getTime() } : {}),
+        ...(requestedAt ? { since: requestedAt.getTime() } : {}),
       });
     },
   }),
@@ -413,7 +473,7 @@ export const Actions = {
       const db = ctx.db<typeof schema>();
       const settingRows = await db.select().from(schema.roomSettings);
       const settings = new Map<string, string>(settingRows.map((row: SettingRow) => [row.key, row.value]));
-      if (settings.get("voice") === "off") return { started: false };
+      if (isVoiceOff(settings.get("voice"))) return { started: false };
       const [latest] = await db.select().from(schema.roomTurns).orderBy(desc(schema.roomTurns.id)).limit(1);
       const nowMs = Date.now();
       const lastActive = Math.max(latest ? latest.createdAt.getTime() : 0, Number(settings.get("voiceWarmedAt") ?? 0));
@@ -468,13 +528,17 @@ export const Actions = {
   setSetting: defineAction({
     description: "스페이스 전용 설정 값을 저장합니다.",
     request: z.object({
-      key: z.enum(["voice", "scene"]),
-      value: z.string().max(40),
+      key: z.enum(SETTING_KEYS),
+      value: z.string().max(MAX_SETTING_VALUE_LENGTH),
     }),
     response: z.object({
       ok: z.boolean(),
     }),
     async handler(ctx, args) {
+      const limit = SETTING_MAX_LENGTH[args.key];
+      if (args.value.length > limit) {
+        throw new Error(`설정 값이 허용 크기(${limit}자)를 넘었습니다: ${args.key}`);
+      }
       const db = ctx.db<typeof schema>();
       await db
         .insert(schema.roomSettings)

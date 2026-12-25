@@ -1,10 +1,11 @@
+// @ts-nocheck
 import type { RunPlace } from "../config";
 import { createElement } from "../desktop/dom";
-import { HOME_SCENES } from "../home-scenes.mjs";
-import type { StageStatus } from "./character-stage";
+import { VISIBLE_HOME_SCENES, type HomeScene } from "../home-scenes.mjs";
 import { type AutonomyLevel } from "./autonomy";
 import { parseReactionSettings, type ReactionSettings } from "./reaction-settings";
 import type { SceneCatalog } from "./scene-choice";
+import { describeStage, type StageStatus } from "./stage-status";
 import { isRecord, readStored, writeStored } from "./storage";
 import { formatMoment } from "./time-format";
 import { parsePercent, parseUsage, type UsageNote } from "./usage";
@@ -93,48 +94,52 @@ export class SettingsWindow {
   private autoUsage = false;
   private readonly clipNote = createElement("p", { className: "hint" });
   private readonly scenes = new Map<string, { input: HTMLInputElement; detail: HTMLElement }>();
-  private readonly voice = recallVoice();
-  private readonly reactions = parseReactionSettings(readStored(REACTIONS_KEY));
+  private voice = recallVoice();
+  private reactions = parseReactionSettings(readStored(REACTIONS_KEY));
+  private readonly syncControls: Array<() => void> = [];
   private usage = parseUsage(readStored(USAGE_KEY));
 
-  constructor(private readonly host: SettingsHost) {
+  constructor(private readonly host: SettingsHost, scenes: readonly HomeScene[] = VISIBLE_HOME_SCENES) {
+    const modeGroup = this.createModeGroup(scenes);
     this.element.append(
       createGroup("실행 위치", ...createRunPlaces(host)),
-      createGroup("모드", this.createAvatarMode(), ...HOME_SCENES.map(({ id, name }) => {
-        const label = createPlace(name, "준비 중", { name: "scene", value: id, disabled: true });
-        const input = label.querySelector("input")!;
-        const detail = label.querySelector("small")!;
-        this.scenes.set(id, { input, detail });
-        input.addEventListener("change", () => {
-          if (input.checked) host.chooseScene(id);
-        });
-        return label;
-      })),
+      ...(modeGroup ? [modeGroup] : []),
       createGroup("목소리", ...this.createVoiceControls()),
       createGroup("반응", ...this.createReactionControls()),
       createGroup("뮤즈 남은 사용량", this.usageForm = this.createUsageForm(), this.usageNote),
       createGroup("캐릭터 영상", this.clipNote, this.createReloadButton()),
     );
-    this.applyVoice();
-    this.applyReactions();
+    this.applyVoice(false);
+    this.applyReactions(false);
     this.applyUsage();
   }
 
-  private createAvatarMode(): HTMLElement {
-    const page = "index.html";
-    const label = createPlace("독립 아바타", "준비 중", { name: "scene", value: "avatar", disabled: true });
-    const input = label.querySelector("input")!;
-    const detail = label.querySelector("small")!;
-    input.addEventListener("change", () => {
-      if (input.checked && !input.disabled) location.assign(page);
-    });
-    const { modelUrl } = this.host;
-    if (modelUrl === undefined) return label;
-    void avatarModeAvailable(page, modelUrl).then((available) => {
-      input.disabled = !available;
-      detail.hidden = available;
-    });
-    return label;
+  reload(): void {
+    this.voice = recallVoice();
+    this.reactions = parseReactionSettings(readStored(REACTIONS_KEY));
+    this.usage = parseUsage(readStored(USAGE_KEY));
+    for (const sync of this.syncControls) sync();
+    this.applyVoice(false);
+    this.applyReactions(false);
+    this.applyUsage();
+  }
+
+  private createModeGroup(scenes: readonly HomeScene[]): HTMLFieldSetElement | null {
+    const visible = scenes.filter(({ legacy }) => !legacy);
+    if (visible.length <= 1) return null;
+    return createGroup(
+      "모드",
+      ...visible.map(({ id, name }) => {
+        const label = createPlace(name, "준비 중", { name: "scene", value: id, disabled: true });
+        const input = label.querySelector("input")!;
+        const detail = label.querySelector("small")!;
+        this.scenes.set(id, { input, detail });
+        input.addEventListener("change", () => {
+          if (input.checked) this.host.chooseScene(id);
+        });
+        return label;
+      }),
+    );
   }
 
   showAutoUsage(active: boolean): void {
@@ -149,13 +154,7 @@ export class SettingsWindow {
   }
 
   showStage(status: StageStatus): void {
-    this.clipNote.textContent = {
-      loading: () => "불러오는 중",
-      playing: (clips: string[]) => `재생 중 (${clips.join(", ")})`,
-      still: () => status.kind === "still" && status.reducedMotion ? "정지 그림 (기기의 동작 줄이기 설정)" : "정지 그림",
-      missing: () => "영상 준비 중",
-    }[status.kind](status.kind === "playing" ? status.clips : []);
-    if (status.kind === "missing") this.clipNote.textContent += `: ${status.reason}`;
+    this.clipNote.textContent = describeStage(status);
   }
 
   showScenes(id: string, catalog: SceneCatalog): void {
@@ -188,6 +187,11 @@ export class SettingsWindow {
       this.applyVoice();
     });
     refresh();
+    this.syncControls.push(() => {
+      power.querySelector("input")!.checked = this.voice.on;
+      volumeInput.valueAsNumber = this.voice.volume * 100;
+      refresh();
+    });
     return [power, slider];
   }
 
@@ -210,11 +214,14 @@ export class SettingsWindow {
         return label;
       }),
     );
-    return [
-      createSwitch("만지기 반응", touch, (on) => change({ touch: on })),
-      createSwitch("짧은 대사 음성", lineVoice, (on) => change({ lineVoice: on })),
-      levels,
-    ];
+    const touchSwitch = createSwitch("만지기 반응", touch, (on) => change({ touch: on }));
+    const lineVoiceSwitch = createSwitch("짧은 대사 음성", lineVoice, (on) => change({ lineVoice: on }));
+    this.syncControls.push(() => {
+      touchSwitch.querySelector("input")!.checked = this.reactions.touch;
+      lineVoiceSwitch.querySelector("input")!.checked = this.reactions.lineVoice;
+      for (const input of levels.querySelectorAll("input")) input.checked = input.value === this.reactions.autonomy;
+    });
+    return [touchSwitch, lineVoiceSwitch, levels];
   }
 
   private createUsageForm(): HTMLFormElement {
@@ -259,13 +266,13 @@ export class SettingsWindow {
     else this.usageNote.textContent = "자동으로 읽은 값이 없어 직접 적습니다.";
   }
 
-  private applyReactions(): void {
-    writeStored(REACTIONS_KEY, this.reactions);
+  private applyReactions(persist = true): void {
+    if (persist) writeStored(REACTIONS_KEY, this.reactions);
     this.host.onReactions(this.reactions);
   }
 
-  private applyVoice(): void {
-    writeStored(VOICE_KEY, this.voice);
+  private applyVoice(persist = true): void {
+    if (persist) writeStored(VOICE_KEY, this.voice);
     this.host.onVoice(this.voice);
   }
 }

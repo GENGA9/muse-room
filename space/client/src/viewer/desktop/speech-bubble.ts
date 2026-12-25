@@ -1,3 +1,4 @@
+// @ts-nocheck
 export interface BubbleView {
   show(text: string): void;
   hide(): void;

@@ -1,109 +1,29 @@
 {
  "name": "muse-room",
- "source": "c925a0c",
- "builtAt": "2026-12-24T14:30:28.418Z",
+ "source": "b6cdeda",
+ "builtAt": "2026-12-25T06:29:44.896Z",
  "generated": [
   ".gitattributes",
-  "AGENTS.md",
-  "api.sh",
-  "app/server/apps/ledger.js",
-  "app/server/apps/library.js",
-  "app/server/apps/today.js",
-  "app/server/apps/usage.js",
-  "app/server/apps/watch.js",
-  "app/server/bridge/commands.js",
-  "app/server/bridge/healthcheck.js",
-  "app/server/bridge/home.js",
-  "app/server/bridge/http-rules.js",
-  "app/server/bridge/media-cache.js",
-  "app/server/bridge/messages.js",
-  "app/server/bridge/pages.js",
-  "app/server/bridge/protocol.js",
-  "app/server/bridge/relay-main.js",
-  "app/server/bridge/relay.js",
-  "app/server/bridge/sender-main.js",
-  "app/server/bridge/sender.js",
-  "app/server/cue-app.js",
-  "app/server/files.js",
-  "app/server/home-apps.js",
-  "app/server/inbox.js",
-  "app/server/irodori.js",
-  "app/server/ledger/service.js",
-  "app/server/ledger/store.js",
-  "app/server/ledger/values.js",
-  "app/server/library/records.js",
-  "app/server/room/access.js",
-  "app/server/room/client.js",
-  "app/server/room/ctl.js",
-  "app/server/room/doctor.js",
-  "app/server/room/server.js",
-  "app/server/room/settings.js",
-  "app/server/room/voice-report.js",
-  "app/server/say.js",
-  "app/server/usage/command.js",
-  "app/server/usage/history.js",
-  "app/server/usage/parse.js",
-  "app/server/usage/service.js",
-  "app/server/voice/engine.js",
-  "app/server/voice/install.js",
-  "app/server/voice/release.js",
-  "app/server/voice/wav.js",
-  "app/server/voice-turn.js",
-  "app/server/watch/content.js",
-  "app/server/watch/history.js",
-  "app/server/watch/network.js",
-  "app/server/watch/robots.js",
-  "app/server/watch/service.js",
-  "app/server/watch/settings.js",
-  "bridge.sh",
-  "common.sh",
-  "doctor.sh",
-  "home.sh",
-  "install.sh",
-  "muse-link/inbox_watch.py",
-  "package.json",
-  "README.md",
-  "start.sh",
-  "status.sh",
-  "stop.sh",
-  "update.sh",
   "voice/voicedesign_a.wav",
-  "voice.sh",
-  "web/assets/app-00vAcwFL.css",
-  "web/assets/app-BP_ASDTm.js",
-  "web/assets/app-Cf1bo9fD.css",
-  "web/assets/app-D33ReyBi.js",
-  "web/assets/app-D4_NWa6m.css",
-  "web/assets/app-nTy5R3CP.js",
-  "web/assets/app-o9wy3tSI.css",
-  "web/assets/app-Zwg1BFXk.js",
-  "web/assets/home-Co9-aXr0.js",
-  "web/assets/home-Zanz0BfM.css",
-  "web/assets/index-BXaef8po.js",
-  "web/assets/index-zfuGE4Mf.css",
-  "web/assets/muse-portrait-IWjZgx7A.webp",
-  "web/assets/read-receipts-BXJ0Hb8d.js",
-  "web/assets/secure-context.js",
-  "web/assets/steady-timer-worker-DPZTstfx.js",
-  "web/config.json",
-  "web/home-clips/prone-v1/idle.mp4",
-  "web/home-clips/prone-v1/legswing.mp4",
-  "web/home-clips/prone-v1/manifest.json",
-  "web/home-clips/prone-v1/poster.png",
-  "web/home-clips/seated-v1/idle.mp4",
-  "web/home-clips/seated-v1/listen.mp4",
-  "web/home-clips/seated-v1/manifest.json",
-  "web/home-clips/seated-v1/pat-enter.mp4",
-  "web/home-clips/seated-v1/pat-exit.mp4",
-  "web/home-clips/seated-v1/pat.mp4",
-  "web/home-clips/seated-v1/poster.png",
-  "web/home-clips/seated-v1/smile-b.mp4",
-  "web/home-clips/seated-v1/smile.mp4",
-  "web/home-clips/seated-v1/talk-b.mp4",
-  "web/home-clips/seated-v1/talk.mp4",
-  "web/home-clips/seated-v1/think.mp4",
-  "web/home-clips/seated-v1/wave.mp4",
-  "web/home-clips/seated-v1/wink.mp4",
+  "web/home-clips/seated-v3/idle.mp4",
+  "web/home-clips/seated-v3/listen.mp4",
+  "web/home-clips/seated-v3/manifest.json",
+  "web/home-clips/seated-v3/pat-enter.mp4",
+  "web/home-clips/seated-v3/pat-exit.mp4",
+  "web/home-clips/seated-v3/pat.mp4",
+  "web/home-clips/seated-v3/poster.png",
+  "web/home-clips/seated-v3/smile-b.mp4",
+  "web/home-clips/seated-v3/smile.mp4",
+  "web/home-clips/seated-v3/talk-b.mp4",
+  "web/home-clips/seated-v3/talk.mp4",
+  "web/home-clips/seated-v3/think.mp4",
+  "web/home-clips/seated-v3/wave.mp4",
+  "web/home-clips/seated-v3/welcome-curtsy.mp4",
+  "web/home-clips/seated-v3/welcome-line1.wav",
+  "web/home-clips/seated-v3/welcome-line2.wav",
+  "web/home-clips/seated-v3/welcome-rise.mp4",
+  "web/home-clips/seated-v3/welcome-sit.mp4",
+  "web/home-clips/seated-v3/wink.mp4",
   "web/home-clips/v2/base.png",
   "web/home-clips/v2/idle.mp4",
   "web/home-clips/v2/listen.mp4",
@@ -116,11 +36,40 @@
   "web/home-clips/v2/talk.mp4",
   "web/home-clips/v2/think.mp4",
   "web/home-clips/v2/wink.mp4",
-  "web/home-scenes.json",
+  "web/home-voice/v1/again-1.wav",
+  "web/home-voice/v1/again-2.wav",
+  "web/home-voice/v1/back-1.wav",
+  "web/home-voice/v1/back-2.wav",
+  "web/home-voice/v1/back-3.wav",
+  "web/home-voice/v1/chat-1.wav",
+  "web/home-voice/v1/chat-2.wav",
+  "web/home-voice/v1/day-1.wav",
+  "web/home-voice/v1/day-2.wav",
+  "web/home-voice/v1/evening-1.wav",
+  "web/home-voice/v1/evening-2.wav",
+  "web/home-voice/v1/flustered-1.wav",
+  "web/home-voice/v1/flustered-2.wav",
+  "web/home-voice/v1/forgive-1.wav",
+  "web/home-voice/v1/forgive-2.wav",
   "web/home-voice/v1/index.json",
-  "web/home.html",
-  "web/index.html",
-  "web/rig-v12/muse.iki"
+  "web/home-voice/v1/leanin-1.wav",
+  "web/home-voice/v1/leanin-2.wav",
+  "web/home-voice/v1/morning-1.wav",
+  "web/home-voice/v1/morning-2.wav",
+  "web/home-voice/v1/night-1.wav",
+  "web/home-voice/v1/night-2.wav",
+  "web/home-voice/v1/pat-1.wav",
+  "web/home-voice/v1/pat-2.wav",
+  "web/home-voice/v1/pout-1.wav",
+  "web/home-voice/v1/pout-2.wav",
+  "web/home-voice/v1/ribbon-1.wav",
+  "web/home-voice/v1/ribbon-2.wav",
+  "web/home-voice/v1/todo-1.wav",
+  "web/home-voice/v1/todo-2.wav",
+  "web/home-voice/v1/todo-3.wav",
+  "web/home-voice/v1/wake-1.wav",
+  "web/home-voice/v1/wake-2.wav",
+  "web/home-voice/v1/wake-3.wav"
  ],
  "files": [
   {
@@ -129,494 +78,104 @@
    "sha256": "cc1d851443a11144db58829050ba3b84d864c283c081cb361b16ee456cc34c44"
   },
   {
-   "path": "api.sh",
-   "size": 101,
-   "sha256": "c070356ce4070998c957ae16b62f93b017ef1428a38f9729165683d8eb05cd99"
-  },
-  {
-   "path": "app/server/apps/ledger.js",
-   "size": 2375,
-   "sha256": "38db58b2f0f381b15f0009cc14770a98c05c05027acebb0510c250fd97888218"
-  },
-  {
-   "path": "app/server/apps/library.js",
-   "size": 9937,
-   "sha256": "6d5ce3f3c8e3fbc82ca221b7cd83509e2763f85355a5473361c2d79ab14275c9"
-  },
-  {
-   "path": "app/server/apps/today.js",
-   "size": 4280,
-   "sha256": "4b6286ac549ad8fc99afa69222b7773593751c86ac6d06fc0330904d289bc522"
-  },
-  {
-   "path": "app/server/apps/usage.js",
-   "size": 1311,
-   "sha256": "a1bde5fd4c8855b1ccc8f81228cc018fefee3ed53e18e164ef89c2dab050cc84"
-  },
-  {
-   "path": "app/server/apps/watch.js",
-   "size": 1547,
-   "sha256": "d62eac90283e941c6655b555fabf1a6ad5ffb7314f642cc831dbd52a96137a3e"
-  },
-  {
-   "path": "app/server/bridge/commands.js",
-   "size": 5593,
-   "sha256": "030d9919f85815e666f46b7ddbf95962370823179b206c59a1f766a65481b87f"
-  },
-  {
-   "path": "app/server/bridge/healthcheck.js",
-   "size": 398,
-   "sha256": "13cb2f3cbff41bf4fade91ee00dd6650e86cc8d4637c564fb315a3cc94736407"
-  },
-  {
-   "path": "app/server/bridge/home.js",
-   "size": 2680,
-   "sha256": "13959934e26509388c661dadd7ff538fab856ae33bd4cfa945eaf8ba6bc74657"
-  },
-  {
-   "path": "app/server/bridge/http-rules.js",
-   "size": 1165,
-   "sha256": "4ee57fd59b0b49505454b19a72d5da6ff081816615cbb98a0b208cb8243e418b"
-  },
-  {
-   "path": "app/server/bridge/media-cache.js",
-   "size": 10606,
-   "sha256": "435d672feb2514b3b7006d7acf70cf0308a5b4fd0bc90bcbdceaaf445eba741c"
-  },
-  {
-   "path": "app/server/bridge/messages.js",
-   "size": 1624,
-   "sha256": "c0f7e1f0bba4ef79767b17f84368fe79540afe38394adffc4c28310bc112bafd"
-  },
-  {
-   "path": "app/server/bridge/pages.js",
-   "size": 4935,
-   "sha256": "2af86bf1bbac0417b91745c203a68a743b7ba4b33edad1365f7dafb643164b90"
-  },
-  {
-   "path": "app/server/bridge/protocol.js",
-   "size": 7763,
-   "sha256": "1ea02aacfff69f9d15da66ac98093b174bf933364798aafc4c311e64a57341fb"
-  },
-  {
-   "path": "app/server/bridge/relay-main.js",
-   "size": 2690,
-   "sha256": "8a300a388b462895a046a24a8871d1d271cf7eb51ea2baec36d9f370f4ea1917"
-  },
-  {
-   "path": "app/server/bridge/relay.js",
-   "size": 20066,
-   "sha256": "5070756ab933c5ea0d75a98708d4978fd57931ca2043f816fec6fedc2cf1180b"
-  },
-  {
-   "path": "app/server/bridge/sender-main.js",
-   "size": 2942,
-   "sha256": "fe7eb0ca3d826c398cdd44120fa5d7a9d1df1560e4b6988ea4f50c458fdd8212"
-  },
-  {
-   "path": "app/server/bridge/sender.js",
-   "size": 9338,
-   "sha256": "a79130244cebb2075d8922cb98939259c83c1149ff3e3b8879aa5735ecfd2801"
-  },
-  {
-   "path": "app/server/cue-app.js",
-   "size": 9475,
-   "sha256": "8469795ae538e1e68e9b35837e079e4c11a66c655d00f2c0f0ad3c0acd8df6ee"
-  },
-  {
-   "path": "app/server/files.js",
-   "size": 2876,
-   "sha256": "e90858255f098c8b29dff2b3e3f2dcd464094805f94fcdeb3243ffd4a3e72076"
-  },
-  {
-   "path": "app/server/home-apps.js",
-   "size": 7627,
-   "sha256": "e8839205b9d39e30918b87383388b2b9f1ee3aa835984aa559c05d7291cc09eb"
-  },
-  {
-   "path": "app/server/inbox.js",
-   "size": 3838,
-   "sha256": "881a5e7e4cd0850ac421483281488cc853fc8521d763387c50db5f2de8632285"
-  },
-  {
-   "path": "app/server/irodori.js",
-   "size": 4933,
-   "sha256": "5a48f856ba8395aed8d29b0f62934bc5e8c874afca9e90f861a936a1cb2eea76"
-  },
-  {
-   "path": "app/server/ledger/service.js",
-   "size": 16767,
-   "sha256": "d84e6cdfe2be738d889c190ad3bbc4d8cace29c13d277fe49a4ccb2dfe305bb7"
-  },
-  {
-   "path": "app/server/ledger/store.js",
-   "size": 6523,
-   "sha256": "9861d8c22bcc1bef06c5a20b927beddb0dada23c91944582552e5a743f36cc51"
-  },
-  {
-   "path": "app/server/ledger/values.js",
-   "size": 7039,
-   "sha256": "d331c15e82b304da3ac14daabf93fdce674d73b5db2b70cca6a3900ebc8de904"
-  },
-  {
-   "path": "app/server/library/records.js",
-   "size": 5487,
-   "sha256": "c19301eabe4712232e19a3e63e84a3dd60a433c82654b288f8ce4d5abeec17f0"
-  },
-  {
-   "path": "app/server/room/access.js",
-   "size": 10085,
-   "sha256": "14837648133d2f7e61d032185999a2c3baca628e2422715bcb082b2c84014d17"
-  },
-  {
-   "path": "app/server/room/client.js",
-   "size": 1403,
-   "sha256": "c35bfac2d0105fbaf40fa975d9afb582c4bff95e9dbc9a4c44e6e46ac9d95346"
-  },
-  {
-   "path": "app/server/room/ctl.js",
-   "size": 11246,
-   "sha256": "88cf443fcc08921deb6e152b30907c31dd39bba6ed5806ba3bb766dc02e6fea3"
-  },
-  {
-   "path": "app/server/room/doctor.js",
-   "size": 3443,
-   "sha256": "79b02e5ee6ebe685f4825ead27a9db9a6776283d5c73e35504fc02c495c7be35"
-  },
-  {
-   "path": "app/server/room/server.js",
-   "size": 10386,
-   "sha256": "41763a3fd33822ecde437610eeb9ab6777aff765d401f1e7f20f397486eaca77"
-  },
-  {
-   "path": "app/server/room/settings.js",
-   "size": 5238,
-   "sha256": "bebc0f8c0bb1ca6cd677472595a658969413cc4531902aaafa66c33dce8d66f9"
-  },
-  {
-   "path": "app/server/room/voice-report.js",
-   "size": 2207,
-   "sha256": "a6cd0011a4f46638830631fdd8946bbe4ff15bfaf6eb9f7df166afbc3ead5074"
-  },
-  {
-   "path": "app/server/say.js",
-   "size": 6756,
-   "sha256": "90243595d3514a985fdb9c3ece5d434ebcab18956395e9d67b0dc80c30ae121f"
-  },
-  {
-   "path": "app/server/usage/command.js",
-   "size": 1343,
-   "sha256": "aadfc7262ae76bbff4c87249338abae32194275a26926b7ccec8d25652fbf47e"
-  },
-  {
-   "path": "app/server/usage/history.js",
-   "size": 2032,
-   "sha256": "d147fb9a672ef735557a198d298f87284fffb391c428d2a8c66b949392d44124"
-  },
-  {
-   "path": "app/server/usage/parse.js",
-   "size": 2531,
-   "sha256": "844511ceb2952df6441a189349eda9f5752233a53c3c8dfff1039e1eb8667d69"
-  },
-  {
-   "path": "app/server/usage/service.js",
-   "size": 3229,
-   "sha256": "132ba087ea298bc8ab46c44cd5a1d2992d673f690e5a64ad62e5b1e99ef4bd9a"
-  },
-  {
-   "path": "app/server/voice/engine.js",
-   "size": 8472,
-   "sha256": "a0074f403344eb898515c5aa5072e57c9b3f2d8247af6bfd331745d620bb793a"
-  },
-  {
-   "path": "app/server/voice/install.js",
-   "size": 9981,
-   "sha256": "e166fd3b4d728d7f8fe6d5c2fc747f2d599a6805498c6e735994593b4bd8ceb8"
-  },
-  {
-   "path": "app/server/voice/release.js",
-   "size": 3396,
-   "sha256": "53f6ef502b6d48c8146fdbb3393b3f02d71e03b3606d38a3d6c73c93fd6b38ea"
-  },
-  {
-   "path": "app/server/voice/wav.js",
-   "size": 687,
-   "sha256": "3e2633752acabe8558d4c2a613d8e63aeaf6282a6d4a4376f967d8459ebd0d87"
-  },
-  {
-   "path": "app/server/voice-turn.js",
-   "size": 2682,
-   "sha256": "678d851530d46940a27804c2ccdea9ed3be2b55b5d77c19b91a4dce213a55e93"
-  },
-  {
-   "path": "app/server/watch/content.js",
-   "size": 14840,
-   "sha256": "5bf253ea5eba5d513743df14491cfc7afdf16364b7630f506a79658ed3bbbff2"
-  },
-  {
-   "path": "app/server/watch/history.js",
-   "size": 6452,
-   "sha256": "9a9a7269b0435b78356e93446d10ef8fe8c442fe5a5aea5820c765a5c7772494"
-  },
-  {
-   "path": "app/server/watch/network.js",
-   "size": 13215,
-   "sha256": "ebfb85eb85f2888b1c03aa6ab7d4370395715f0d6c64d785013348c208c27387"
-  },
-  {
-   "path": "app/server/watch/robots.js",
-   "size": 2545,
-   "sha256": "47780fdf8d718944a825be49a2f745dd8bcf635b863708afdfb113bafd95122e"
-  },
-  {
-   "path": "app/server/watch/service.js",
-   "size": 9985,
-   "sha256": "91eaec834af2dfc88628fafa4c3bff95ec7a0d402e191a410fdd152383a91bcc"
-  },
-  {
-   "path": "app/server/watch/settings.js",
-   "size": 4949,
-   "sha256": "3a558bc789396be801396b848fb91c3b276efc396919e5b8b3ca905282250e50"
-  },
-  {
-   "path": "bridge.sh",
-   "size": 104,
-   "sha256": "d83b17bd57b17795f656fcae113428bd9cd48ccc50461a3e52bffe0bcf97d822"
-  },
-  {
-   "path": "common.sh",
-   "size": 816,
-   "sha256": "8fcd23a434c47c1036f28e748af43c4f9930bd6750c87b71292ea3d3b937e7d1"
-  },
-  {
-   "path": "doctor.sh",
-   "size": 104,
-   "sha256": "c9a9ad4faa4fec405e3042c823c860367c619afbf4fbb9feabe0774e96e1b0b6"
-  },
-  {
-   "path": "home.sh",
-   "size": 102,
-   "sha256": "d743c62fa69762aea85a6376dea3e5a464fa8c50473dfea341db9aa73c9c3bfc"
-  },
-  {
-   "path": "install.sh",
-   "size": 105,
-   "sha256": "508d527534674bc84f1b14bec02317c98a52a2c703f5fa14f43f665a19c1c7a0"
-  },
-  {
-   "path": "muse-link/inbox_watch.py",
-   "size": 10456,
-   "sha256": "de68fb091ba9765894c7e631f5633073ce51843d6a19831792bf0e22d9c65ce9"
-  },
-  {
-   "path": "package.json",
-   "size": 126,
-   "sha256": "f56c875b4329c1d0b873f261e17de7e3dad28007eee47b6cd88230c20db04909"
-  },
-  {
-   "path": "start.sh",
-   "size": 103,
-   "sha256": "97b55388844465905be0327d35d2def54e25ef343fecea1739b1521a3d4ae9e2"
-  },
-  {
-   "path": "status.sh",
-   "size": 104,
-   "sha256": "4155213a71dc16b7e6f7a5530706a146dab3ae906f682841692e3686dcd420bf"
-  },
-  {
-   "path": "stop.sh",
-   "size": 102,
-   "sha256": "0e4fef0aecc0304b29c723dbd6be13a8304c386aa2ad26ef4e0e4579dfb45d00"
-  },
-  {
-   "path": "update.sh",
-   "size": 361,
-   "sha256": "8701396e70fdf88150721fde2c062110d09281cfa671880afd3fd90494f0e0a7"
-  },
-  {
    "path": "voice/voicedesign_a.wav",
    "size": 384044,
    "sha256": "e768918e8aad18ee0e921c68eac7e15b71d05f9039eaee07d5410b7da7cbf8d5"
   },
   {
-   "path": "voice.sh",
-   "size": 103,
-   "sha256": "533c38a1d5cbeba491ff23b67775926f2708bb44a078d8a18c0723d3bf70a69c"
+   "path": "web/home-clips/seated-v3/idle.mp4",
+   "size": 8880857,
+   "sha256": "3087741c272635b588a3cf09209cf2147cdc6774eba6ccb2f4b12afd28a43438"
   },
   {
-   "path": "web/assets/app-00vAcwFL.css",
-   "size": 2556,
-   "sha256": "3fff2a3bfc676f47c30987fc83e8fe558c6a0114a2337d33fef8942fc66bdd04"
+   "path": "web/home-clips/seated-v3/listen.mp4",
+   "size": 8313084,
+   "sha256": "c98be01eb59980a7adaf1fe3aa0c3ef4f56148232d44d0f676e80dc947f22bd2"
   },
   {
-   "path": "web/assets/app-BP_ASDTm.js",
-   "size": 21135,
-   "sha256": "c7319f7bf757cbf77de6f27519ce31b709110ceb239756667eb3b9d3c28eebe8"
+   "path": "web/home-clips/seated-v3/manifest.json",
+   "size": 2300,
+   "sha256": "a49cd6e48c8db1f7da588f8ea7b85c2009bfdd2bd456214f917b55c8fa1481bf"
   },
   {
-   "path": "web/assets/app-Cf1bo9fD.css",
-   "size": 4129,
-   "sha256": "3cdd40d9d69223322af44a8a3628fffd8cfac9f61fb58cf6e3eb1f46751aca2a"
-  },
-  {
-   "path": "web/assets/app-D33ReyBi.js",
-   "size": 7545,
-   "sha256": "2c48f1ea6be401795bca3cc70ebbaea889349d9ffff8f588b41b060b6bac8cd5"
-  },
-  {
-   "path": "web/assets/app-D4_NWa6m.css",
-   "size": 4419,
-   "sha256": "8038d3ec4ba303edbd29a361a4966dd90dae36f0851b94e83a8769ed460f9676"
-  },
-  {
-   "path": "web/assets/app-nTy5R3CP.js",
-   "size": 12603,
-   "sha256": "829a95fd66d03c7b19eb54e1e93c773df5823fd85bb102da23fc12bbaa7cb1db"
-  },
-  {
-   "path": "web/assets/app-o9wy3tSI.css",
-   "size": 6617,
-   "sha256": "93ad0f3a63363bf3834ac59c9702de16f39b413b61822c9b52455325a5864c7b"
-  },
-  {
-   "path": "web/assets/app-Zwg1BFXk.js",
-   "size": 12824,
-   "sha256": "df47ff437ae6f49cf1b6eb93b7672f33db5e2430cfe074e80618151214d4b9e1"
-  },
-  {
-   "path": "web/assets/home-Co9-aXr0.js",
-   "size": 143262,
-   "sha256": "12342868203e043b478213647aed1bab6fb14ae3690049c209dc31f826fdd407"
-  },
-  {
-   "path": "web/assets/home-Zanz0BfM.css",
-   "size": 29279,
-   "sha256": "e5845f92e29c0ee41fefe2c65acd05d1dee13137eb04b2ee25e001be10b9d07d"
-  },
-  {
-   "path": "web/assets/index-BXaef8po.js",
-   "size": 86221,
-   "sha256": "de821c1230631a3abd8a42daee0cb90f2666b937d0e158838db7ddcb5f9f7045"
-  },
-  {
-   "path": "web/assets/index-zfuGE4Mf.css",
-   "size": 8444,
-   "sha256": "2f15d9bf11e76835cb9a7c224f633a029f36207e6a0cdd89ab8cc08f0a8913b3"
-  },
-  {
-   "path": "web/assets/muse-portrait-IWjZgx7A.webp",
-   "size": 17532,
-   "sha256": "6c8a60326a12962362d105e198d74f83c26e9667c637dde9452890606511a3c0"
-  },
-  {
-   "path": "web/assets/read-receipts-BXJ0Hb8d.js",
-   "size": 30610,
-   "sha256": "41c2ed66658eeed8cae427bfff7830a2e0074947db6a772f038c0a3b7612ed9a"
-  },
-  {
-   "path": "web/assets/secure-context.js",
-   "size": 409,
-   "sha256": "bd98a14c93e7ada50f74bb99a217d6d5bf0bc4adf935586464a7b8b17015e9f2"
-  },
-  {
-   "path": "web/assets/steady-timer-worker-DPZTstfx.js",
-   "size": 112,
-   "sha256": "9db7a92cadabb1f88dab9c74fcc789f780ce7aa6edd120f5f427f64dc0d865e6"
-  },
-  {
-   "path": "web/config.json",
-   "size": 1317,
-   "sha256": "1ae4129876e85200d8d912193d5cbd03601dabc5c6edde2c4059f50ba197f415"
-  },
-  {
-   "path": "web/home-clips/prone-v1/idle.mp4",
-   "size": 1881629,
-   "sha256": "fa21b3d1cf9a38111140360c44f43271c5fac42459822d45b6d508196e7335c0"
-  },
-  {
-   "path": "web/home-clips/prone-v1/legswing.mp4",
-   "size": 3146823,
-   "sha256": "36a26aead8a5ca03d7798e800380a52e5cb07118055358c29a3ea529d6e53694"
-  },
-  {
-   "path": "web/home-clips/prone-v1/manifest.json",
-   "size": 1242,
-   "sha256": "488928ee78bfb459f28938610cb7261a68e96136e2ff5c19d056c93b847c6eb9"
-  },
-  {
-   "path": "web/home-clips/prone-v1/poster.png",
-   "size": 5960320,
-   "sha256": "53a7a8d027626c451f1ea1e544b2c73f1aee07e56a307693b560892d6c16a99d"
-  },
-  {
-   "path": "web/home-clips/seated-v1/idle.mp4",
-   "size": 8881029,
-   "sha256": "21599bc9a3e519f333dd79aac2bc0572ddb6365cd3380f9c42d8e4f386fc5c25"
-  },
-  {
-   "path": "web/home-clips/seated-v1/listen.mp4",
-   "size": 8313256,
-   "sha256": "702a76219a265143de3d995cc323bdcf440eb6e6c2e4b5270cd3b68f70981bbb"
-  },
-  {
-   "path": "web/home-clips/seated-v1/manifest.json",
-   "size": 1790,
-   "sha256": "25bef25a85d23e77521cf517ee58b3af2688cc1134bc16bb322f7e03b5a2a19e"
-  },
-  {
-   "path": "web/home-clips/seated-v1/pat-enter.mp4",
+   "path": "web/home-clips/seated-v3/pat-enter.mp4",
    "size": 3201167,
    "sha256": "2a3007cf0afa52aca30762535c3d6f9fe6cddcda753272135c30fbc978c0df67"
   },
   {
-   "path": "web/home-clips/seated-v1/pat-exit.mp4",
+   "path": "web/home-clips/seated-v3/pat-exit.mp4",
    "size": 3141465,
    "sha256": "002784dca3451751a9afd40aa1e61b4e751dfefb0a01ca50dddcdd34e7855921"
   },
   {
-   "path": "web/home-clips/seated-v1/pat.mp4",
+   "path": "web/home-clips/seated-v3/pat.mp4",
    "size": 3125446,
    "sha256": "027d9fd0214ce5bf6c97dd79ebe347352a3eab7ba0c27fbdc49baae7f54617db"
   },
   {
-   "path": "web/home-clips/seated-v1/poster.png",
+   "path": "web/home-clips/seated-v3/poster.png",
    "size": 5993637,
    "sha256": "4b4eb8939dad64bced07450e8bf326d1a579cc4fab0b8f05f2c82c6b59914b0f"
   },
   {
-   "path": "web/home-clips/seated-v1/smile-b.mp4",
+   "path": "web/home-clips/seated-v3/smile-b.mp4",
    "size": 2637172,
    "sha256": "0a70333e2c5c46f724ca5b3c769abe55e62ff2f18822c67b23c1fefac0515c2a"
   },
   {
-   "path": "web/home-clips/seated-v1/smile.mp4",
-   "size": 8739747,
-   "sha256": "7d3a18392798214de80a758765447065ebb9dfade5caaf7153664e56a03aeb54"
+   "path": "web/home-clips/seated-v3/smile.mp4",
+   "size": 8739575,
+   "sha256": "4c9669d9f4ddb357733fd8e979fed1b0a3ca5840b22e895cc062238a80f39e91"
   },
   {
-   "path": "web/home-clips/seated-v1/talk-b.mp4",
-   "size": 8009602,
-   "sha256": "9bca6daa84a8a97682ca757109b3b5a6acd71fc2854eb9f0f7051c40f2f65247"
+   "path": "web/home-clips/seated-v3/talk-b.mp4",
+   "size": 8009430,
+   "sha256": "b31d9e50dd4c4929e83ab709d2a04b61a09bc1b0fd8d3a9ea71457706bafed11"
   },
   {
-   "path": "web/home-clips/seated-v1/talk.mp4",
+   "path": "web/home-clips/seated-v3/talk.mp4",
    "size": 2468950,
    "sha256": "4b0f0c4a0d634b12da6b508cca44ebd3180a5e5f15f8816282f67ba051739177"
   },
   {
-   "path": "web/home-clips/seated-v1/think.mp4",
-   "size": 8128985,
-   "sha256": "9ddcdab3afac6deb060135bec685155102540937559aac6d783150c76ecbb670"
+   "path": "web/home-clips/seated-v3/think.mp4",
+   "size": 8128813,
+   "sha256": "bfa1e9e1b5a19010625629e7459152229cace4e9b6a95f6a505939d595a3eff9"
   },
   {
-   "path": "web/home-clips/seated-v1/wave.mp4",
-   "size": 9746912,
-   "sha256": "2d01b3be333f19faba509f5211ee09591429a9bebaab554b23e728db27536ccc"
+   "path": "web/home-clips/seated-v3/wave.mp4",
+   "size": 9746740,
+   "sha256": "0bdfdf830689ad5a704c936506c82ad9b0e7d3926cd636d0b86e15691bdca059"
   },
   {
-   "path": "web/home-clips/seated-v1/wink.mp4",
-   "size": 7627816,
-   "sha256": "75900cc0e2991a15651babed98cbaac5cafb48c7231073fd7ebef795251f1dbf"
+   "path": "web/home-clips/seated-v3/welcome-curtsy.mp4",
+   "size": 15914375,
+   "sha256": "2fc5f311feb966f18c7c43e0df00ea93e2520df2fd36cfe0c9393844bec1b4c2"
+  },
+  {
+   "path": "web/home-clips/seated-v3/welcome-line1.wav",
+   "size": 230444,
+   "sha256": "69ebba47d74c88237a4987b3316a18eab0c7d3c938c2c547452dee1687e48ef7"
+  },
+  {
+   "path": "web/home-clips/seated-v3/welcome-line2.wav",
+   "size": 268844,
+   "sha256": "c8c2d20c2634769578176e4b3212e1281bb23b90383840162814bf5ed5002104"
+  },
+  {
+   "path": "web/home-clips/seated-v3/welcome-rise.mp4",
+   "size": 7888678,
+   "sha256": "aec10edc0e0575811c64e203d1487f013388661fe090f92fd56bfd1a94e51567"
+  },
+  {
+   "path": "web/home-clips/seated-v3/welcome-sit.mp4",
+   "size": 6701158,
+   "sha256": "7bf44b4b9bababb8860367f0d62735112a353f92f30d9a888a408de2059b4eb2"
+  },
+  {
+   "path": "web/home-clips/seated-v3/wink.mp4",
+   "size": 7627644,
+   "sha256": "ee385f49b3aa896e1fa4c940bf4731086bcfcc843fdef89a102b3ce1ab80074d"
   },
   {
    "path": "web/home-clips/v2/base.png",
@@ -679,29 +238,174 @@
    "sha256": "c2f6a4a298b4b3076cae33e91d6a42e0093862784d89b3237ea33e8f31e8e61e"
   },
   {
-   "path": "web/home-scenes.json",
-   "size": 2364,
-   "sha256": "80bd3f6b529ea4bfb525bc97cf26d6a9be160eabcba19903f55de009044eade8"
+   "path": "web/home-voice/v1/again-1.wav",
+   "size": 257324,
+   "sha256": "bf5d02ebcc033ba6d2895408f7a599e0e109d88f7662e48207fa663c2b2fe22f"
+  },
+  {
+   "path": "web/home-voice/v1/again-2.wav",
+   "size": 267884,
+   "sha256": "e1a2130cb29f95868bf15ae2752d2a700e8dcb52e3f8d231e16293ddc18e0449"
+  },
+  {
+   "path": "web/home-voice/v1/back-1.wav",
+   "size": 330284,
+   "sha256": "182d23151dea59e038659686f8dd8f1edf089fa9b63989972d6356f0d0202d23"
+  },
+  {
+   "path": "web/home-voice/v1/back-2.wav",
+   "size": 294764,
+   "sha256": "192cfa7f508f728aad58482c98b7f621d732b4fd51fb1a97553def07da5d1682"
+  },
+  {
+   "path": "web/home-voice/v1/back-3.wav",
+   "size": 313964,
+   "sha256": "ecd2ecdbdaeccd5cab2cac7bed4393c003b99c03f8e34107077b058cbc0c320e"
+  },
+  {
+   "path": "web/home-voice/v1/chat-1.wav",
+   "size": 253484,
+   "sha256": "4f4cc491a8d6d9459606d39e38ec0638926234a4cfa6ffcc0bd9249357b4fa09"
+  },
+  {
+   "path": "web/home-voice/v1/chat-2.wav",
+   "size": 252524,
+   "sha256": "27476b96abe67e824e887f090909fdc3e1868cea1978490c30648e5cd5415fca"
+  },
+  {
+   "path": "web/home-voice/v1/day-1.wav",
+   "size": 276524,
+   "sha256": "c690459f228822c5bdf3a360a8845cb6669ba9a5e671dcade78bf41a5e55c1b2"
+  },
+  {
+   "path": "web/home-voice/v1/day-2.wav",
+   "size": 344684,
+   "sha256": "6de24f5eadd1faa2741ba75fedd6ff6ea0202dc729681cea695569bbc8a4dd8a"
+  },
+  {
+   "path": "web/home-voice/v1/evening-1.wav",
+   "size": 387884,
+   "sha256": "776fb97e1237ca0c4fe20c3f39c521b2e7acac06b1ae114d16ed4ea85b31e56c"
+  },
+  {
+   "path": "web/home-voice/v1/evening-2.wav",
+   "size": 409964,
+   "sha256": "6d00b77385785011dcd8bbe872dd3eee87ee4f87c2737dc32bc4db03ad8fd2f8"
+  },
+  {
+   "path": "web/home-voice/v1/flustered-1.wav",
+   "size": 330284,
+   "sha256": "42bd70a779744e6a442d23e117549b49640175781ed72c7fcddbcd6ff288b255"
+  },
+  {
+   "path": "web/home-voice/v1/flustered-2.wav",
+   "size": 314924,
+   "sha256": "e712a392e35a5a4b070f9111b70800b48d9ee1c540ae99354bc6f8dfde275b34"
+  },
+  {
+   "path": "web/home-voice/v1/forgive-1.wav",
+   "size": 318764,
+   "sha256": "e93a1b32e5da85b8ffb89abc3502e4de3d9ae6443be9b44868f5ce494df72184"
+  },
+  {
+   "path": "web/home-voice/v1/forgive-2.wav",
+   "size": 345644,
+   "sha256": "28aa6e4635e5721876b28aad9ff3f8e542caa60f7529b7a95f4208f5ec952d2a"
   },
   {
    "path": "web/home-voice/v1/index.json",
-   "size": 2,
-   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+   "size": 466,
+   "sha256": "eb9a04a79e663970325ed1a03b2c4513fe46909046839c566f8e1adcdf892250"
   },
   {
-   "path": "web/home.html",
-   "size": 1242,
-   "sha256": "2961a902c5b2bf47d8518f4e62c0bebd846b84647edd9910ddeb538498ec197d"
+   "path": "web/home-voice/v1/leanin-1.wav",
+   "size": 288044,
+   "sha256": "1ccbebb45beeb6b2322aaee26543a064c6cc981cddfb703aa979cbe1f6f37b00"
   },
   {
-   "path": "web/index.html",
-   "size": 958,
-   "sha256": "f829e446e7d4b8c287a73744b9a16c701ccbd87cc7dda4ffe15987b5f2d2e1d0"
+   "path": "web/home-voice/v1/leanin-2.wav",
+   "size": 307244,
+   "sha256": "2a2d4433d64fe02b18f33215d0b5d22c2be0661a8cb08067492e98084ee6bcda"
   },
   {
-   "path": "web/rig-v12/muse.iki",
-   "size": 4648255,
-   "sha256": "40654fdae7c0207291d232e89223ca2e710aa5da43591c6d3f741eea73de0e19"
+   "path": "web/home-voice/v1/morning-1.wav",
+   "size": 361004,
+   "sha256": "97685bd97804736f8f13daa507be48a3ac1b0dc213cd0c1f48d45d98de2c0dd3"
+  },
+  {
+   "path": "web/home-voice/v1/morning-2.wav",
+   "size": 384044,
+   "sha256": "5bee6c377bb74ea75db25b56a5a3a224cd2e76d5c16749aa3656d080f116233f"
+  },
+  {
+   "path": "web/home-voice/v1/night-1.wav",
+   "size": 437804,
+   "sha256": "bd7bad0f61a8b14e477595a42f8b358b77500d8c3801a2bf1bcbc58be115ed72"
+  },
+  {
+   "path": "web/home-voice/v1/night-2.wav",
+   "size": 348524,
+   "sha256": "df237a255a8295d71f7fb0bd06df6b8c3732d77ec96b68c1f653bca131fb53d8"
+  },
+  {
+   "path": "web/home-voice/v1/pat-1.wav",
+   "size": 353324,
+   "sha256": "193040d147b8cadf84cece3ef834be9f5dc85380f6226bd99ff51782d23a8ce4"
+  },
+  {
+   "path": "web/home-voice/v1/pat-2.wav",
+   "size": 440684,
+   "sha256": "9e95f096e1210869fe19c2b3a5b2139389ac77ea1c356bab43019a63646b4dca"
+  },
+  {
+   "path": "web/home-voice/v1/pout-1.wav",
+   "size": 372524,
+   "sha256": "137d14737959ca5dc97e35225233fcfab4b34e3be7d74990d3d8f3b531e86334"
+  },
+  {
+   "path": "web/home-voice/v1/pout-2.wav",
+   "size": 321644,
+   "sha256": "7271393a89cd720c7f7506c8b7b6d293d79116e591785a92fc8056ba2b464e5d"
+  },
+  {
+   "path": "web/home-voice/v1/ribbon-1.wav",
+   "size": 314924,
+   "sha256": "08dc0c66b974d9e031e03b5cd47a6e19d20c96c6129a7d62c7405051e6390baf"
+  },
+  {
+   "path": "web/home-voice/v1/ribbon-2.wav",
+   "size": 272684,
+   "sha256": "f6533a9a61b4239c9496808ee00744c2f80f533eaa9d1a419b3fac0eb9a17979"
+  },
+  {
+   "path": "web/home-voice/v1/todo-1.wav",
+   "size": 348524,
+   "sha256": "2f7542442392b6fe3441ab1227d6a835a980dd55337555d4d76aa0e18f469493"
+  },
+  {
+   "path": "web/home-voice/v1/todo-2.wav",
+   "size": 280364,
+   "sha256": "c7fb0a45c7625dede5b0bd1f1c62710d670b9721c6afb6038b91751f62335768"
+  },
+  {
+   "path": "web/home-voice/v1/todo-3.wav",
+   "size": 330284,
+   "sha256": "bd71256e980433d421c0d94c01aff438ba97b543d0ec72451ae16734ebc9e3c2"
+  },
+  {
+   "path": "web/home-voice/v1/wake-1.wav",
+   "size": 398444,
+   "sha256": "c9b28bab827ee2b9eeb8129d1c4e5a93214774f53d323ac7abb0b304be2504de"
+  },
+  {
+   "path": "web/home-voice/v1/wake-2.wav",
+   "size": 387884,
+   "sha256": "1dc84fc99e6e063337bd7c45388989f9a2a1d74eabeb0dac1e01b064eb3effdf"
+  },
+  {
+   "path": "web/home-voice/v1/wake-3.wav",
+   "size": 407084,
+   "sha256": "97164fb983decbb9269b70ecca496871b6d6dd9d1d0f51523ddd6903b0a7b2b5"
   }
  ]
 }

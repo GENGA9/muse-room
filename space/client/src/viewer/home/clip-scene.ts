@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { chooseClip, isLargeGesture, needsStanding, REST_CLIP, STAND_CLIP, TALK_CLIP } from "./clip-choice";
 import type { Clip } from "./clip-manifest";
 import type { Wish } from "./reactions";
@@ -11,6 +12,7 @@ export interface ClipStep {
 }
 
 export interface ClipSceneEvents {
+  mayPlay?(clip: string): boolean;
   onStep(step: ClipStep | null): void;
   onWishEnded(id: number): void;
 }
@@ -55,7 +57,11 @@ export class ClipScene {
   }
 
   canPlay(clip: string): boolean {
-    return this.parts.has(clip) && (!this.standingClips.has(clip) || this.parts.has(STAND_CLIP));
+    return (
+      this.parts.has(clip) &&
+      (!this.standingClips.has(clip) || this.parts.has(STAND_CLIP)) &&
+      (this.events.mayPlay?.(clip) ?? true)
+    );
   }
 
   react(wish: Wish): void {

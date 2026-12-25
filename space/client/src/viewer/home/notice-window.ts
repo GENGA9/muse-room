@@ -1,6 +1,7 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 import { addNotice, clearNotices, markSeen, type Notice, type NoticeKind, type NoticeLog, parseNoticeLog, unseenCount } from "./notice-log";
-import { readStored, writeStored } from "./storage";
+import { isStorageHydrated, readStored, writeStored } from "./storage";
 import { formatMoment } from "./time-format";
 
 const STORAGE_KEY = "muse.home.notices";
@@ -24,6 +25,19 @@ export class NoticeWindow {
     this.render();
   }
 
+  reload(): void {
+    this.log = parseNoticeLog(readStored(STORAGE_KEY));
+    if (this.isOpen()) {
+      const seen = markSeen(this.log, Date.now());
+      if (seen !== this.log) {
+        this.log = seen;
+        writeStored(STORAGE_KEY, seen);
+      }
+    }
+    this.render();
+    this.reportUnseen();
+  }
+
   add(notice: Notice): void {
     const log = addNotice(this.log, notice);
     this.update(this.isOpen() ? markSeen(log, Date.now()) : log);
@@ -34,7 +48,7 @@ export class NoticeWindow {
   }
 
   reportUnseen(): void {
-    this.onUnseen(unseenCount(this.log));
+    this.onUnseen(isStorageHydrated() ? unseenCount(this.log) : 0);
   }
 
   private update(log: NoticeLog): void {

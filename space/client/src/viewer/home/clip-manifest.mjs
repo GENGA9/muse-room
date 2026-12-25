@@ -1,5 +1,6 @@
 const SUPPORTED_VERSION = 1;
 const FILE_NAME = /^[\w-][\w.-]*\.(mp4|webm|png|jpg|webp)$/i;
+const VOICE_FILE_NAME = /^[\w-][\w.-]*\.wav$/i;
 const APP_ID = /^[a-z][a-z0-9-]{0,31}$/;
 const EDGE_TOLERANCE = 1e-6;
 
@@ -48,9 +49,26 @@ function parseSceneryList(value) {
   return value.map(parseScenery);
 }
 
+function parseCue(value, parts, name) {
+  if (!isRecord(value) || !parts.includes(value.part)) throw new Error(`${name} part 값이 잘못됐습니다`);
+  const { part, at, voice } = value;
+  if (typeof at !== "number" || !Number.isFinite(at) || at < 0) throw new Error(`${name} at 값이 잘못됐습니다`);
+  if (typeof voice !== "string" || !VOICE_FILE_NAME.test(voice)) throw new Error(`${name} voice 파일 이름이 잘못됐습니다`);
+  return { part, at, voice };
+}
+
+function parseLines(value, parts, name) {
+  if (!Array.isArray(value) || value.length === 0) throw new Error(`${name} lines가 비어 있거나 배열이 아닙니다`);
+  return value.map((line) => {
+    if (!isRecord(line) || typeof line.id !== "string" || line.id === "") throw new Error(`${name} lines id 값이 잘못됐습니다`);
+    if (!Array.isArray(line.cues) || line.cues.length === 0) throw new Error(`${name} lines ${line.id} cues가 비어 있습니다`);
+    return { id: line.id, cues: line.cues.map((cue) => parseCue(cue, parts, `${name} lines ${line.id}`)) };
+  });
+}
+
 function parseClip(name, value) {
   if (!isRecord(value) || typeof value.loop !== "boolean") throw new Error(`clips ${name} 항목이 잘못됐습니다`);
-  const { file, loop, variants = [], enter, exit, from, rest } = value;
+  const { file, loop, variants = [], enter, exit, from, rest, lines } = value;
   if (!Array.isArray(variants)) throw new Error(`clips ${name} variants가 배열이 아닙니다`);
   if (from !== undefined && typeof from !== "string") throw new Error(`clips ${name} from 값이 잘못됐습니다`);
   if (rest !== undefined && typeof rest !== "boolean") throw new Error(`clips ${name} rest 값이 잘못됐습니다`);
@@ -62,6 +80,9 @@ function parseClip(name, value) {
     ...(exit !== undefined && { exit: requireFileName(exit, `clips ${name} exit`) }),
     ...(from !== undefined && { from }),
     ...(rest && { rest }),
+    ...(lines !== undefined && {
+      lines: parseLines(lines, ["main", ...(enter === undefined ? [] : ["enter"]), ...(exit === undefined ? [] : ["exit"])], `clips ${name}`),
+    }),
   };
 }
 

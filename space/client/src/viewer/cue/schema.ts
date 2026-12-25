@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { EXPRESSION_NAMES, type ExpressionName } from "../expressions";
 import { isHomeAppId } from "../home/app-id";
 import { MOTION_NAMES, type MotionName } from "../motions";

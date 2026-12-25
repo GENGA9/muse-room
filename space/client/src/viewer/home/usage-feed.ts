@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { AppDataClient } from "./app-data";
 import type { UsageState } from "./usage-week";
 

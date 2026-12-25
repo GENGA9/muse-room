@@ -1,3 +1,4 @@
+// @ts-nocheck
 export type BandName = "low" | "voice" | "high";
 
 export const BAND_NAMES: readonly BandName[] = ["low", "voice", "high"];

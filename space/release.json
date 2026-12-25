@@ -1,11 +1,43 @@
 {
  "name": "muse-room-space-repo",
- "source": "c925a0c",
- "builtAt": "2026-12-24T14:30:31.748Z",
+ "source": "b6cdeda",
+ "builtAt": "2026-12-25T06:29:49.535Z",
  "generated": [
   ".gitattributes",
   "client/src/App.tsx",
+  "client/src/art/backgrounds/harbor-clinic-night.webp",
+  "client/src/art/backgrounds/harbor-clinic.webp",
+  "client/src/art/backgrounds/harbor-inn-day.webp",
+  "client/src/art/backgrounds/harbor-inn.webp",
+  "client/src/art/backgrounds/harbor-lighthouse-steps-night.webp",
+  "client/src/art/backgrounds/harbor-lighthouse-steps.webp",
+  "client/src/art/backgrounds/harbor-pier-night.webp",
+  "client/src/art/backgrounds/harbor-pier.webp",
+  "client/src/art/backgrounds/manor-corridor-afternoon.webp",
+  "client/src/art/backgrounds/manor-corridor-morning.webp",
+  "client/src/art/backgrounds/manor-corridor.webp",
+  "client/src/art/backgrounds/manor-greenhouse-evening.webp",
+  "client/src/art/backgrounds/manor-greenhouse-morning.webp",
+  "client/src/art/backgrounds/manor-greenhouse.webp",
+  "client/src/art/backgrounds/manor-tearoom-afternoon.webp",
+  "client/src/art/backgrounds/manor-tearoom-evening.webp",
+  "client/src/art/backgrounds/manor-tearoom.webp",
+  "client/src/art/portraits/muse-maid-angry.webp",
+  "client/src/art/portraits/muse-maid-laugh.webp",
+  "client/src/art/portraits/muse-maid-nervous.webp",
+  "client/src/art/portraits/muse-maid-normal.webp",
+  "client/src/art/portraits/muse-maid-relieved.webp",
+  "client/src/art/portraits/muse-maid-sad.webp",
+  "client/src/art/portraits/muse-maid-shy.webp",
+  "client/src/art/portraits/muse-maid-sleep.webp",
+  "client/src/art/portraits/muse-maid-smile.webp",
+  "client/src/art/portraits/muse-maid-surprised.webp",
+  "client/src/art/portraits/muse-maid-tsun.webp",
+  "client/src/art/portraits/muse-maid-wink.webp",
+  "client/src/emotion-voice.ts",
+  "client/src/line-voice.ts",
   "client/src/media-types.d.ts",
+  "client/src/roleplay-art.ts",
   "client/src/scene-media.ts",
   "client/src/space.css",
   "client/src/viewer/audio/analysis.ts",
@@ -47,6 +79,7 @@
   "client/src/viewer/home/clip-player.ts",
   "client/src/viewer/home/clip-rotation.ts",
   "client/src/viewer/home/clip-scene.ts",
+  "client/src/viewer/home/clip-supply.ts",
   "client/src/viewer/home/clock.ts",
   "client/src/viewer/home/connection.ts",
   "client/src/viewer/home/cover-geometry.ts",
@@ -57,14 +90,16 @@
   "client/src/viewer/home/dialogue-status.ts",
   "client/src/viewer/home/dialogue.ts",
   "client/src/viewer/home/draft-send.ts",
+  "client/src/viewer/home/emotion-placement.json",
+  "client/src/viewer/home/emotion-sounds.ts",
   "client/src/viewer/home/fallback-room.svg",
   "client/src/viewer/home/fullscreen.ts",
   "client/src/viewer/home/gaze-watch.ts",
+  "client/src/viewer/home/home-dialogues.json",
   "client/src/viewer/home/home-lines.json",
   "client/src/viewer/home/home-lines.ts",
   "client/src/viewer/home/home-voice.ts",
   "client/src/viewer/home/home.css",
-  "client/src/viewer/home/http-transport.ts",
   "client/src/viewer/home/icons.ts",
   "client/src/viewer/home/lean.ts",
   "client/src/viewer/home/line-book.ts",
@@ -83,13 +118,19 @@
   "client/src/viewer/home/reaction-settings.ts",
   "client/src/viewer/home/reactions.ts",
   "client/src/viewer/home/reply-banner.ts",
+  "client/src/viewer/home/room-cover.ts",
   "client/src/viewer/home/room-transport.ts",
   "client/src/viewer/home/scene-choice.ts",
   "client/src/viewer/home/scenery-layer.ts",
+  "client/src/viewer/home/script-performance.ts",
+  "client/src/viewer/home/scripted-clips.ts",
   "client/src/viewer/home/settings-window.ts",
   "client/src/viewer/home/situations.ts",
   "client/src/viewer/home/space-framing.ts",
+  "client/src/viewer/home/space-roleplay.ts",
+  "client/src/viewer/home/space-settings.ts",
   "client/src/viewer/home/space-transport.ts",
+  "client/src/viewer/home/stage-status.ts",
   "client/src/viewer/home/status-panel.ts",
   "client/src/viewer/home/steady-timer.ts",
   "client/src/viewer/home/storage.ts",
@@ -112,6 +153,7 @@
   "client/src/viewer/home/usage.ts",
   "client/src/viewer/home/way-finder.ts",
   "client/src/viewer/home/way-home.ts",
+  "client/src/viewer/home/welcome.ts",
   "client/src/viewer/home/window-cues.ts",
   "client/src/viewer/home/window-desk.ts",
   "client/src/viewer/home/window-layout.ts",
@@ -125,8 +167,24 @@
   "client/src/viewer/motions.ts",
   "client/src/viewer/parameters.ts",
   "client/src/viewer/pose.ts",
+  "client/src/viewer/roleplay/art.ts",
+  "client/src/viewer/roleplay/contract.ts",
+  "client/src/viewer/roleplay/controller.ts",
+  "client/src/viewer/roleplay/format-value.ts",
+  "client/src/viewer/roleplay/icons.ts",
+  "client/src/viewer/roleplay/import-file.ts",
+  "client/src/viewer/roleplay/index.ts",
+  "client/src/viewer/roleplay/markdown.ts",
+  "client/src/viewer/roleplay/panel.ts",
+  "client/src/viewer/roleplay/roleplay.css",
+  "client/src/viewer/roleplay/security.ts",
+  "client/src/viewer/roleplay/stage-view.ts",
+  "client/src/viewer/roleplay/stats-view.ts",
+  "client/src/viewer/roleplay/typewriter.ts",
+  "client/src/viewer/roleplay/vn.ts",
   "client/src/viewer-entry.ts",
   "drizzle/0002_muse_room.sql",
+  "drizzle/0003_muse_roleplay.sql",
   "INSTALL-PROMPT.txt",
   "NOTICE.md",
   "package.json",
@@ -140,6 +198,7 @@
   "scripts/lib/voice/release.js",
   "scripts/lib/voice/wav.js",
   "scripts/lib-paths.mjs",
+  "scripts/space-files.mjs",
   "scripts/speak-turn.mjs",
   "scripts/stage-videos.mjs",
   "scripts/sync-usage.mjs",
@@ -149,28 +208,210 @@
   "server/src/config.json",
   "server/src/privileged.ts",
   "server/src/prompt.ts",
+  "server/src/roleplay/contract.ts",
+  "server/src/roleplay/core/data.ts",
+  "server/src/roleplay/core/engine.ts",
+  "server/src/roleplay/core/import.ts",
+  "server/src/roleplay/core/index.ts",
+  "server/src/roleplay/core/presentation.ts",
+  "server/src/roleplay/core/prompt.ts",
+  "server/src/roleplay/core/reply.ts",
+  "server/src/roleplay/core/sanitize.ts",
+  "server/src/roleplay/core/session.ts",
+  "server/src/roleplay/core/store.ts",
+  "server/src/roleplay/core/world.ts",
+  "server/src/roleplay/vendor/yumina-engine/engine.d.ts",
+  "server/src/roleplay/vendor/yumina-engine/engine.js",
+  "server/src/roleplay/vendor/yumina-engine/LICENSE",
+  "server/src/roleplay/vendor/yumina-engine/NOTICE",
+  "server/src/roleplay/vendor/yumina-engine/SOURCE.json",
+  "server/src/roleplay/worlds/fog-harbor.ts",
+  "server/src/roleplay/worlds/index.ts",
+  "server/src/roleplay/worlds/rainy-manor.ts",
+  "server/src/roleplay-actions.ts",
+  "server/src/roleplay-core.ts",
   "server/src/schema.ts",
   "SKILL.md",
   "stills/index.json",
-  "stills/prone-v1/poster.webp",
-  "stills/seated-v1/poster.webp",
-  "stills/v2/base.webp"
+  "stills/seated-v3/poster.webp",
+  "stills/v2/base.webp",
+  "UPDATE-PROMPT.txt"
  ],
  "files": [
   {
    "path": ".gitattributes",
-   "size": 88,
-   "sha256": "60805d3e5cb91b799ea344e37155ba5893d4d5ac9b2cec0dd2c2beadd237e585"
+   "size": 213,
+   "sha256": "0f5c3aeb0149dc21ddc46daf6b8e2cb94c037c6ce3381c9a20b6d4def0eaa424"
   },
   {
    "path": "client/src/App.tsx",
-   "size": 1863,
-   "sha256": "8d00cada33ac75abb283e96cfe935c0dd4c08203e15e4c05483183c255dcdb10"
+   "size": 2026,
+   "sha256": "919ec2ae7db05d91c61381887f5e8c5c8e04624f3369510205a3e22c1296004f"
+  },
+  {
+   "path": "client/src/art/backgrounds/harbor-clinic-night.webp",
+   "size": 260852,
+   "sha256": "b84bab94dfe4468e7781c0b5d0e99fe93cdd9f7c1afe8a95ad3289c2eb83dfff"
+  },
+  {
+   "path": "client/src/art/backgrounds/harbor-clinic.webp",
+   "size": 393544,
+   "sha256": "8676de8e958e263cc3636fa7596881a1479091165d01743a5b620d3489d00291"
+  },
+  {
+   "path": "client/src/art/backgrounds/harbor-inn-day.webp",
+   "size": 356620,
+   "sha256": "07da72f1695514611ac90ca67646e7a1b8a1c4f22304f8a38fc20fa7b0775f74"
+  },
+  {
+   "path": "client/src/art/backgrounds/harbor-inn.webp",
+   "size": 439006,
+   "sha256": "b74b5689a2e2df7cf4062bf06108c2b0a023fe31729e3ffa4e15f31b2d540977"
+  },
+  {
+   "path": "client/src/art/backgrounds/harbor-lighthouse-steps-night.webp",
+   "size": 308882,
+   "sha256": "4ff4e9797741faf17baae845f71ba219b710293437c099f16a358bc16b95ec8a"
+  },
+  {
+   "path": "client/src/art/backgrounds/harbor-lighthouse-steps.webp",
+   "size": 507792,
+   "sha256": "3e92f010cc52c0db863dd226446e18915e2da3c739c5dd928a654801f9f837f1"
+  },
+  {
+   "path": "client/src/art/backgrounds/harbor-pier-night.webp",
+   "size": 205632,
+   "sha256": "5f97f0a4edf7b0804b8a1fb3f01a9635623b8381ef2453bb0fbd5498eb274514"
+  },
+  {
+   "path": "client/src/art/backgrounds/harbor-pier.webp",
+   "size": 281800,
+   "sha256": "0348c7f9ac478af03a5521b0f42f26aca4146a3c7ad4770a45492321748752a6"
+  },
+  {
+   "path": "client/src/art/backgrounds/manor-corridor-afternoon.webp",
+   "size": 321540,
+   "sha256": "7d77aca4f833ac3da71bba06226c454a18d94fa0c2f12ea4b424c273ae72a61b"
+  },
+  {
+   "path": "client/src/art/backgrounds/manor-corridor-morning.webp",
+   "size": 378492,
+   "sha256": "f3474b785c9bc671d5a312cfe2c77e724e4848dcd6363df3c27addd7439de587"
+  },
+  {
+   "path": "client/src/art/backgrounds/manor-corridor.webp",
+   "size": 380928,
+   "sha256": "5f159aaad920db32a16fd3505d78d42e05e80c80aeca956460bb987c92f0467d"
+  },
+  {
+   "path": "client/src/art/backgrounds/manor-greenhouse-evening.webp",
+   "size": 724648,
+   "sha256": "00095040edde727f1fd4b31caf166a1307b115e17a6c9cee9fd4bed7ceeb1409"
+  },
+  {
+   "path": "client/src/art/backgrounds/manor-greenhouse-morning.webp",
+   "size": 777720,
+   "sha256": "f412661bfb025da277e6bff6364d17d9bf3415a0df7a7e2245b0da4c87950fbe"
+  },
+  {
+   "path": "client/src/art/backgrounds/manor-greenhouse.webp",
+   "size": 859960,
+   "sha256": "ff735dfe02d9805da6c687182edda14862bfcff50b15265f8bbc224a36d25aee"
+  },
+  {
+   "path": "client/src/art/backgrounds/manor-tearoom-afternoon.webp",
+   "size": 314854,
+   "sha256": "2be586e400422de5bfcd6c7ec5c116c7aaa361ab097deb9b919c9b724e0b9949"
+  },
+  {
+   "path": "client/src/art/backgrounds/manor-tearoom-evening.webp",
+   "size": 320102,
+   "sha256": "888061eca4be21d10db4d4692e9a190e1417643c88f00d34ba38efca75d401c2"
+  },
+  {
+   "path": "client/src/art/backgrounds/manor-tearoom.webp",
+   "size": 471454,
+   "sha256": "1de459e44efc1bb43fa888c4e554d018de82f94105a608471ea728026e19da4c"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-angry.webp",
+   "size": 924004,
+   "sha256": "cb6272f1d7efe8cc3ef15841ab06be0c93265969ef37a5aca8553c5a469a9452"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-laugh.webp",
+   "size": 923402,
+   "sha256": "82ac37c21e25508edd1a2b7fd598e10234898b36f94dfd1c3a0128b174da69d5"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-nervous.webp",
+   "size": 924114,
+   "sha256": "cf23b45b147758d2563fd08fc2baca4b34bd659dce7e17edc4f2698470bb504e"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-normal.webp",
+   "size": 924258,
+   "sha256": "f983314223914e345df90aa9243eae605b9d67a95ae9dff04f02c083af1ffdff"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-relieved.webp",
+   "size": 922800,
+   "sha256": "964c3fc4eae6caad95c657f6ae77c98a35ff29f5a852b1673b05a0e75ca2d825"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-sad.webp",
+   "size": 924006,
+   "sha256": "f8c5e2ca9a80dff35d888b11e6c5fdabb952edbc5f4c05eb076c38415a067a0f"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-shy.webp",
+   "size": 924288,
+   "sha256": "bb147af77b1f1992ffc9d335db8c34a9f407b5f9b1be23a6dc39a00e4bfe7c0d"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-sleep.webp",
+   "size": 923832,
+   "sha256": "1dce43a4a5e803459ec303950dc21baea5d841b207b94a21537414409f7fd97b"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-smile.webp",
+   "size": 924398,
+   "sha256": "c12baa572b3f22714f19cb6d3b4275e4ac4f890239b9de5c2e9e8d6823e0b2bc"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-surprised.webp",
+   "size": 924506,
+   "sha256": "9aef4a63773896bf7f836cd5ed332ad5c745eba2fcc183fe081a9c3cdb6e191e"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-tsun.webp",
+   "size": 924370,
+   "sha256": "88d7b83f1ffc87526c306b54bae38b7fb18bedf45508591553e5078971b579f1"
+  },
+  {
+   "path": "client/src/art/portraits/muse-maid-wink.webp",
+   "size": 923476,
+   "sha256": "1aa14417d53763ec906b1dc654409d7a4263d81dd099d0ad42a5b07ea0238375"
+  },
+  {
+   "path": "client/src/emotion-voice.ts",
+   "size": 103,
+   "sha256": "77400e09926248d138c9e88d7e2363607ba6fcb7b674b5124a2d7dab4b9d3c05"
+  },
+  {
+   "path": "client/src/line-voice.ts",
+   "size": 100,
+   "sha256": "8e6682edf46bb23d4fe2d81ff7e4adae1a0cad51b3dd400c705a5bd0bed67d9f"
   },
   {
    "path": "client/src/media-types.d.ts",
    "size": 281,
    "sha256": "950cb9efa2f00b8cf3d0ab7704e428f34d4ebcdc4f275a19c4a44ea2b28c0fea"
+  },
+  {
+   "path": "client/src/roleplay-art.ts",
+   "size": 3243,
+   "sha256": "96f09e685e1fa07f76932dc3104d3501ea03a7f3e88c139a92091a2883cf6db0"
   },
   {
    "path": "client/src/scene-media.ts",
@@ -179,83 +420,83 @@
   },
   {
    "path": "client/src/space.css",
-   "size": 1661,
-   "sha256": "91fd0eb10b543d11ad9888a106a0df9a1aac4257067d0073906e3c8e92382adf"
+   "size": 4856,
+   "sha256": "f928132d4039a6b9a6ef0fbbe4bd5c710928c70d518c3cf153d9bddc5a29ee08"
   },
   {
    "path": "client/src/viewer/audio/analysis.ts",
-   "size": 5365,
-   "sha256": "507490bb512dcdc95c4535c81050d5c886774e231bbc70f84b3ed133ea748348"
+   "size": 5380,
+   "sha256": "eab5a9a8ab99b8486895a00a18eebe2954d8349ad5823f203c98803b58c17cb4"
   },
   {
    "path": "client/src/viewer/audio/index.ts",
-   "size": 881,
-   "sha256": "109c5e695a0861477173f62077f74da6b2cd1ebf64ec2883806cfd412f6d3294"
+   "size": 896,
+   "sha256": "a3ce283b59c0cd3ba5523de5227d5f9fa1ce632295bc9ff0e404be60441de82e"
   },
   {
    "path": "client/src/viewer/audio/reactor.ts",
-   "size": 8845,
-   "sha256": "a839597082026da94c29fed05b273d6249ccc0af34615b47a20b51d702d94906"
+   "size": 11160,
+   "sha256": "b9a77550b87a940415cdf5d8811446a06a7340e7dd51fd7e943ce1ac4d8b2b03"
   },
   {
    "path": "client/src/viewer/audio/settings.ts",
-   "size": 1575,
-   "sha256": "434643f6f5dabd450ddd8a1fa2905e2a7e0a5b04a69a90010b58540e7a1dd0ae"
+   "size": 1590,
+   "sha256": "fa3d48755a6e0e1611997751c85c4ddff28cb0a81284f2a3b791093331ee0089"
   },
   {
    "path": "client/src/viewer/audio/state.ts",
-   "size": 1320,
-   "sha256": "d5a9c70c81c61fe8e78249731c41d3052a3d6d02ab4a9759d39b45e0790111df"
+   "size": 1335,
+   "sha256": "fde1c9dd6766de083c65776fb6da929a5651afd4d196bc6203c0fb74a7928fc8"
   },
   {
    "path": "client/src/viewer/audio/unlock.ts",
-   "size": 328,
-   "sha256": "82d89152955472b6cac0010fea538bf5627a4230c3778f183a815303ea17ebdb"
+   "size": 343,
+   "sha256": "629f8077cef511d18453da0501cb8abaad4d8fc709672c741355a9959c124fc9"
   },
   {
    "path": "client/src/viewer/config.ts",
-   "size": 586,
-   "sha256": "075616ef2af4cfd07663730f60ffc635c85cbb9374365af9fa467a0df78e3413"
+   "size": 601,
+   "sha256": "8f400fe853498392ff3810571854849c93df695595d2fb1dffa445e765d965c9"
   },
   {
    "path": "client/src/viewer/cue/director.ts",
-   "size": 3448,
-   "sha256": "da4cb8dc238b91143a9fe6a0a85450e153e7558c29cb724aa57f6311fee0379d"
+   "size": 3463,
+   "sha256": "124071dcf6778f6f708a1027c678d118424a04c18081e659e0986d5be61032b1"
   },
   {
    "path": "client/src/viewer/cue/poller.ts",
-   "size": 1186,
-   "sha256": "a84b4d1fc66ddde1443fbc6bb0ff495e62260d4746b7dcde4f1e057935e0af48"
+   "size": 1201,
+   "sha256": "d021fae23d767048030da2a68732584a199b3d37c9ac4e94a8716a2def6c200b"
   },
   {
    "path": "client/src/viewer/cue/schema.ts",
-   "size": 2285,
-   "sha256": "bbb200194acca19db6bd1b054361ec68d069276d939cfd7dbed0285a55946304"
+   "size": 2300,
+   "sha256": "2ca15ccc3cedc7f2679ea3703be1aa4edd068860b3ee3a4ddac30bbf3a2d0683"
   },
   {
    "path": "client/src/viewer/cue/voice-turn.ts",
-   "size": 2759,
-   "sha256": "2497816d7f834536fb6521e1b6a52f0a8db099e4002c2604b70a0b76f7e861a7"
+   "size": 2774,
+   "sha256": "697f24b7756bc4991961c2471739c5dfccb8b255084278746d1b7dbd1c542116"
   },
   {
    "path": "client/src/viewer/desktop/bridge.ts",
-   "size": 1377,
-   "sha256": "befe4832fbc5fd62b1f1c2b822de13a26fe93289feb81df9f7f8e86cd911bdb0"
+   "size": 1392,
+   "sha256": "4fb0012e96a5cb12efb865d7e32882bc0153b534d46beb6314c5a1dacc395f1b"
   },
   {
    "path": "client/src/viewer/desktop/chat-log.ts",
-   "size": 2336,
-   "sha256": "e43a60e410a34c3b2b43217598a414cd1438591dc3b4c88c6424209c8beec970"
+   "size": 2351,
+   "sha256": "2d899a944b7aee27497b9bb3f409a4d8dc66f7a9ec4d9854dc748f6b8693e03a"
   },
   {
    "path": "client/src/viewer/desktop/chat-panel.ts",
-   "size": 3892,
-   "sha256": "fd907cb68dc49d62c7140048b9414c68bbdea12d4c39d2895236a97e68ae975f"
+   "size": 3907,
+   "sha256": "ec9deb46946942101c8589a51e0d2a1cd8df39736cd238c46e8208fa6d9cf9aa"
   },
   {
    "path": "client/src/viewer/desktop/chat-resize.ts",
-   "size": 1693,
-   "sha256": "845ad208b132701a67c5b481f2cd3b7434d3681b0e4051d5dfb5fba61501cb7b"
+   "size": 1708,
+   "sha256": "a65e87f182f256c0d93d0188980f0759f7e6d690f3cf7fd651f2b2ef38add754"
   },
   {
    "path": "client/src/viewer/desktop/desktop.css",
@@ -264,168 +505,183 @@
   },
   {
    "path": "client/src/viewer/desktop/dom.ts",
-   "size": 239,
-   "sha256": "20cd5484a1f1589ef3cab8c8623efd78de7cd0a2332113cdae58eec5e7e0e3ff"
+   "size": 254,
+   "sha256": "b0f0aaa57350af8644ce64e472edbb1ee63f6ea8e7f1eda815e14bea29e66195"
   },
   {
    "path": "client/src/viewer/desktop/hit-test.ts",
-   "size": 1185,
-   "sha256": "245bddb20f96050aeb243d1faec2befcf7d7b5c5df925c36a59674cb744016bb"
+   "size": 1200,
+   "sha256": "badde69c9e2a15006d28fa640a2bdbf6b808ae373b2034096d52f29c2f5158c3"
   },
   {
    "path": "client/src/viewer/desktop/inbox-client.ts",
-   "size": 517,
-   "sha256": "4d3ce698e3c821a96447e7a7fa8862c579699e3133c1b9ce875ab04f295589ef"
+   "size": 532,
+   "sha256": "fcd3ba8aba3b0eed2feee2f336ce57d0a8c32bf06fdf971b7807199c8f6cc75d"
   },
   {
    "path": "client/src/viewer/desktop/read-receipts.ts",
-   "size": 1056,
-   "sha256": "c59044ec32fdeb0099681d4385f3e5a0c427a105dcd9dab92f94752338af5707"
+   "size": 1071,
+   "sha256": "3f5d89d158584d950a82de50bfa63b869601c796681a601783497b63bd4d04de"
   },
   {
    "path": "client/src/viewer/desktop/speech-bubble.ts",
-   "size": 1710,
-   "sha256": "3568758894800b3f2beb8c5bb66a239630773e822d3ca0497937252f59f8dcf9"
+   "size": 1725,
+   "sha256": "49084c64e68709176ddd87d1c6f4af7798d1deaa5912746780cb5395733fa075"
   },
   {
    "path": "client/src/viewer/expressions.ts",
-   "size": 219,
-   "sha256": "9e40bcecff202e71c0b3782477e561651d2f023dca8d64748fa01cf8201a3b69"
+   "size": 234,
+   "sha256": "418f07fcd168d53ef1a06926d14d2a9f3b14be2207f2947ca29dd9dca8c34022"
   },
   {
    "path": "client/src/viewer/framing.ts",
-   "size": 43,
-   "sha256": "b901dd14bbf1a46da1e279c6d2bc9ef668128b72967e8362b8870410ae1e1f4e"
+   "size": 58,
+   "sha256": "d851549366d018a35722becc4d8c094b6f98b316eddbd32593e14df073e61a2a"
   },
   {
    "path": "client/src/viewer/home/app-data.ts",
-   "size": 2336,
-   "sha256": "c1f407e323a19c8d968403659f1164f5e0f86da60051dcbaea72bea5179d65bd"
+   "size": 2351,
+   "sha256": "208c76056dfaaf2a7f9baf1eea6fb691851bfd852217b9fb2ebc85fa88223c66"
   },
   {
    "path": "client/src/viewer/home/app-id.ts",
-   "size": 207,
-   "sha256": "d65c81564a9f0fbe94e82a0ce77a955d6891997d05c457df88a974c17b498427"
+   "size": 222,
+   "sha256": "abe4a51c3010a9519247beb37357513e1cb0b04d5454be35e2768bb83463826e"
   },
   {
    "path": "client/src/viewer/home/app-registry.ts",
-   "size": 898,
-   "sha256": "c3c8b632ee4da87f92f1d3a4dabf60865a097279716325f756bd2eab5044d65f"
+   "size": 913,
+   "sha256": "b939a9883e5698e741e211cd2e82e873de038cf34f98e2582a76aa9e95196692"
   },
   {
    "path": "client/src/viewer/home/autonomy.ts",
-   "size": 2619,
-   "sha256": "9bb81738a50a0100935827953b9e8a68e1eabefc5c44b81f5cd7b02994b77cd0"
+   "size": 2634,
+   "sha256": "c5d4bbb9f233b392bd78abb01071ebf3f1d9cb07437bcdfddb05c307d47d0ea5"
   },
   {
    "path": "client/src/viewer/home/character-stage.ts",
-   "size": 10499,
-   "sha256": "d5e44e3c8261cff5c6f6089d46e381192f02c3ec1b93dfd73e531f1d1cbdf58b"
+   "size": 13049,
+   "sha256": "abeab647eb5f2d77a824582e2cc25ffad384ae94372d6a1d96504f4eec3750b2"
   },
   {
    "path": "client/src/viewer/home/chat-dock.ts",
-   "size": 1663,
-   "sha256": "4368427eae25c1eaa06305d9aa9fd290e09265e94e0d79d71b228ba6b3ce65d8"
+   "size": 4462,
+   "sha256": "31c78192ff8ac3382a2444125fac143c9f5f2028079064559185f9ccfab5776b"
   },
   {
    "path": "client/src/viewer/home/chat-history.ts",
-   "size": 863,
-   "sha256": "c0e925eec864f20e4d7517bb46def753d07af476c45cb5a44eb63c0abab31410"
+   "size": 878,
+   "sha256": "e96d7854337c803ca62f6161c14945f612fa839050fad738a79e5bb108f7370c"
   },
   {
    "path": "client/src/viewer/home/chat-timeline.ts",
-   "size": 1904,
-   "sha256": "f2cb1c3601cd6108551aa77ad2f80158361966a7e29203299ef5652f17723c42"
+   "size": 1919,
+   "sha256": "b22c317b3fd9c946225bf79a9334b41ec14de148234d31796ec21071828ce6de"
   },
   {
    "path": "client/src/viewer/home/chat-window.ts",
-   "size": 11345,
-   "sha256": "b5bf13fc4b284892e20f0314b6611b6d487732a6c8320f9d16283eaebfb1429b"
+   "size": 11737,
+   "sha256": "08f6a528500dad7153f8a50fe45a604aaad7723f086c9ccbd9a742f0a64828e0"
   },
   {
    "path": "client/src/viewer/home/clip-choice.ts",
-   "size": 966,
-   "sha256": "12bfa452724cc75838144386ece8d496e3bc1177103919c65688c0a8ee0fc3c4"
+   "size": 992,
+   "sha256": "851a7d3206ca245badd4330b1cb6edd0df52b185b99776d2eaee139001556e89"
   },
   {
    "path": "client/src/viewer/home/clip-manifest.d.mts",
-   "size": 118,
-   "sha256": "00afb32a8d20e2fe44c99c3f12ea9bbdcab42ece2fb01669089bee41e0870e90"
+   "size": 115,
+   "sha256": "fd30021ee89d80e5327fc1e45380b8821b26eae5b503fe4df8afa9c081c8d425"
   },
   {
    "path": "client/src/viewer/home/clip-manifest.mjs",
-   "size": 4163,
-   "sha256": "e4fc1d3488c1150960cd33c4c8e10383310c53dfe17cd7e0bc7252c78ac157dd"
+   "size": 5471,
+   "sha256": "1aec0d4af4e705ef7eaa6a24cb0d2e300c5f51d0a731e435ce2401bdf6be0f5e"
   },
   {
    "path": "client/src/viewer/home/clip-manifest.ts",
-   "size": 658,
-   "sha256": "08f4a77495820f006a9e499cd61e5554b036680fbd16cb3742f780303f05cf49"
+   "size": 855,
+   "sha256": "3576140b7c22829c762af218fec01a46726e03fd5f6d9fa85166efa3c25d28dc"
   },
   {
    "path": "client/src/viewer/home/clip-player.ts",
-   "size": 12761,
-   "sha256": "f0a44cc282c26ed67206a181c96d30d1ed96245b6214b71f7ec8464e2b4e92d2"
+   "size": 18174,
+   "sha256": "880450e25d7d9d9ab49d99ef6c5f934167dede80f13c35daf473cb235d1b2f1b"
   },
   {
    "path": "client/src/viewer/home/clip-rotation.ts",
-   "size": 673,
-   "sha256": "234eb54a2c485cb3cdf6f5c5dc3f1f81e0667f36d18531d3151bfcb065d2b1bf"
+   "size": 688,
+   "sha256": "62b97606ca61b64b0dbdade9ee8d32a46b47615c48cf69944ce25e8b7597a3db"
   },
   {
    "path": "client/src/viewer/home/clip-scene.ts",
-   "size": 5193,
-   "sha256": "dd03de1b1a68e3946f1fd65eb21c2e33a53d2e4b1dc726edbe4d9f29f2e525d0"
+   "size": 5310,
+   "sha256": "eeba966bf540ddb11386046fc61d0a24d550cbad8f7953eb49883027f24b7413"
+  },
+  {
+   "path": "client/src/viewer/home/clip-supply.ts",
+   "size": 3767,
+   "sha256": "f07c3299cc229091807d6af12297970cce46e9598c0ec1116c3ecea8ac74ad97"
   },
   {
    "path": "client/src/viewer/home/clock.ts",
-   "size": 717,
-   "sha256": "ed5add984afc92ad78b9b1189a6f6ceb71fbfdd624eee8743b05618fd3313819"
+   "size": 732,
+   "sha256": "1029fa1546f0a212ca44762f29931e2e123da6c89ea7f3b69c3efee5aeac0c56"
   },
   {
    "path": "client/src/viewer/home/connection.ts",
-   "size": 775,
-   "sha256": "98cfd7a9dc31d7df2f2ccd1613a7c859f2101bfbaadca81623e0edfe749ddae3"
+   "size": 790,
+   "sha256": "e91f1900f953994d7b6f4508da1b837346c4c98117f4ec22218289548d8e07b9"
   },
   {
    "path": "client/src/viewer/home/cover-geometry.ts",
-   "size": 2072,
-   "sha256": "59e23b450656be600d2066662946819b67c8ddcb73f4e2e3474a78b1a8b20ec6"
+   "size": 2087,
+   "sha256": "926a8d2bfb5976459ad267d2cf508892acbf77d2f76f7c31e16e0d08cebb21f4"
   },
   {
    "path": "client/src/viewer/home/dialogue-flow.ts",
-   "size": 8753,
-   "sha256": "cc5997a9550e4a6e14bd082ec2f6523b7e45199f2b6f51920ea8b6b0125ee84e"
+   "size": 8768,
+   "sha256": "bf48befad634a53085ea7271587ead3c0de9761e62efb9c167a730fb1edfa807"
   },
   {
    "path": "client/src/viewer/home/dialogue-focus.ts",
-   "size": 726,
-   "sha256": "7a8e243b8c19c5be4a73707ccb2230fff5d7c0fe0bd5040f1c6bdf82e46c46f9"
+   "size": 741,
+   "sha256": "fa61e885de2a27a2bc629e0286b1f08b4c7525690f797680ca3175ae8c044908"
   },
   {
    "path": "client/src/viewer/home/dialogue-pace.ts",
-   "size": 1219,
-   "sha256": "ba87832762165a04f0d7f1deb0027b4c8a15ba7379e76dfe950692ee082a61b1"
+   "size": 1234,
+   "sha256": "2ff02fed347f0fcd47654e1b28f5ef28bd7db36bb556dc60e8a519ec67f6f8fb"
   },
   {
    "path": "client/src/viewer/home/dialogue-pages.ts",
-   "size": 2741,
-   "sha256": "665bcdd6f57848759c5206cb7364d5df267cbc96072b453e6618bde4eb592b9e"
+   "size": 2756,
+   "sha256": "a75d9b09294f89554a48feef1ac0eb8f10d74e3150f4388424d7a160e5100a68"
   },
   {
    "path": "client/src/viewer/home/dialogue-status.ts",
-   "size": 570,
-   "sha256": "0ec6872f7e3b91ab768a07fc9fb1e9265ede6bceaf008f9306cc3414ed93923d"
+   "size": 585,
+   "sha256": "3c35225d20cf0e283da3cf3e651268072d2300d4ae5a2adb451e26b892e43485"
   },
   {
    "path": "client/src/viewer/home/dialogue.ts",
-   "size": 10076,
-   "sha256": "97c2d8b294ede066e4b700ec0fb8611bea331ee86a39782992a218696dfb3bcf"
+   "size": 10170,
+   "sha256": "0bbbbdf278c5587d4fd796a2221bc92eff039761e94df318f258549c00368509"
   },
   {
    "path": "client/src/viewer/home/draft-send.ts",
-   "size": 287,
-   "sha256": "19a1455e3b148fe5bc09dd03667d92f155a9dc8d4078cf121c00989c8b07c6d9"
+   "size": 302,
+   "sha256": "540aec8dd120817cd8a86c21f94bef983b3ea9e0db21abed46a7a3b62c9b127d"
+  },
+  {
+   "path": "client/src/viewer/home/emotion-placement.json",
+   "size": 34,
+   "sha256": "6682480fdc4fec148fd5e20dcad4e05d2e21e8d8722b5e63b8bf8c58f081225a"
+  },
+  {
+   "path": "client/src/viewer/home/emotion-sounds.ts",
+   "size": 8041,
+   "sha256": "1e7b092808c5d23322b29080df7595be7762ed9717cb84514f7fb83c66e459ec"
   },
   {
    "path": "client/src/viewer/home/fallback-room.svg",
@@ -434,13 +690,18 @@
   },
   {
    "path": "client/src/viewer/home/fullscreen.ts",
-   "size": 1637,
-   "sha256": "c5dbf2603d645cf25811187e99b5a6b1803a578c15d08dd6148bb111d7f690fb"
+   "size": 1652,
+   "sha256": "f4b495c583c48f990662428af109c22c979372a52da48099e1b7dabefdda73bd"
   },
   {
    "path": "client/src/viewer/home/gaze-watch.ts",
-   "size": 1727,
-   "sha256": "2fc64db0b698b7e5a1a8e7129545e7cb2992afb0b0244a98ca4095c7319cf787"
+   "size": 1742,
+   "sha256": "64dc861e26dbfbca4f82cc9e2db9c0c6d7ce542a63d4791e9ee8c8532f94c228"
+  },
+  {
+   "path": "client/src/viewer/home/home-dialogues.json",
+   "size": 282,
+   "sha256": "aca40d784469d5ef233cf154874ad10c376f49e1f2c0175d74e79e1dd61cb7e0"
   },
   {
    "path": "client/src/viewer/home/home-lines.json",
@@ -449,53 +710,48 @@
   },
   {
    "path": "client/src/viewer/home/home-lines.ts",
-   "size": 2634,
-   "sha256": "b3064b078f6541b550a3ce0a24cdccbdb4491b44f7d40415e54b093c713aacf0"
+   "size": 2706,
+   "sha256": "68264af2261e81a4f2c32790f2c9bfce347b7c55cb2f04e87adcb5eda3083131"
   },
   {
    "path": "client/src/viewer/home/home-voice.ts",
-   "size": 2845,
-   "sha256": "97fbcff7477d8b876f3af219d1b9dbed2cb7f1b6e40fc11fe7a440980eb033a3"
+   "size": 2860,
+   "sha256": "60672b5257e392397269376dc8bcb6af080cdef66da68f4021266b5df5b92bcc"
   },
   {
    "path": "client/src/viewer/home/home.css",
-   "size": 27841,
-   "sha256": "5853213456bcd842f9f8436a0bc71dbc08a7944fa412c90e90597b5b51f51866"
-  },
-  {
-   "path": "client/src/viewer/home/http-transport.ts",
-   "size": 1781,
-   "sha256": "7fc520c665eb76dbbc801556b5ccd4e204ff23a1e1cd5f3048db53eaf5310d41"
+   "size": 28276,
+   "sha256": "d6b4436d5e6247ac49dcf1b9bbce38c715f6e90c04065b383dc6da0343c5d4bb"
   },
   {
    "path": "client/src/viewer/home/icons.ts",
-   "size": 2505,
-   "sha256": "757b8e2676c7b5c3ecae628dd0d8b38ec1bd52c90c669cbf4c4671caede37f33"
+   "size": 2676,
+   "sha256": "955963c170f3753eb65975aa55bcb72657e0a875d9a762ad46094b8873e221a3"
   },
   {
    "path": "client/src/viewer/home/lean.ts",
-   "size": 610,
-   "sha256": "a74665daafd8bffa00c866f8e4be6321299b30137dacf1a2142bcadb08315ce8"
+   "size": 625,
+   "sha256": "c0f998084613805a755a6fd40ae094ccddfdc423f77f747ecb23f36a086c390e"
   },
   {
    "path": "client/src/viewer/home/line-book.ts",
-   "size": 1363,
-   "sha256": "da924988aa9b37d1b6aff7e93b29180d1104e2fae3b565bfc080ce17be8ae041"
+   "size": 1444,
+   "sha256": "1217edc7da9aa5ba5ea0aef194b74d79351d1916bc3c3355a75b5cc8f1e22ac1"
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 19763,
-   "sha256": "342c020d6a8219cdff403788d55619163e71edff214fcccb932c74ba51f8f303"
+   "size": 26965,
+   "sha256": "9dde8ba0eb1e21d670b60ead4b62c1a89d47e465da43168c385ec792a3820c3a"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
-   "size": 4693,
-   "sha256": "f4c38760c63316c4fa9f1687573dac9e9552fcf3060f23eef21ce82fd461d0e7"
+   "size": 4920,
+   "sha256": "a4bacb75abcecad47a240fc85919566dafc70abe7c285c3e9f06707d1b4aee82"
   },
   {
    "path": "client/src/viewer/home/motion-clips.ts",
-   "size": 549,
-   "sha256": "bac82e07abfbf3e1ced45bb8b37c8177fbe5cae442817d87fed9678da421fa94"
+   "size": 564,
+   "sha256": "f269e19e30de64edcf921b95bbc1acf4d6cb920b544a2228e1d95b79a6509b9c"
   },
   {
    "path": "client/src/viewer/home/muse-portrait.webp",
@@ -504,158 +760,188 @@
   },
   {
    "path": "client/src/viewer/home/muse-zones.ts",
-   "size": 1616,
-   "sha256": "26ce1c53870707d690bb29d6db195b8e9ed6fadc85e82c667f66b81f78082a44"
+   "size": 1631,
+   "sha256": "e4911081ef1c4f4c3eed82c0889f49596e3a4ccf6e48be8f69001d38bcc375e5"
   },
   {
    "path": "client/src/viewer/home/notice-log.ts",
-   "size": 1740,
-   "sha256": "71b91b33b7dece78292463d27e26ca4f0d5a7e6cb4e998942a107af451a4df36"
+   "size": 1890,
+   "sha256": "c4160c8d152961ca11bbb4e83470c447ff3dd814a8f62fd457f24d7d288697e3"
   },
   {
    "path": "client/src/viewer/home/notice-window.ts",
-   "size": 2369,
-   "sha256": "98d3726bb0b8cc2f7f648db6171de304489ff9dbf3eb1a8ad80f86497b5965a5"
+   "size": 2739,
+   "sha256": "3d7ad474419ecb9ae097ffed997839d1ef5bd2bf3c1af0efc6d4553003843ac1"
   },
   {
    "path": "client/src/viewer/home/page-lifecycle.ts",
-   "size": 762,
-   "sha256": "d6a92adfbc0419a0881183fba041e1c74eecc9be4fc775b8273b19917ce6a0c2"
+   "size": 777,
+   "sha256": "1669e4de43febae6fa36d880bfa528654b3a2041e71d22a690c0a763ac244257"
   },
   {
    "path": "client/src/viewer/home/phone-screen.ts",
-   "size": 930,
-   "sha256": "b8ad09bca7ef6d158c044ee502257140200a5d348823fc1e48959a8581e4a8c7"
+   "size": 1125,
+   "sha256": "4226bfa2502ff77349ce33f9d64927989df987293f331c8e577b2ca38b06f730"
   },
   {
    "path": "client/src/viewer/home/pose-bridge.ts",
-   "size": 16836,
-   "sha256": "fe1c7c5cf8f3072ab1b3693a4552451d5deab212e8c3599366c55eb6efd151f7"
+   "size": 17134,
+   "sha256": "20379409bd267554536387f98a6cd2f0f9329b6001deb2bbb697bcea4b022f3c"
   },
   {
    "path": "client/src/viewer/home/pose-change.ts",
-   "size": 1762,
-   "sha256": "4f05328bb24403d9db832b9371d9aac32a2d3b25d7848d41d01ca91e5167fcfc"
+   "size": 1777,
+   "sha256": "3eb7d5ee3da243b09e915b864d5a6df1b69112b969f325769a21c3705122a17c"
   },
   {
    "path": "client/src/viewer/home/pose-flow.ts",
-   "size": 11608,
-   "sha256": "3e5c86d93a6b4897a31d438d5d99ad1e874a391b5d89b3aa5ff100e7b8f440e7"
+   "size": 11623,
+   "sha256": "d10a4025435f49e15c808e11180bf19336874fea1222b0a2553a397e17945767"
   },
   {
    "path": "client/src/viewer/home/reaction-settings.ts",
-   "size": 518,
-   "sha256": "71a71ce3073d79ae6e21a37882e770a102faaee16c3346eb94fb88a99b4ebc25"
+   "size": 533,
+   "sha256": "a2f5a267f5507d4b5611053cc0598de1ba464e1bf7297b0034a1ca73aaca5e06"
   },
   {
    "path": "client/src/viewer/home/reactions.ts",
-   "size": 8989,
-   "sha256": "ba1f6ba491df2d0da30555ff616315b8eb41ea017c0d70c0750ca65807c41c40"
+   "size": 10408,
+   "sha256": "fd907ff15e2f23b89621d720c81190d5d0c675027a1c7a410c6b2560e31e393d"
   },
   {
    "path": "client/src/viewer/home/reply-banner.ts",
-   "size": 1421,
-   "sha256": "d3bbf47e62826288d3747628e99cf1b28208a98ebf4e4e5740209689e2b607e0"
+   "size": 1436,
+   "sha256": "aea5040c106734d5e8ba63fefffef824bc6f234f99aebfa2f8d07258ddd2bc29"
+  },
+  {
+   "path": "client/src/viewer/home/room-cover.ts",
+   "size": 349,
+   "sha256": "f92b01b26f8b75a3cbc919132da56ae084c4f262f4947f05009ee65c2ce5ee2e"
   },
   {
    "path": "client/src/viewer/home/room-transport.ts",
-   "size": 2533,
-   "sha256": "92b13dde879765382b1ff2648726fc802a2480772f92c5190b806a2151e1cfcc"
+   "size": 3202,
+   "sha256": "c84a361be11ef01be299f432bd40181d35191a0fd04491fcaf20d24af3052875"
   },
   {
    "path": "client/src/viewer/home/scene-choice.ts",
-   "size": 2875,
-   "sha256": "4da393161636e275bb7a66cd97acff4e266882ac24f40e64d04af0d4052b43fc"
+   "size": 3358,
+   "sha256": "af2869c1f2c9ae075a983d94dab90a3bcf7b3f5a4c2fd3fd443fc00cbc46628d"
   },
   {
    "path": "client/src/viewer/home/scenery-layer.ts",
-   "size": 2024,
-   "sha256": "0076d1ac852f16ed905bcec52ab0496911e8537f809d2de969fbedc1efb4fe88"
+   "size": 2122,
+   "sha256": "71d57202e8edcd39c407dad3d688795ae14d959fc25eaa6b011b066d38f81fb4"
+  },
+  {
+   "path": "client/src/viewer/home/script-performance.ts",
+   "size": 5601,
+   "sha256": "db17d7103afe18d6cd09ada2ec5fe356b7f4aa52692bc8c350b6f387391a33de"
+  },
+  {
+   "path": "client/src/viewer/home/scripted-clips.ts",
+   "size": 5287,
+   "sha256": "a70684322e4b53344fbdc6a8f7d9e9f5f5d2effc30b749aa14057d9880dc5cde"
   },
   {
    "path": "client/src/viewer/home/settings-window.ts",
-   "size": 11283,
-   "sha256": "e4db934778b12b6775535046861d93b013faa5de55066b8a74b55b02fc7bf16d"
+   "size": 11554,
+   "sha256": "407730ae9a9da0283f27d355d06e81c9d74f60a53477b5aa35bc59003b688dac"
   },
   {
    "path": "client/src/viewer/home/situations.ts",
-   "size": 2622,
-   "sha256": "ae6058d39cda649840be3c85b82a5ad487452b85e6fb31db391dff5bee44235c"
+   "size": 1462,
+   "sha256": "d4399073536cd44fb7c26d753a2e018c02fa872a3e5266d94657a1b8fce8e08e"
   },
   {
    "path": "client/src/viewer/home/space-framing.ts",
-   "size": 2024,
-   "sha256": "d1d1ec775579ea9793b81b44f3de22f8c4d66294ebdb978aa7ce50a3e7480505"
+   "size": 3711,
+   "sha256": "82d4cae6af2fd46920c4a86504be173b018197395fcd1e0a5e6981bd4d54cd5e"
+  },
+  {
+   "path": "client/src/viewer/home/space-roleplay.ts",
+   "size": 5932,
+   "sha256": "97883a6fcfb501f05a00c6af74cdec214f1d3aedc93d5208246dde928052f458"
+  },
+  {
+   "path": "client/src/viewer/home/space-settings.ts",
+   "size": 14366,
+   "sha256": "2675e894e3d14605601d2c69be9364b799c02d7a46536ddcf71d0a50b935a361"
   },
   {
    "path": "client/src/viewer/home/space-transport.ts",
-   "size": 21976,
-   "sha256": "563d7938bf37d57c9265d04fd1abd6343bd389b4b3523780fc4cf0edf50467de"
+   "size": 28768,
+   "sha256": "ceff2bfa69faec86672681228a44f48b5b8112bd674f04e961e14ceab0e0ddb2"
+  },
+  {
+   "path": "client/src/viewer/home/stage-status.ts",
+   "size": 1987,
+   "sha256": "738270e4f3570e8756639c12272b6a73ba192249edf9807d220942cfb4a7c13d"
   },
   {
    "path": "client/src/viewer/home/status-panel.ts",
-   "size": 3300,
-   "sha256": "8724cdd96969b74d0e8e752fae34b89b372cbbf282d1c178a94719b3730d2815"
+   "size": 4458,
+   "sha256": "6191a4a1b5356b948f544dbdecd58c1c24fa163a176259d8d88b8aaeb5864e11"
   },
   {
    "path": "client/src/viewer/home/steady-timer.ts",
-   "size": 210,
-   "sha256": "1938f26e588f1fefa75bfb8ec2e49b20a5345cb5a53457b00a3c846212b69268"
+   "size": 225,
+   "sha256": "2e4ab4d89f194955b8c881ad26f1964de4e0ee58cf326e64a7429840789e1855"
   },
   {
    "path": "client/src/viewer/home/storage.ts",
-   "size": 805,
-   "sha256": "4069781e9af2e86ab7a2eea432d9653460a76e6fe4e006f62893bef4a2b60bd2"
+   "size": 2374,
+   "sha256": "8dd303d93c97032607aa2ce9293af297d4419822db52f7146f55575f5a4b09f9"
   },
   {
    "path": "client/src/viewer/home/time-format.ts",
-   "size": 697,
-   "sha256": "ff578a87c2b637a568490c76ace3fe31df7521f3d0414b8fcf7ca92dd4c3fbbd"
+   "size": 712,
+   "sha256": "e50233ef6bb312112ba7fa9dcf55de5d1227a8e94cc2f60f96081636cb8b84ca"
   },
   {
    "path": "client/src/viewer/home/timed-sound.ts",
-   "size": 1170,
-   "sha256": "0b7352bf00abf32ef31f2abe057ecec36001b0c815c8d84b59ff8bd1b6aeb7f2"
+   "size": 1185,
+   "sha256": "3a1adac068ee517bb8c14cbb57415f4d238eacd3a2a8f10f2a148a484eec150f"
   },
   {
    "path": "client/src/viewer/home/todo-list.ts",
-   "size": 1033,
-   "sha256": "8baf74c18d43189d1bd5b7a539d754fa098045335f8318ee9b876a29b7619a53"
+   "size": 1048,
+   "sha256": "2e401d1466990a43ba85b38089f8d6a7b720504a1adf77dc8bc206f20abad028"
   },
   {
    "path": "client/src/viewer/home/todo-store.ts",
-   "size": 1357,
-   "sha256": "f38741617b5ec66febee09dba7321031089b8f475fe378b38e5d27b085805b37"
+   "size": 1476,
+   "sha256": "eec45cc37054cc53100b7a83e3fdf2d2477bedeaa96a9a8aa341d1fbeaae320b"
   },
   {
    "path": "client/src/viewer/home/todo-window.ts",
-   "size": 2490,
-   "sha256": "0fad7ad32070d24d4913eaecfd8e98183982f3ff881dd06fe9d511462d002ff1"
+   "size": 2505,
+   "sha256": "da1fcda82db8e937c9c66aa00d8c5ee0d53b313a6e6483338217931a65799e13"
   },
   {
    "path": "client/src/viewer/home/touch-areas.ts",
-   "size": 1666,
-   "sha256": "23ba0071bded7dce9845a9ec5fb8940cae71a7d86fb96e780ac19a317b57f249"
+   "size": 1765,
+   "sha256": "c6c8ef57c10d8b6b3b885283d96a8ca83f3501eb33e3b29f278f02069762c872"
   },
   {
    "path": "client/src/viewer/home/touch-gestures.ts",
-   "size": 2503,
-   "sha256": "3802f0b6a8032a5c3707ce9550d3256c72a77b6c7415fe6ff83761221118fbb9"
+   "size": 2518,
+   "sha256": "782628af1ca4182ab6c7926feaae55c2d3e46ea32adb8511c0ec1182e9dcbf2d"
   },
   {
    "path": "client/src/viewer/home/touch-input.ts",
-   "size": 2863,
-   "sha256": "443e593e2e64d2a9fa11eaf57198aa99a02c54e9c40d88ba9f0cf94b5dcabe76"
+   "size": 3053,
+   "sha256": "29d3d6db83d143812b9c6d51367203ca245cc193f17c23a6f9483189a0fb78e6"
   },
   {
    "path": "client/src/viewer/home/touch-light.ts",
-   "size": 4553,
-   "sha256": "794217b8e30448be34461f12b1cacb727fccd9cdc0a44022812f1df3d068a041"
+   "size": 4568,
+   "sha256": "8be331f3102067715449eb540a210da8d8aa0dbb2431f87d7fb3a44399f1398b"
   },
   {
    "path": "client/src/viewer/home/touch-responder.ts",
-   "size": 3584,
-   "sha256": "6fae89891d32b05081be18f4369d711aadeee032e143aea0a2ca3eb9f90f04e5"
+   "size": 3686,
+   "sha256": "5988d1a678b0b0261f253e3a78bcb652d5eee63eba4cafe0344d546fc1954a71"
   },
   {
    "path": "client/src/viewer/home/usage-battery.css",
@@ -664,18 +950,18 @@
   },
   {
    "path": "client/src/viewer/home/usage-battery.ts",
-   "size": 2186,
-   "sha256": "28fb0bc20a06190490ec9cdbefe3275966087a1500f9c4360bb09adcd3e8ffbc"
+   "size": 2201,
+   "sha256": "6c28d460b40fefdc75ba83564d373ad4ca4655f85a4b000b73a52a27d0d0b2cd"
   },
   {
    "path": "client/src/viewer/home/usage-feed.ts",
-   "size": 1792,
-   "sha256": "0920a45ca19fa2130ea289e96f43739478c1f1a69f064c96085067f63c0a4bd6"
+   "size": 1807,
+   "sha256": "c35600ed4e4ed74bac7410576e187e5a717c6b618f8227da5ed2fcfec676229e"
   },
   {
    "path": "client/src/viewer/home/usage-week.ts",
-   "size": 6117,
-   "sha256": "5fd524e7f2cd7a27e8ba89809727ad6835f5832e9c402f650d4f5f2e4ef11696"
+   "size": 6132,
+   "sha256": "982c759fb3c7f8c948ceb385376d6630e681d924dfbe16dac42edeb89e5c08c7"
   },
   {
    "path": "client/src/viewer/home/usage-window.css",
@@ -684,38 +970,43 @@
   },
   {
    "path": "client/src/viewer/home/usage-window.ts",
-   "size": 11426,
-   "sha256": "e6d91eeea54e52dce2a98d31f1547dc51c84765e175ad42f1ecb06e0af02780e"
+   "size": 11441,
+   "sha256": "c72232054be7bcd0b68fee15cb9828f0776a5485b79f2e428cd9af1e1241f59a"
   },
   {
    "path": "client/src/viewer/home/usage.ts",
-   "size": 599,
-   "sha256": "80743fcae8e3db2228fb17b37a7f32fbf0a68e102ab450d6b4e4ef49e4b4eaa8"
+   "size": 614,
+   "sha256": "4ef8ae195fb659636e38168a3afd90a6bd22b0513e29571812a5ce6d1555b2d7"
   },
   {
    "path": "client/src/viewer/home/way-finder.ts",
-   "size": 9938,
-   "sha256": "a929ab6bd6477c922fa8b14cbabf67d6c6fe431000536f5657dfb7f9b1167f7f"
+   "size": 9953,
+   "sha256": "b4b3e0d37d4d0ffc5bf764c91c3b5a9425401af965e2c9d025480746a1d738bc"
   },
   {
    "path": "client/src/viewer/home/way-home.ts",
-   "size": 3394,
-   "sha256": "8c5d0c8e48224f612893c17101044bf6e03d927149b909db4e6bb3a823fc58c6"
+   "size": 3409,
+   "sha256": "3ea6742555272862851d4f17c6396437c62b66bc15c0f9833d90a84f26c823b6"
+  },
+  {
+   "path": "client/src/viewer/home/welcome.ts",
+   "size": 3744,
+   "sha256": "a54cabf7f89523dd560908a0ca2d14b3f1539d8b95dbfa86fc8c1404709346f8"
   },
   {
    "path": "client/src/viewer/home/window-cues.ts",
-   "size": 577,
-   "sha256": "976a623d2885283fd7b22f9854418946f10adda1957ace2daa924dd7ea414175"
+   "size": 592,
+   "sha256": "58a25d878d240525d469a9edeb3e21eb0fe1d6b7a98213273b2e640c086d3cb3"
   },
   {
    "path": "client/src/viewer/home/window-desk.ts",
-   "size": 13326,
-   "sha256": "c559feb19252657b5c81fab98efbbe42bbcf7bb7b4b5e6122c42f2fe9a2ee41b"
+   "size": 14303,
+   "sha256": "f38cf65467d464107ba2459af9e046ef10a8bd98d3214b628b2069c94eac262b"
   },
   {
    "path": "client/src/viewer/home/window-layout.ts",
-   "size": 2372,
-   "sha256": "81d03fa7347e0fe4269af269b6ce91440af839006e5644084d7caaac5fd7ca70"
+   "size": 2387,
+   "sha256": "c9e02ed8ef62c849dbcd82958c4017054d8cf6918b124e97dc136eb870afedcd"
   },
   {
    "path": "client/src/viewer/home/window-motion.css",
@@ -724,53 +1015,128 @@
   },
   {
    "path": "client/src/viewer/home/window-motion.ts",
-   "size": 4884,
-   "sha256": "348012c6dc00a75850e1bb807da57b49923e9a78daba95e2076ca5182168d264"
+   "size": 4899,
+   "sha256": "1ed8a6ddbf78aba42914ed1c072fbd7a709892c220d966521a994435286cd255"
   },
   {
    "path": "client/src/viewer/home/window-placement.ts",
-   "size": 3142,
-   "sha256": "ce214ed79770e241fdae9d259fbb375164d3721ef02df0c15290e200cd590e91"
+   "size": 3157,
+   "sha256": "0f41dcd7ade3ef8671f63f465e02298218158d67fdcb7cb48eef7172da7eaa53"
   },
   {
    "path": "client/src/viewer/home-scenes.d.mts",
-   "size": 376,
-   "sha256": "effb63c6b7c130ea89ec2b2cb762676be7065689674a978eeb611e085561cb77"
+   "size": 539,
+   "sha256": "7cfe5e5371df74bb7ed62e7b19589b9265af9586c287915713900dc2d6fa40ca"
   },
   {
    "path": "client/src/viewer/home-scenes.json",
-   "size": 263,
-   "sha256": "153169a03e07b35faa13deb8fd030fedbf8e347ff7a94ef1c7c2ee629c541322"
+   "size": 279,
+   "sha256": "7dbf54b8cb55ebec99aedc9cd9b618cb80a48036f344cc36310f678337a34296"
   },
   {
    "path": "client/src/viewer/home-scenes.mjs",
-   "size": 682,
-   "sha256": "a7497cada735841df9388f03140bc770fa503b2fe8c7d17fc53635d6dc52c272"
+   "size": 1047,
+   "sha256": "c8e2735206d6034e160875b83f6e286038494bb7282bb7b984a5fa464426878e"
   },
   {
    "path": "client/src/viewer/math.ts",
-   "size": 1825,
-   "sha256": "b6dcbb04df22a9d470de3656d92117b48ae796ad76e2917698321ee4635fbb51"
+   "size": 1840,
+   "sha256": "f2fa390b586ae0f6efc2a0d2b507cf5a015c224a6b8818b8d1cd0f5f50bee78b"
   },
   {
    "path": "client/src/viewer/motions.ts",
-   "size": 226,
-   "sha256": "c16083015ad1ad686c16421a6db71b239331137e68c838759c3f1d448521b0a7"
+   "size": 241,
+   "sha256": "8fcfa27c7be4fc93a597d587bf788543e2176ef474c864fff49f4a1d64e440ff"
   },
   {
    "path": "client/src/viewer/parameters.ts",
-   "size": 1774,
-   "sha256": "9183f7b6585f411ebfb8c42fd5925f2bc77c914dbb3e3812beb617f7c0734ed0"
+   "size": 1789,
+   "sha256": "a0407ba08579987317f5c58a33352af0e8be0f8ca63b3be4fe8ae6dbd21a7225"
   },
   {
    "path": "client/src/viewer/pose.ts",
-   "size": 133,
-   "sha256": "7e93b19819c80b6b76d169836a50a1a29ccb59a6503705a157b45b9feccb6ca0"
+   "size": 148,
+   "sha256": "535fdb1aa99a6b9dd4ac7298de783c579e8f0e442546a3364b1c60d6033e090c"
+  },
+  {
+   "path": "client/src/viewer/roleplay/art.ts",
+   "size": 1108,
+   "sha256": "2f389f64642b7853e764c1e6f67662a0b23edc93a4b857a18c16fb980f18ef52"
+  },
+  {
+   "path": "client/src/viewer/roleplay/contract.ts",
+   "size": 2683,
+   "sha256": "4f24334591a314c12245fb8978233c71ae868dd756d2580a94be069747468acd"
+  },
+  {
+   "path": "client/src/viewer/roleplay/controller.ts",
+   "size": 16420,
+   "sha256": "a33efe705ee0b53d864f03063ed7c413a318baba6f403541a69b4a84bc94f5eb"
+  },
+  {
+   "path": "client/src/viewer/roleplay/format-value.ts",
+   "size": 2761,
+   "sha256": "5378192c65074bdda62202a9f0813aa57befa32eec6d0c709de4f0daed10b067"
+  },
+  {
+   "path": "client/src/viewer/roleplay/icons.ts",
+   "size": 1517,
+   "sha256": "822c3ac3732c59401ed8534065ea8c41df183f7a6e4b2c9e1c76c3dadb4e8801"
+  },
+  {
+   "path": "client/src/viewer/roleplay/import-file.ts",
+   "size": 4058,
+   "sha256": "4c9d6c3b90b1e995de09a0f394331ac192479181129a1e473b147a168d9e89a1"
+  },
+  {
+   "path": "client/src/viewer/roleplay/index.ts",
+   "size": 249,
+   "sha256": "27a57d62257524aa43808aed849f0c7beaad51acef93ef3c28edc6b6aa8a97d8"
+  },
+  {
+   "path": "client/src/viewer/roleplay/markdown.ts",
+   "size": 3493,
+   "sha256": "802289b267173f90d32d4a30cc46eb5113bb3f7c1fa08ef698a2bd1ac60bb45b"
+  },
+  {
+   "path": "client/src/viewer/roleplay/panel.ts",
+   "size": 40560,
+   "sha256": "0222a795250650e8670970e002e22a65e969ce486dd4d426b13b7272f0087426"
+  },
+  {
+   "path": "client/src/viewer/roleplay/roleplay.css",
+   "size": 32007,
+   "sha256": "e1eb23a3cd6f01aa21a3679e1e0be05104365db5d94f441d584d4168ef6a5d33"
+  },
+  {
+   "path": "client/src/viewer/roleplay/security.ts",
+   "size": 2474,
+   "sha256": "9a230b4791f0f8635a212dceacc4c27e868fc2142d1b4042ce30fe39e7d94749"
+  },
+  {
+   "path": "client/src/viewer/roleplay/stage-view.ts",
+   "size": 3557,
+   "sha256": "c33d11264ad1c5ae7cbbb7a236395cce827141db47f7f18ababab88642bcad74"
+  },
+  {
+   "path": "client/src/viewer/roleplay/stats-view.ts",
+   "size": 10160,
+   "sha256": "42d0010cc72982d43c83b6f3b0bfada5619a8450048878b7317923fbcc061b7b"
+  },
+  {
+   "path": "client/src/viewer/roleplay/typewriter.ts",
+   "size": 3291,
+   "sha256": "d86399815f277444ebc07ed179a8dd62f11efce611f8c165d78d47a359febf60"
+  },
+  {
+   "path": "client/src/viewer/roleplay/vn.ts",
+   "size": 5542,
+   "sha256": "876308a0fd15667d29186e1b6a8d14abc3dfa8eabea6cb40bf2cd9fabc39947b"
   },
   {
    "path": "client/src/viewer-entry.ts",
-   "size": 191,
-   "sha256": "a3311bb17d69a6e5cfabf18a98adbcb13557ada8e8b5527b5b1d7477a884986d"
+   "size": 275,
+   "sha256": "8092b37f1a3faeedc1cd3b796d462248765ff315517a035324764e420bbeb3eb"
   },
   {
    "path": "drizzle/0002_muse_room.sql",
@@ -778,9 +1144,14 @@
    "sha256": "15eb1c8de0bfd96d326c3ff7b73614e60283ba3e99564fa74dd34c7016bc1a61"
   },
   {
+   "path": "drizzle/0003_muse_roleplay.sql",
+   "size": 462,
+   "sha256": "8483edf90a7047b67fa86562f077a43bd0057580c5f0f0c128b8300268f0fb79"
+  },
+  {
    "path": "INSTALL-PROMPT.txt",
-   "size": 1242,
-   "sha256": "1d86e3aa4a880649bbe56b45d18caef329ab1015b7b13f14b3f56eb16c54817a"
+   "size": 2519,
+   "sha256": "f7a8d66fbe7ddada542655bddbe3a95738f400b5327867907d3030afa5796f3e"
   },
   {
    "path": "package.json",
@@ -824,8 +1195,8 @@
   },
   {
    "path": "scripts/lib/voice/release.js",
-   "size": 3396,
-   "sha256": "53f6ef502b6d48c8146fdbb3393b3f02d71e03b3606d38a3d6c73c93fd6b38ea"
+   "size": 3412,
+   "sha256": "c0a5249e2683034a1e59e50cd9fcb58c2760de436be4ba7d379695914d666f5c"
   },
   {
    "path": "scripts/lib/voice/wav.js",
@@ -838,34 +1209,39 @@
    "sha256": "03faed8f28dee10a289a7c968ef501d817b9057b31cab4d67352ce541b87d7cf"
   },
   {
+   "path": "scripts/space-files.mjs",
+   "size": 2405,
+   "sha256": "f9fec2ff6e0a403767e12d5abfb5a171efc990e81804a7d2affd9ea9ee188d75"
+  },
+  {
    "path": "scripts/speak-turn.mjs",
-   "size": 8757,
-   "sha256": "5560ffdf98215d8f77be5a2d98542be38ac0d055153eb8c2b26cfd793380ab83"
+   "size": 8812,
+   "sha256": "484ae0d4c983cf08ff69155256ba10f3ba88a9f1ccaa288d3de7c9c449925392"
   },
   {
    "path": "scripts/stage-videos.mjs",
-   "size": 6920,
-   "sha256": "673a2a19662533c02eac3e2cc47b8084b87cc535155c2f2f0f4f7ba3d5a1c7e6"
+   "size": 13577,
+   "sha256": "368e4857122afd14637fc82fdea3bec608fef602362bd07e71dde33ed47f0df8"
   },
   {
    "path": "scripts/sync-usage.mjs",
-   "size": 2803,
-   "sha256": "8a1f596bcaf29448fc866dbf3dddb14ced0d99bf6b1498424450f9c7e62bcc0d"
+   "size": 3085,
+   "sha256": "fb4c94df1f497585bd80a70dc40a0ee476492cc798a0d07e3f014cd8c9530383"
   },
   {
    "path": "scripts/voice-backend.mjs",
-   "size": 6082,
-   "sha256": "d0e47c471fde788c8a1cbb5c2e658617ee94910d6846e3df3ffc770f669a0376"
+   "size": 6060,
+   "sha256": "291e0c13e8ee9f675fa7d3806cb8ab2f0b7e35cb9ca818fe8f4a4d1f69224981"
   },
   {
    "path": "scripts/voice-daemon.mjs",
-   "size": 5276,
-   "sha256": "ec54711c686752ab2e5c0736f55a3c0afa836daae96e1369306fb1dc9f2c3ed9"
+   "size": 4841,
+   "sha256": "dbe8965b2578a8c561668013eb993a815434d7b33f81b2bd77f85c87a95e276f"
   },
   {
    "path": "server/src/actions.ts",
-   "size": 15586,
-   "sha256": "327249b92622814245bd31c7215c07adf53c95a89a652aa6fc61df707f47c7f8"
+   "size": 17355,
+   "sha256": "e7cdf7102ae6f937931c5433c17f3d7738ec0c1af4e5062de4d76cdbc30e57e2"
   },
   {
    "path": "server/src/config.json",
@@ -874,31 +1250,136 @@
   },
   {
    "path": "server/src/privileged.ts",
-   "size": 2182,
-   "sha256": "84092292756af7a6a2c9244f5c126f08753453c4e01b73203c23a650d23ae635"
+   "size": 2261,
+   "sha256": "843adebae5ff2510f41ef082909815c76d78354dbff832166330c9f3016bca53"
   },
   {
    "path": "server/src/prompt.ts",
-   "size": 7204,
-   "sha256": "163f96c5f3df8af34a3c80158e89dad0f4a43c956037c1ba1191a2bf67800f80"
+   "size": 9297,
+   "sha256": "3d1eaac2c63a63b29d319031f899bb56c8675bb7ef6b798d96981b07d00a5715"
+  },
+  {
+   "path": "server/src/roleplay/contract.ts",
+   "size": 2668,
+   "sha256": "a9fd92e3c13ddc5b7246f51285bee83ee3ea98c24ed7523dcd458b886a468987"
+  },
+  {
+   "path": "server/src/roleplay/core/data.ts",
+   "size": 1722,
+   "sha256": "44aab42ff6c542548c7ecfb0c3540d014a1dcce0da2b2808ee07fa8587d2111a"
+  },
+  {
+   "path": "server/src/roleplay/core/engine.ts",
+   "size": 6576,
+   "sha256": "cd2eab5a012bd43418bc58ee505f3c48e0c5ebc1a6c81eee3586998e6ed317be"
+  },
+  {
+   "path": "server/src/roleplay/core/import.ts",
+   "size": 8383,
+   "sha256": "03d5cf4fb9979169faa79e22db7750037ced0057f57b050519eceee6aaf046a1"
+  },
+  {
+   "path": "server/src/roleplay/core/index.ts",
+   "size": 237,
+   "sha256": "8a3de80717aa36ac0efd0b4a60c1dba052e190ce790a88c3f61eb4030188cea9"
+  },
+  {
+   "path": "server/src/roleplay/core/presentation.ts",
+   "size": 28279,
+   "sha256": "70457cd491819b5424e54db2c9832bf66176e5248bc7fb557c91fd515ad2ba7c"
+  },
+  {
+   "path": "server/src/roleplay/core/prompt.ts",
+   "size": 10305,
+   "sha256": "db4f610ea0f3b73f32be474a0ec958fc6583cefcbc77a48ceb1327c58f87d0d9"
+  },
+  {
+   "path": "server/src/roleplay/core/reply.ts",
+   "size": 3666,
+   "sha256": "5187582cb404d1af4d2ee6f99beb10556c83f5ee3ca8cb477bafa248d24ba4d1"
+  },
+  {
+   "path": "server/src/roleplay/core/sanitize.ts",
+   "size": 4000,
+   "sha256": "d738ab0472a6895d5d84b9b809d1c51c048d02f3ceda19d5d7c2c49e3a0ac717"
+  },
+  {
+   "path": "server/src/roleplay/core/session.ts",
+   "size": 19096,
+   "sha256": "5c67cdb40c82a697f57e80d2edc0914e0b361bc159d353435ced0e172295be43"
+  },
+  {
+   "path": "server/src/roleplay/core/store.ts",
+   "size": 1700,
+   "sha256": "1cd4159fdb252cc8b1023d52130e9f60e961c8e7c232bee25eede56c81f46a35"
+  },
+  {
+   "path": "server/src/roleplay/core/world.ts",
+   "size": 26411,
+   "sha256": "90887b701be3aaca543b31e8eb52012449725a5fc96b16a06488ece476c92ef9"
+  },
+  {
+   "path": "server/src/roleplay/vendor/yumina-engine/engine.d.ts",
+   "size": 7169,
+   "sha256": "ef6e42e9a2599972a54d5ecd56e32aadf3d7595944a4bef9c2d56ce04a29820c"
+  },
+  {
+   "path": "server/src/roleplay/vendor/yumina-engine/engine.js",
+   "size": 514911,
+   "sha256": "1b9a9b49a19caf1f3fb9215bbfc6cf6e434b14716a7eb18777181587fea9ef06"
+  },
+  {
+   "path": "server/src/roleplay/vendor/yumina-engine/LICENSE",
+   "size": 11358,
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+   "path": "server/src/roleplay/vendor/yumina-engine/NOTICE",
+   "size": 1827,
+   "sha256": "2dc2c83053cc4acbf4f6b8fd7bab9b207516e45489c53db516f98d8d903b20c4"
+  },
+  {
+   "path": "server/src/roleplay/vendor/yumina-engine/SOURCE.json",
+   "size": 717,
+   "sha256": "25c1159c9246e1c2eb734adefbe793ff3476dbeee65ddec8267b763d27a4aea5"
+  },
+  {
+   "path": "server/src/roleplay/worlds/fog-harbor.ts",
+   "size": 6354,
+   "sha256": "4068c19b8c4aea77ee103a2bd1310571c5d5cda23b3646f1a0712cbc6438192d"
+  },
+  {
+   "path": "server/src/roleplay/worlds/index.ts",
+   "size": 86,
+   "sha256": "8ff5a348df2ac9181ec31b6eb9181c57c105a83603a037c936fcfda48aa283be"
+  },
+  {
+   "path": "server/src/roleplay/worlds/rainy-manor.ts",
+   "size": 6566,
+   "sha256": "a21f1b8f0eaa279727885dc7f02f7a0429532d428f91d6498467f0c9e2b719f0"
+  },
+  {
+   "path": "server/src/roleplay-actions.ts",
+   "size": 18182,
+   "sha256": "77b82c7b6cd7ba8602cdc2830d69eda5a37c246e30963704f13c6715d0c31b3a"
+  },
+  {
+   "path": "server/src/roleplay-core.ts",
+   "size": 203,
+   "sha256": "0d15df8e30a3c1f75fb71ff751e7db3697ac52e7d6e5fae487a636e2060967a7"
   },
   {
    "path": "server/src/schema.ts",
-   "size": 1306,
-   "sha256": "19da4a836c5cb84d474e13e021f3f700691817aa52dd8faab5b3362831767464"
+   "size": 2000,
+   "sha256": "dfe45cd74b9a6a5340084da5978191763c98ff2cfd2424f44476ccd3fb351bb5"
   },
   {
    "path": "stills/index.json",
-   "size": 413,
-   "sha256": "023dd2bceef73d40670ccdc5dfd0d76ed33043e1f7fba4c9f3911a0431f32d88"
+   "size": 273,
+   "sha256": "40ce18fbd8f9da0e10b286f8c68072fdad505e70f3e0d0435355f03a50f6c685"
   },
   {
-   "path": "stills/prone-v1/poster.webp",
-   "size": 1172380,
-   "sha256": "da41b30525fad2088511be091e701d92c0c84fa36ce2a75c838281f556e29493"
-  },
-  {
-   "path": "stills/seated-v1/poster.webp",
+   "path": "stills/seated-v3/poster.webp",
    "size": 986112,
    "sha256": "3ed871e83353272f88b1d3e9667cfebab1153428ec14c79fd827004ef287b5ff"
   },
@@ -906,6 +1387,11 @@
    "path": "stills/v2/base.webp",
    "size": 115796,
    "sha256": "602a50ea44cc0ed6e16ae796e2b4061c68d9b2a9080c344651840794470df84d"
+  },
+  {
+   "path": "UPDATE-PROMPT.txt",
+   "size": 2047,
+   "sha256": "5b499409cb1ce4af50f9618964ae126dd72dbfc61d174ae75a5b14892408b872"
   }
  ]
 }

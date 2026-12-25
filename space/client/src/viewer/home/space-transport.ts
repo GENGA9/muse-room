@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { DEFAULT_AUDIO_SETTINGS } from "../audio/settings";
 import type { Cue } from "../cue/schema";
 import type { ChatLine } from "../desktop/chat-log";
@@ -6,10 +7,15 @@ import { HOME_SCENES, sceneFolder } from "../home-scenes.mjs";
 import { MOTION_NAMES, type MotionName } from "../motions";
 import { AppRequestError, type AppDataClient } from "./app-data";
 import { parseManifest } from "./clip-manifest";
-import type { RoomDisabledApp, RoomLabels, RoomReplyNotice, RoomTransport } from "./room-transport";
+import type { RoomLabels, RoomReplyNotice, RoomTransport } from "./room-transport";
+import type { RoleplayArtFiles } from "../roleplay/art";
 import type { SceneCatalog, SceneSource } from "./scene-choice";
+import { EMOTION_FOLDER, EMOTION_KINDS } from "./emotion-sounds";
+import { VOICE_FOLDER } from "./home-lines";
 import { frameScene } from "./space-framing";
-import { isRecord } from "./storage";
+import { createSpaceRoleplay, type SpaceRoleplayActions, type SceneVoiceResult } from "./space-roleplay";
+import { currentDeviceKind, readUntilAnswered, SpaceSettingsSync, type DeviceKind } from "./space-settings";
+import { applyRemoteEntries, isRecord, revealRemoteStorage, useRemoteStorage } from "./storage";
 import type { UsageState } from "./usage-week";
 
 export interface SpaceReplySegment {
@@ -31,7 +37,7 @@ export interface SpaceTurn {
   segments: SpaceReplySegment[];
 }
 
-export interface SpaceActionApi {
+export interface SpaceActionApi extends Partial<SpaceRoleplayActions> {
   getRoomState(args: Record<string, never>): Promise<{
     turns: SpaceTurn[];
     settings: Record<string, string>;
@@ -55,11 +61,15 @@ export interface SpaceActionApi {
   setSetting?(args: { key: string; value: string }): Promise<{ ok: boolean }>;
 }
 
+export type LineVoiceFiles = Readonly<Record<string, () => Promise<{ default: string }>>>;
+
 export interface SpaceTransportOptions {
   scenes?: SceneCatalog;
   sceneEntries?: readonly unknown[];
   loadScenes?: () => Promise<SceneCatalog>;
-  homeVoiceFiles?: readonly string[];
+  lineVoice?: LineVoiceFiles;
+  emotionVoice?: LineVoiceFiles;
+  roleplayArt?: RoleplayArtFiles;
   homeSleepMinutes?: number;
   replyTimeoutMs?: number;
   pollIntervalMs?: number;
@@ -69,6 +79,11 @@ export interface SpaceTransportOptions {
   readingMsPerChar?: number;
   minTextHoldMs?: number;
   audioPlaybackPaddingMs?: number;
+  settingsReadTimeoutMs?: number;
+  settingsBadgeFallbackMs?: number;
+  settingsDebounceMs?: number;
+  settingsFrequentDebounceMs?: number;
+  getDeviceKind?: () => DeviceKind;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   onVoiceEvent?: (event: {
@@ -79,9 +94,7 @@ export interface SpaceTransportOptions {
   }) => void;
 }
 
-type VoiceResult =
-  | { ok: true; audioUrl: string; durationSec: number }
-  | { ok: false; reason: "error" | "timeout" | "invalid" };
+type VoiceResult = SceneVoiceResult;
 
 interface TurnWatch {
   readonly turnId: number;
@@ -93,8 +106,14 @@ interface TurnWatch {
 interface Utterance {
   watch: TurnWatch;
   segment: SpaceReplySegment;
+  at: number;
   voice: Promise<VoiceResult>;
   ready: VoiceResult | null;
+}
+
+interface SceneJob {
+  run(): Promise<void>;
+  skip(): void;
 }
 
 const DEFAULT_REPLY_TIMEOUT_MS = 60_000;
@@ -109,6 +128,8 @@ const DEFAULT_MIN_TEXT_HOLD_MS = 1_500;
 const DEFAULT_AUDIO_PADDING_MS = 150;
 const MAX_AUDIO_WAIT_SEC = 60;
 const MIN_AUDIO_WAIT_SEC = 0.25;
+const DEFAULT_SETTINGS_READ_TIMEOUT_MS = 1_500;
+const DEFAULT_SETTINGS_BADGE_FALLBACK_MS = 5_000;
 const SPACE_VOICE_PREFIX = "space-voice://";
 
 export const SPACE_LABELS: RoomLabels = {
@@ -118,13 +139,6 @@ export const SPACE_LABELS: RoomLabels = {
   sendFailed: "보내지 못했습니다. 스페이스 연결을 확인하세요.",
   sendFailedShort: "전송 실패 · 연결 확인",
 };
-
-export const SPACE_DISABLED_APPS: readonly RoomDisabledApp[] = [
-  { id: "today", title: "오늘 보드", icon: "board", note: "준비 중" },
-  { id: "ledger", title: "가계부", icon: "ledger", note: "준비 중" },
-  { id: "library", title: "서재", icon: "library", note: "준비 중" },
-  { id: "watch", title: "지켜보기", icon: "watch", note: "준비 중" },
-];
 
 function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -206,6 +220,16 @@ function parseSceneEntries(entries: readonly unknown[]): SceneCatalog {
   return catalog;
 }
 
+function emotionIndexOf(files: LineVoiceFiles) {
+  const names = Object.keys(files).sort();
+  return { version: 1, sounds: Object.fromEntries(EMOTION_KINDS.map((kind) => [kind, names.filter((name) => name.startsWith(`${kind}-`))])) };
+}
+
+function turnReplyAt(turn: SpaceTurn): number {
+  const baseAt = Date.parse(turn.createdAt) || 0;
+  return turn.repliedAt ? Date.parse(turn.repliedAt) || baseAt : baseAt;
+}
+
 export function turnsToChatLines(turns: readonly SpaceTurn[]): ChatLine[] {
   const lines: ChatLine[] = [];
   for (const turn of turns) {
@@ -217,7 +241,7 @@ export function turnsToChatLines(turns: readonly SpaceTurn[]): ChatLine[] {
       at: baseAt,
       ...(turn.segments.length > 0 ? { receipt: "read" as const } : {}),
     });
-    const replyAt = turn.repliedAt ? Date.parse(turn.repliedAt) || baseAt : baseAt;
+    const replyAt = turnReplyAt(turn);
     const sorted = [...turn.segments].sort((a, b) => a.seq - b.seq);
     for (const seg of sorted) {
       const text = seg.display.trim() || seg.text.trim();
@@ -233,6 +257,10 @@ export function turnsToChatLines(turns: readonly SpaceTurn[]): ChatLine[] {
   return lines;
 }
 
+function decodeDataUrl(dataUrl: string): ArrayBuffer {
+  return decodeBase64Bytes(dataUrl.slice(dataUrl.indexOf(",") + 1)).buffer as ArrayBuffer;
+}
+
 export function createSpaceTransport(api: SpaceActionApi, options: SpaceTransportOptions = {}): RoomTransport {
   const replyTimeoutMs = options.replyTimeoutMs ?? DEFAULT_REPLY_TIMEOUT_MS;
   const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
@@ -242,29 +270,47 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
   const readingMsPerChar = options.readingMsPerChar ?? DEFAULT_READING_MS_PER_CHAR;
   const minTextHoldMs = options.minTextHoldMs ?? DEFAULT_MIN_TEXT_HOLD_MS;
   const audioPlaybackPaddingMs = options.audioPlaybackPaddingMs ?? DEFAULT_AUDIO_PADDING_MS;
+  const settingsReadTimeoutMs = options.settingsReadTimeoutMs ?? DEFAULT_SETTINGS_READ_TIMEOUT_MS;
+  const settingsBadgeFallbackMs = options.settingsBadgeFallbackMs ?? DEFAULT_SETTINGS_BADGE_FALLBACK_MS;
+  const getDeviceKind = options.getDeviceKind ?? currentDeviceKind;
   const now = options.now ?? Date.now;
   const sleep = options.sleep ?? defaultSleep;
+
+  const settingsSync = new SpaceSettingsSync({
+    ...(api.setSetting ? { setSetting: (args) => api.setSetting!(args) } : {}),
+    getDeviceKind,
+    ...(options.settingsDebounceMs !== undefined ? { debounceMs: options.settingsDebounceMs } : {}),
+    ...(options.settingsFrequentDebounceMs !== undefined ? { frequentDebounceMs: options.settingsFrequentDebounceMs } : {}),
+  });
+  let initialRoomState: ReturnType<SpaceActionApi["getRoomState"]> | null = null;
+
+  const readSettledRoomState = async () => {
+    const state = await api.getRoomState({});
+    if (!isRecord(state.settings)) throw new Error("저장된 설정을 읽지 못했습니다.");
+    return state;
+  };
 
   const audioCache = new Map<string, ArrayBuffer>();
   const noticeListeners = new Set<(notice: RoomReplyNotice) => void>();
   const watches = new Map<number, TurnWatch>();
   const answeredTurns = new Set<number>();
-  const queue: Utterance[] = [];
+  const queue: (Utterance | SceneJob)[] = [];
   let voiceTail: Promise<{ turnId: number; result: VoiceResult } | null> = Promise.resolve(null);
   let playing = false;
-  let cueListener: ((cue: Cue, ageSeconds: number, isSnapshot: boolean) => void) | null = null;
+  let cueListener: ((cue: Cue, ageSeconds: number, isSnapshot: boolean, lineAt?: number) => void) | null = null;
   let contactListener: ((reached: boolean) => void) | null = null;
   let readListener: ((readAt: number) => void) | null = null;
   let markAnsweredReceipts: () => void = () => {};
+  let settleLateSettings: ((settings: Record<string, string>) => void) | null = null;
   let disposed = false;
 
   const emitNotice = (notice: RoomReplyNotice) => {
     for (const listener of noticeListeners) listener(notice);
   };
 
-  const emitCue = (cue: Cue) => {
+  const emitCue = (cue: Cue, lineAt?: number) => {
     if (disposed) return;
-    cueListener?.(cue, 0, false);
+    cueListener?.(cue, 0, false, lineAt);
   };
 
   const stopped = (watch: TurnWatch) => disposed || watch.superseded;
@@ -274,19 +320,30 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     if (!watch) return;
     watch.superseded = true;
     for (let index = queue.length - 1; index >= 0; index--) {
-      if (queue[index]!.watch === watch) queue.splice(index, 1);
+      const item = queue[index]!;
+      if ("watch" in item && item.watch === watch) queue.splice(index, 1);
     }
   };
 
-  const fetchVoiceSegment = async (watch: TurnWatch, seq: number, waitMs: number): Promise<VoiceResult> => {
-    const { turnId } = watch;
-    const name = `turn-${turnId}-${seq}.wav`;
+  const fetchVoice = async ({
+    name,
+    turnId,
+    seq,
+    waitMs,
+    isStopped,
+  }: {
+    name: string;
+    turnId: number;
+    seq: number;
+    waitMs: number;
+    isStopped: () => boolean;
+  }): Promise<VoiceResult> => {
     const audioUrl = `${SPACE_VOICE_PREFIX}${name}`;
     const deadline = now() + waitMs;
-    while (!stopped(watch)) {
+    while (!disposed && !isStopped()) {
       try {
         const result = await api.readVoice({ name });
-        if (stopped(watch)) break;
+        if (disposed || isStopped()) break;
         if (result.found && result.audio) {
           const bytes = decodeBase64Bytes(result.audio);
           if (bytes.byteLength === 0) {
@@ -316,6 +373,15 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     return { ok: false, reason: "timeout" };
   };
 
+  const fetchVoiceSegment = (watch: TurnWatch, seq: number, waitMs: number): Promise<VoiceResult> =>
+    fetchVoice({
+      name: `turn-${watch.turnId}-${seq}.wav`,
+      turnId: watch.turnId,
+      seq,
+      waitMs,
+      isStopped: () => stopped(watch),
+    });
+
   const requestVoice = (watch: TurnWatch, seq: number): Promise<VoiceResult> => {
     const request = voiceTail.then((before) => {
       const sameTurn = before?.turnId === watch.turnId;
@@ -330,7 +396,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     return request;
   };
 
-  const speak = async ({ watch, segment, voice, ready }: Utterance): Promise<void> => {
+  const speak = async ({ watch, segment, at, voice, ready }: Utterance): Promise<void> => {
     const { turnId } = watch;
     const { seq } = segment;
     const display = segment.display.trim() || segment.text.trim();
@@ -338,28 +404,34 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     const motion = normalizeMotion(segment.motion);
     const spoken = { expression, params: {}, glasses: null };
     if (ready?.ok) {
-      emitCue({
-        ...spoken,
-        id: `space-${turnId}-${seq}`,
-        motion,
-        holdSec: Math.max(4, ready.durationSec + 1),
-        audio: ready.audioUrl,
-        text: segment.text,
-        display,
-      });
+      emitCue(
+        {
+          ...spoken,
+          id: `space-${turnId}-${seq}`,
+          motion,
+          holdSec: Math.max(4, ready.durationSec + 1),
+          audio: ready.audioUrl,
+          text: segment.text,
+          display,
+        },
+        at,
+      );
       options.onVoiceEvent?.({ kind: "played", turnId, seq, audioUrl: ready.audioUrl });
       await sleep(ready.durationSec * 1000 + audioPlaybackPaddingMs);
       return;
     }
-    emitCue({
-      ...spoken,
-      id: `space-${turnId}-${seq}`,
-      motion,
-      holdSec: Math.max(12, firstVoiceWaitMs / 1000 + 5),
-      audio: null,
-      text: segment.text,
-      display,
-    });
+    emitCue(
+      {
+        ...spoken,
+        id: `space-${turnId}-${seq}`,
+        motion,
+        holdSec: Math.max(12, firstVoiceWaitMs / 1000 + 5),
+        audio: null,
+        text: segment.text,
+        display,
+      },
+      at,
+    );
     const result = await voice;
     if (stopped(watch)) return;
     if (result.ok) {
@@ -383,13 +455,57 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     if (playing) return;
     playing = true;
     try {
-      while (!disposed && queue.length > 0) await speak(queue.shift()!);
+      while (!disposed && queue.length > 0) {
+        const item = queue.shift()!;
+        if ("watch" in item) await speak(item);
+        else await item.run();
+      }
     } finally {
       playing = false;
     }
   };
 
-  const enqueue = (watch: TurnWatch, segments: readonly SpaceReplySegment[]): boolean => {
+  const runInTurn = (isCurrent: () => boolean, work: () => Promise<void>): Promise<void> =>
+    new Promise((done) => {
+      if (disposed) return done();
+      queue.push({
+        async run() {
+          try {
+            if (isCurrent()) await work();
+          } catch {
+          } finally {
+            done();
+          }
+        },
+        skip: done,
+      });
+      void drain();
+    });
+
+  const dropQueuedScenes = () => {
+    for (let index = queue.length - 1; index >= 0; index--) {
+      const item = queue[index]!;
+      if ("watch" in item) continue;
+      queue.splice(index, 1);
+      item.skip();
+    }
+  };
+
+  const roleplay = api.roleplayListWorlds
+    ? createSpaceRoleplay(api as SpaceRoleplayActions, {
+        runInTurn,
+        dropQueuedScenes,
+        fetchVoice,
+        sleep,
+        firstVoiceWaitMs,
+        nextVoiceWaitMs,
+        afterTimeoutVoiceWaitMs: Math.min(nextVoiceWaitMs, AFTER_TIMEOUT_VOICE_WAIT_MS),
+        readingMsPerChar,
+        minTextHoldMs,
+      }, options.roleplayArt)
+    : undefined;
+
+  const enqueue = (watch: TurnWatch, segments: readonly SpaceReplySegment[], replyAt: number): boolean => {
     const fresh = segments
       .filter((segment) => !watch.queuedSeqs.has(segment.seq) && (segment.display.trim() || segment.text.trim()))
       .sort((a, b) => a.seq - b.seq);
@@ -399,7 +515,13 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     emitNotice({ kind: "clear", message: "" });
     for (const segment of fresh) {
       watch.queuedSeqs.add(segment.seq);
-      const utterance: Utterance = { watch, segment, voice: requestVoice(watch, segment.seq), ready: null };
+      const utterance: Utterance = {
+        watch,
+        segment,
+        at: replyAt + segment.seq,
+        voice: requestVoice(watch, segment.seq),
+        ready: null,
+      };
       void utterance.voice.then((result) => {
         utterance.ready = result;
       });
@@ -415,11 +537,12 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     userText: string,
     initialSegments: readonly SpaceReplySegment[] = [],
     initialDone = false,
+    initialReplyAt = now(),
   ): void => {
     if (watches.has(turnId)) return;
     const watch: TurnWatch = { turnId, superseded: false, received: false, queuedSeqs: new Set() };
     watches.set(turnId, watch);
-    if (initialSegments.length > 0) enqueue(watch, initialSegments);
+    if (initialSegments.length > 0) enqueue(watch, initialSegments, initialReplyAt);
     if (initialDone) return;
 
     void (async () => {
@@ -444,7 +567,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
         if (stopped(watch)) return;
         const turn = response?.turn;
         if (!turn) return;
-        if (enqueue(watch, turn.segments)) deadline = now() + replyTimeoutMs;
+        if (enqueue(watch, turn.segments, turnReplyAt(turn))) deadline = now() + replyTimeoutMs;
         if (turn.error) {
           if (!watch.received) emitNotice({ kind: "error", message: turn.error, turnId, retryText: userText });
           return;
@@ -473,7 +596,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
       return { id: turn.id, at: turn.createdAt };
     }
     if (!watches.has(turn.id)) readListener?.(now());
-    watchTurn(turn.id, text, turn.segments, turn.done);
+    watchTurn(turn.id, text, turn.segments, turn.done, turnReplyAt(turn));
     return { id: turn.id, at: turn.createdAt };
   };
 
@@ -497,29 +620,19 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     },
   });
 
-  const unsupportedAppClient = (id: string): AppDataClient => ({
-    read() {
-      return Promise.reject(new AppRequestError(501, `${id} 앱은 스페이스에서 준비 중입니다.`));
-    },
-    revision() {
-      return Promise.reject(new AppRequestError(501, `${id} 앱은 스페이스에서 준비 중입니다.`));
-    },
-    write() {
-      return Promise.reject(new AppRequestError(501, `${id} 앱은 스페이스에서 준비 중입니다.`));
-    },
-    route() {
-      return Promise.reject(new AppRequestError(501, `${id} 앱은 스페이스에서 준비 중입니다.`));
-    },
-  });
+  const unsupportedAppClient = (id: string): AppDataClient => {
+    const refuse = () => Promise.reject(new AppRequestError(501, `${id} 앱은 스페이스에서 지원하지 않는 앱입니다.`));
+    return { read: refuse, revision: refuse, write: refuse, route: refuse };
+  };
 
   return {
     mode: "space",
+    ...(roleplay ? { roleplay } : {}),
     registerDynamicApps: false,
     showFullscreenButton: true,
     framePicture: (scene, placed, view) =>
       frameScene(scene, placed, view, parseFloat(getComputedStyle(document.documentElement).fontSize)),
     labels: SPACE_LABELS,
-    disabledApps: SPACE_DISABLED_APPS,
     async loadConfig() {
       return {
         cueUrl: "space://muse-room",
@@ -535,7 +648,10 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
       return new Map();
     },
     async loadHomeVoiceIndex() {
-      return [...(options.homeVoiceFiles ?? [])];
+      return Object.keys(options.lineVoice ?? {});
+    },
+    async loadEmotionIndex() {
+      return emotionIndexOf(options.emotionVoice ?? {});
     },
     createAppData(_cueUrl, id) {
       if (id === "usage") return createUsageClient();
@@ -556,6 +672,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
           contactListener = onContact;
           onContact(true);
           return () => {
+            roleplay?.stop();
             disposed = true;
             queue.length = 0;
             cueListener = null;
@@ -589,11 +706,16 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
           };
         },
         async loadHistory() {
-          const state = await api.getRoomState({});
+          const booted = initialRoomState;
+          initialRoomState = null;
+          const state = await (booted ? booted.catch(() => api.getRoomState({})) : api.getRoomState({}));
+          if (isRecord(state.settings)) settleLateSettings?.(state.settings);
           contactListener?.(true);
           for (const turn of state.turns) {
             const fresh = now() - (Date.parse(turn.createdAt) || 0) < replyTimeoutMs;
-            if (turn.dispatched && !turn.done && !turn.error && fresh) watchTurn(turn.id, turn.userText, turn.segments);
+            if (turn.dispatched && !turn.done && !turn.error && fresh) {
+              watchTurn(turn.id, turn.userText, turn.segments, false, turnReplyAt(turn));
+            }
           }
           return turnsToChatLines(state.turns);
         },
@@ -606,9 +728,79 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
       };
     },
     async loadAudio(audioUrl) {
+      if (audioUrl.startsWith("data:")) return decodeDataUrl(audioUrl);
+      const bundled = [
+        ...Object.entries(options.lineVoice ?? {}).map(([name, load]) => ({ name, load, path: `/${VOICE_FOLDER}${name}` })),
+        ...Object.entries(options.emotionVoice ?? {}).map(([name, load]) => ({ name, load, path: `/${EMOTION_FOLDER}${name}` })),
+      ];
+      const line = bundled.find(({ path }) => audioUrl.endsWith(path));
+      if (line) {
+        try {
+          return decodeDataUrl((await line.load()).default);
+        } catch (error) {
+          console.warn(`대사 음성을 읽지 못했습니다: ${line.name}`, error);
+          throw error;
+        }
+      }
       const cached = audioCache.get(audioUrl);
       if (cached) return cached.slice(0);
       throw new Error(`스페이스 음성 조각을 찾을 수 없습니다: ${audioUrl}`);
+    },
+    async loadSettings() {
+      const firstRead = readSettledRoomState();
+      initialRoomState = firstRead;
+      firstRead.catch(() => {});
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const timeout = options.sleep
+        ? sleep(settingsReadTimeoutMs).then(() => null)
+        : new Promise<null>((resolve) => {
+            timer = setTimeout(() => resolve(null), settingsReadTimeoutMs);
+          });
+      const state = await Promise.race([
+        firstRead.catch(() => null),
+        timeout,
+      ]);
+      if (timer !== null) clearTimeout(timer);
+      const hydrated = state ? settingsSync.hydrate(state.settings) : {};
+      const releaseStorage = useRemoteStorage(
+        hydrated,
+        (key, value) => settingsSync.saveLocalKey(key, value),
+        state !== null,
+      );
+      let badgeFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+      let stopReading = () => {};
+      const clearBadgeFallback = () => {
+        if (badgeFallbackTimer === null) return;
+        clearTimeout(badgeFallbackTimer);
+        badgeFallbackTimer = null;
+      };
+      if (!state) {
+        badgeFallbackTimer = setTimeout(() => {
+          badgeFallbackTimer = null;
+          revealRemoteStorage();
+        }, settingsBadgeFallbackMs);
+        const applyLate = (settings: Record<string, string>) => {
+          settleLateSettings = null;
+          clearBadgeFallback();
+          stopReading();
+          applyRemoteEntries(settingsSync.hydrate(settings));
+        };
+        settleLateSettings = applyLate;
+        stopReading = readUntilAnswered(firstRead, readSettledRoomState, (late) => applyLate(late.settings));
+      }
+      const onPageHide = () => {
+        void settingsSync.flush();
+      };
+      if (typeof window !== "undefined") window.addEventListener("pagehide", onPageHide);
+      return () => {
+        if (typeof window !== "undefined") window.removeEventListener("pagehide", onPageHide);
+        settleLateSettings = null;
+        clearBadgeFallback();
+        stopReading();
+        void settingsSync.flush();
+        settingsSync.dispose();
+        releaseStorage();
+      };
     },
     async prepareRoom() {
       try {

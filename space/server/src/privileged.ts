@@ -2,10 +2,12 @@ import { definePrivilegedContracts, definePrivilegedHandlers, z } from "@hatch/s
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+export const VOICE_FILE_NAME = /^(?:turn-\d+-\d+|rp-[a-z0-9]{1,64}-\d+-\d+)\.wav$/;
+
 export const contracts = definePrivilegedContracts({
   readVoice: {
     request: z.object({
-      name: z.string().regex(/^turn-\d+-\d+\.wav$/),
+      name: z.string().regex(VOICE_FILE_NAME),
       since: z.number().optional(),
     }),
     response: z.object({

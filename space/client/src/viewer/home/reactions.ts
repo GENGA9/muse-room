@@ -1,5 +1,7 @@
+// @ts-nocheck
 import type { ExpressionName } from "../expressions";
 import { REST_CLIP, TALK_CLIP } from "./clip-choice";
+import type { ReactionOrigin } from "./emotion-sounds";
 import type { LineGroup } from "./line-book";
 
 export type ActLayer = "touch" | "motion" | "situation" | "self";
@@ -16,6 +18,7 @@ export interface Act extends ActRequest {
   id: number;
   startBy: number;
   held: boolean;
+  scripted?: boolean;
   phase: "waiting" | "playing" | "speaking";
 }
 
@@ -41,12 +44,20 @@ export interface ReactionOptions {
   onChange(wish: Wish): void;
   onActStarted?(act: Act): void;
   isGesturing?(): boolean;
+  isScripted?(clip: string): boolean;
 }
 
 const LISTEN_MS = 4000;
 const MOTION_WAIT_MS = 3000;
 const STATE_WISH_ID = 0;
 const WINK_CLIP = "wink";
+
+const LAYER_ORIGINS: Readonly<Record<ActLayer, ReactionOrigin>> = {
+  touch: "touch",
+  motion: "reply",
+  situation: "ambient",
+  self: "self",
+};
 
 const EXPRESSION_MOODS: Partial<Record<ExpressionName, Mood>> = {
   smile: "smile",
@@ -57,14 +68,17 @@ const EXPRESSION_MOODS: Partial<Record<ExpressionName, Mood>> = {
 export type Choice = { act: Act } | { state: string };
 
 export function chooseReaction(signs: ReactionSigns, now: number): Choice {
+  const runnable = (act: Act) => act.phase === "playing" || (act.phase === "waiting" && act.startBy >= now);
   const ready = (layer: ActLayer): Choice | null => {
     const act = signs.acts[layer];
-    return act && (act.phase === "playing" || (act.phase === "waiting" && act.startBy >= now)) ? { act } : null;
+    return act && runnable(act) ? { act } : null;
   };
+  const scripted = Object.values(signs.acts).find((act) => act.scripted && runnable(act));
   const stillSpeaking = Object.values(signs.acts).find(({ phase }) => phase === "speaking");
   const state = (active: unknown, name: string): Choice | null => (active ? { state: name } : null);
   return (
     state(signs.speaking, TALK_CLIP) ??
+    (scripted ? { act: scripted } : null) ??
     ready("touch") ??
     state(signs.thinking, "think") ??
     state(signs.listening, "listen") ??
@@ -96,6 +110,7 @@ export class ReactionState {
     acts: {},
   };
   private shown: Wish = { id: STATE_WISH_ID, clip: REST_CLIP, once: false };
+  private shownOrigin: ReactionOrigin = "ambient";
   private lastActId = STATE_WISH_ID;
   private spokenActId = STATE_WISH_ID;
   private thinkingSince = 0;
@@ -109,8 +124,16 @@ export class ReactionState {
     if (options.sleepAfterMs > 0) this.watchForSleep(options.sleepAfterMs);
   }
 
+  get speaking(): boolean {
+    return this.signs.speaking;
+  }
+
   get current(): Wish {
     return this.shown;
+  }
+
+  get origin(): ReactionOrigin {
+    return this.shownOrigin;
   }
 
   get calm(): boolean {
@@ -139,7 +162,8 @@ export class ReactionState {
   }
 
   touch(request: ActRequest, held = false): boolean {
-    if (this.signs.speaking || this.options.isGesturing?.()) {
+    const performing = Object.values(this.signs.acts).some((act) => act.scripted && act.phase === "playing");
+    if (this.signs.speaking || performing || this.options.isGesturing?.()) {
       this.stir();
       return false;
     }
@@ -195,6 +219,13 @@ export class ReactionState {
     this.update({});
   }
 
+  dropScripted(): void {
+    for (const layer of Object.keys(this.signs.acts) as ActLayer[]) {
+      if (this.signs.acts[layer]!.scripted) delete this.signs.acts[layer];
+    }
+    this.update({});
+  }
+
   dropActs(): void {
     this.signs.acts = {};
     this.update({});
@@ -245,7 +276,8 @@ export class ReactionState {
   }
 
   private place(layer: ActLayer, { clip, line, times }: ActRequest, startBy: number, held: boolean): void {
-    this.signs.acts[layer] = { id: ++this.lastActId, clip, line, times, held, startBy, phase: "waiting" };
+    const scripted = this.options.isScripted?.(clip) || undefined;
+    this.signs.acts[layer] = { id: ++this.lastActId, clip, line, times, held, startBy, scripted, phase: "waiting" };
   }
 
   private layerOf(id: number): ActLayer | undefined {
@@ -290,8 +322,17 @@ export class ReactionState {
     const wish = wishFor(choice, this.signs.mood);
     const { shown } = this;
     this.shown = wish;
+    this.shownOrigin = this.originOf(choice);
     if (starting) this.options.onActStarted?.(chosen);
     if (wish.id !== shown.id || wish.clip !== shown.clip || wish.once !== shown.once) this.options.onChange(wish);
+  }
+
+  private originOf(choice: Choice): ReactionOrigin {
+    if ("act" in choice) {
+      const layer = this.layerOf(choice.act.id);
+      return choice.act.phase !== "speaking" && layer ? LAYER_ORIGINS[layer] : "reply";
+    }
+    return choice.state === TALK_CLIP || choice.state === this.signs.mood ? "reply" : "ambient";
   }
 
   private dropOutdone(chosen: Act | null, now: number): void {

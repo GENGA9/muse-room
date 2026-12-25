@@ -15,10 +15,12 @@ description: Meta Muse 스페이스 안에 '뮤즈 룸' 1단계(방 화면·대�
 - 에이전트가 부르는 액션(`saveReply`, `voiceReady`)은 `ctx.invalidateQueries()`를 부르지 않는다(부르면 화면이 새로고침된다).
 - 영상은 **번들에 가져오기(import)** 해서 `assets/<이름>-<해시>` 주소로 재생한다. `shared/`의 영상은 주소로 열 수 없고, `public` 폴더 방식은 확인된 적이 없다.
 - 번들 파일 하나는 **16,777,216바이트**까지만 재생된다. 넘으면 빌드는 되지만 재생이 실패한다. 설치 스크립트가 넘는 파일을 거부한다.
-- 번들 전체는 **약 138MB까지** 빌드·재생을 확인했다(그 위는 시험하지 않았고 MB/MiB 단위는 불명). 4단계 미디어 합계는 136,226,111바이트라 여유가 거의 없다.
+- 번들 전체는 **약 138MB까지** 빌드·재생을 확인했다(그 위는 시험하지 않았고, 스크립트는 전체 미디어 합계 한도를 **2,000,000,000바이트(2GB)**로 둔다). 2단계(`seated-v3` 전체, 입장 인사 영상 조각 3개와 음성 2개 포함) 미디어 합계는 106,009,954바이트이고, 롤플레잉 배경 그림 7,303,826바이트와 짧은 대사 음성(번들에서 약 8,852,840바이트)이 더해져 번들에 들어가는 미디어는 122,166,620바이트다. 기본 설치인 3단계는 여기에 엎드린 자세 `prone-v2`가 더해지며 그 크기는 아직 재지 않았다(**확인한 138MB를 넘을 수 있다**). 레거시 `v2`까지 넣는 4단계도 **확인한 138MB를 넘는다**. 138MB 위에서 빌드·게시·재생이 막히면 실패한 단계와 `totalBytes`·`largestFile`·오류 문구를 그대로 알려 달라.
 - 액션이 파일을 읽어 돌려주는 크기는 12MB는 되고 13MB는 실패했다.
 - PC 실기기에서 `requestFullscreen`은 permissions policy로 거부됐다.
-- 아직 옮기지 않은 앱(오늘 보드·가계부·서재·지켜보기)과 독립 아바타 모드는 화면에 `준비 중`으로만 둔다.
+- 아직 옮기지 않은 앱(오늘 보드·가계부·서재·지켜보기)은 메뉴에 넣지 않고, 그 앱을 여는 배경 자리(책장)도 만들지 않는다.
+- 설정의 [모드]에서 **앉은 자세(`seated`, 기본)**와 **엎드린 자세(`prone`, 영상 폴더 `prone-v2`)**를 고른다. 고른 모드는 저장되어 새로고침해도 유지된다. `prone-v2` 영상이 설치에 없으면 '엎드린 자세'는 '준비 중'으로 눌리지 않는다.
+- 가까이(`close`)·옛 엎드린 영상(`prone-v1`)·독립 아바타는 레거시로 설정 화면에서 숨긴다. 가까이는 4단계를 설치했을 때 주소의 `?scene=close`로 열린다. `prone-v1`은 설치하지 않는다.
 
 ## 0. 저장소 받기 또는 최신화
 
@@ -29,7 +31,7 @@ REPO_DIR="$HOME/workspace/muse-room"
 if [ -d "$REPO_DIR/.git" ]; then
   git -C "$REPO_DIR" pull -q --ff-only
 else
-  git clone -q --depth 1 "https://github.com/GENGA9/muse-room" "$REPO_DIR"
+  git clone -q --depth 1 "https://github.com/GENGA9/muse-room.git" "$REPO_DIR"
 fi
 git -C "$REPO_DIR" log -1 --format='%h %cI %s'
 ls "$REPO_DIR/space"
@@ -70,14 +72,20 @@ ls "$REPO_DIR/space"
 | `client/src/App.tsx`, `viewer-entry.ts`, `space.css` | `client/src/` | 화면 껍데기와 스페이스 전용 배치 |
 | `client/src/scene-media.ts`, `media-types.d.ts` | `client/src/` | 영상 목록(처음에는 빈 표)과 `mp4`·`webp`·`png`·`svg` 타입 선언 |
 | `client/src/viewer/` | `client/src/viewer/` | 뮤즈 룸 화면 코드 |
+| `client/src/line-voice.ts` | `client/src/` | 짧은 대사 음성 목록(처음에는 빈 표). `App.tsx`가 불러오므로 함께 복사하고, 음성은 5번의 `stage-videos.mjs`가 채운다 |
+| `client/src/emotion-voice.ts` | `client/src/` | 감정 소리 목록(처음에는 빈 표). `App.tsx`가 불러오므로 함께 복사하고, 소리는 5번의 `stage-videos.mjs`가 채운다 |
+| `client/src/roleplay-art.ts`, `client/src/art/` 폴더 전체 | `client/src/` | 롤플레잉 장소 배경(·인물) 그림과 그 목록. `App.tsx`가 불러오므로 함께 복사한다 |
 | `server/src/actions.ts`, `privileged.ts`, `prompt.ts`, `schema.ts` | `server/src/` | 서버 액션·DB 표 |
+| `server/src/roleplay-actions.ts`, `roleplay-core.ts` | `server/src/` | 롤플레잉 액션 |
+| `server/src/roleplay/` 폴더 전체 | `server/src/roleplay/` | 롤플레잉 진행 코드·기본 세계·엔진. `LICENSE`·`NOTICE`도 함께 둔다 |
 | `server/src/config.json` | `server/src/config.json` | 아래 경로 수정 |
 | `drizzle/0002_muse_room.sql` | `drizzle/` | 첫 마이그레이션 뒤 번호 유지 |
+| `drizzle/0003_muse_roleplay.sql` | `drizzle/` | 롤플레잉 표(`roleplay_sessions`, `roleplay_worlds`) |
 
 **덮어쓰지 말 것(틀 유지):** `client/src/main.tsx`, `client/src/api.ts`, `client/src/spaceTarget.ts`, `package.json`(`<REPO>/package.json`은 스크립트용이라 복사하지 않는다), 빌드 설정, `drizzle/0001_*.sql`, `space.json`의 `slug`/`platformVersion`/`entry`/`runtime`.
 
 추가 작업:
-1. `<SPACE>/server/src/config.json`의 `install.spaceDir`를 `<SPACE>`로, `install.scriptsDir`를 `<REPO>/scripts`로, `install.voiceHome`을 방 데이터 폴더(기본 `$HOME/.muse-room`, `bash "$REPO_DIR/home.sh"`가 알려 준다)의 **절대 경로**로 맞춘다.
+1. `<SPACE>/server/src/config.json`의 `install.spaceDir`를 `<SPACE>`로, `install.scriptsDir`를 `<REPO>/scripts`로, `install.voiceHome`을 방 데이터 폴더(기본 `$HOME/.muse-room`. 옛 방을 `MUSE_ROOM_HOME`으로 다른 폴더에 설치했거나, `$HOME/.muse-room`이 없고 `/home/hatch/.muse-room`이 있으면 그 폴더)의 **절대 경로**로 맞춘다.
 2. `<SPACE>/space.json`의 `name`을 `"뮤즈 룸"`, `description`을 `"뮤즈와 방에서 글과 목소리로 대화하는 스페이스"`로 맞춘다.
 3. 공유 폴더를 만든다:
    ```sh
@@ -94,34 +102,40 @@ ls "$REPO_DIR/space"
 ## 4. 0단계 빌드 확인 (영상 없음)
 
 영상을 넣기 전에 스페이스 빌드·게시 도구로 빌드하고 화면을 연다.
-- 확인: 영상 없이 기본 배경으로 방이 열리고, 대사창·메신저 창·메뉴(준비 중 앱 포함)가 보인다.
+- 확인: 영상 없이 기본 배경으로 방이 열리고, 대사창·메신저 창·메뉴(대화·할 일·알림·설정·롤플레잉)가 보인다.
 - 전체 화면 버튼은 화면이 허용할 때만 구석에 작게 나타나고, 눌렀는데 거부되면 사라진다. 둘 다 정상이다.
 
 ## 5. 단계별 영상 설치
 
-**영상 화질은 낮추지 않는다.** 단계마다 `stage-videos.mjs` 실행 → 스페이스 빌드 → 화면 재생 확인을 반복한다.
+**영상 화질은 낮추지 않는다.** 기본 설치는 **0단계 → 1단계 → 2단계 → 3단계**에서 끝낸다(2단계까지가 앉은 자세 전체 약 106MB, 3단계에서 엎드린 자세를 더한다). 단계마다 `stage-videos.mjs` 실행 → 스페이스 빌드 → 화면 재생 확인을 반복한다. 앉은 장면만 설치하려면 2단계에서 끝낸다. **4단계는 레거시 모드(`?scene=close`)를 일부러 넣을 때만** 실행한다. 저장소에 `prone-v2`가 아직 없으면 3단계는 앉은 자세만 넣고 그 사실을 화면에 알리며 성공한다.
 
 ```sh
 node "<REPO>/scripts/stage-videos.mjs" --space "<SPACE>" --stage 1
+node "<REPO>/scripts/stage-videos.mjs" --space "<SPACE>" --stage 2
+node "<REPO>/scripts/stage-videos.mjs" --space "<SPACE>" --stage 3
 ```
 
-| 단계 | 들어가는 장면 | 미디어 누적 크기(바이트) | 직전 단계 대비 |
-| --- | --- | ---: | ---: |
-| `--stage 0` | 영상 없음 | 0 | - |
-| `--stage 1` | `v2`의 `idle.mp4` + 정지 그림 | 6,739,744 | +6,739,744 |
-| `--stage 2` | `v2` 전체 | 55,017,620 | +48,277,876 |
-| `--stage 3` | `prone-v1` 추가 | 61,218,452 | +6,200,832 |
-| `--stage 4` | `seated-v1` 추가 | 136,226,111 | +75,007,659 |
+| 단계 | 들어가는 장면 | 구분 | 미디어 누적 크기(바이트) | 직전 단계 대비 |
+| --- | --- | --- | ---: | ---: |
+| `--stage 0` | 영상 없음 | 기본 확인 | 0 | - |
+| `--stage 1` | `seated-v3`의 `idle.mp4` + 정지 그림 | 기본 중간 | 9,866,969 | +9,866,969 |
+| `--stage 2` | `seated-v3` 전체 | 앉은 자세 완료 | 106,009,954 | +96,142,985 |
+| `--stage 3` | `prone-v2` 추가 | **기본 완료** | 아직 재지 않음 | 아직 재지 않음 |
+| `--stage 4` | `v2` 추가 | 레거시 선택(138MB 초과, 미확인) | 3단계 값 + 55,017,620 | +55,017,620 |
 
+- 위 표는 `stage-videos.mjs`가 넣는 크기만 센다. 롤플레잉 배경 그림(`client/src/art/`, 17장 7,303,826바이트)은 단계와 상관없이 번들에 함께 들어가므로 번들에 들어가는 미디어는 표의 값에 이만큼을 더한다(대사 음성까지 2단계 122,166,620바이트). 인물 그림(`roleplay-art/portraits/`)이 있는 판은 그만큼 더 커진다. 2026-12-25에 잰 12장은 11,087,454바이트(그림 합계 18,391,280바이트, 대사 음성까지 2단계 133,254,074바이트)이며 그림이 바뀌면 달라진다. 실제 값은 묶음을 만들 때 출력되는 `롤플레잉 그림` 줄을 따른다.
+- `stage-videos.mjs`는 0단계를 포함한 모든 단계에서 짧은 대사 음성 20개(wav 6,639,280바이트)를 `client/src/line-voice/`의 대사별 파일(번들에서 `data:` 문자열 약 8,852,840바이트)과 `client/src/line-voice.ts`로 만든다. 대사를 처음 말할 때 그 파일만 읽어 첫 화면 스크립트는 약 3.5KB만 늘어난다(Vite로 잰 값). 출력의 `lineVoices`에 개수와 wav 바이트가 나온다. 원본은 저장소의 `web/home-voice/v1`(단독 묶음은 `media/home-voice/v1`)이고, 다른 곳을 쓸 때만 `--voice`를 준다. 원본이 없으면 자막만 나온다.
+- `stage-videos.mjs`는 감정 소리 배치표(`client/src/viewer/home/emotion-placement.json`)에 적힌 종류만 `web/home-voice/emotion-v1`(단독 묶음은 `media/home-voice/emotion-v1`)에서 읽어 `client/src/emotion-voice/`와 `client/src/emotion-voice.ts`를 만든다. 소리를 처음 낼 때 그 파일만 읽는다. 출력의 `emotionSounds`에 개수와 wav 바이트가 나온다. 다른 곳을 쓸 때만 `--emotion`을 준다. 배치표가 비었거나 폴더가 없으면 영상만 나온다.
+- 스페이스 빌드가 대사별 파일을 따로 나누는지와 게시된 화면에서 읽히는지는 아직 확인하지 않았다. 읽지 못하면 자막만 나오고 콘솔에 `대사 음성을 읽지 못했습니다`가 남는다.
 - 영상 원본은 저장소의 `web/home-clips`(단독 묶음은 `media/home-clips`)다. 다른 곳을 쓸 때만 `--source`를 준다.
 - 정지 그림 PNG 세 장은 묶음의 `stills/`에 든 WebP로 바꿔 넣는다. 원본 PNG가 묶음을 만들 때와 다르면 PNG를 그대로 넣고 출력의 `originalStills`에 적는다. 이 경우 크기가 위 표보다 커지므로 보고한다.
-- 출력의 `skipped`에 장면이 있으면 저장소에 그 영상이 아직 없는 것이다. 보고하고 넘어간다.
-- 스크립트는 `client/src/media/`를 새로 채우고 `client/src/scene-media.ts`를 다시 쓴다. 두 곳은 손으로 고치지 않는다.
+- 출력의 `skipped`에 장면이 있으면 저장소에 그 영상이 아직 없는 것이다. 보고하고 넘어간다. `prone-v2`가 빠지면 `엎드린 자세 영상(prone-v2)이 아직 없어`로 시작하는 안내가 함께 나온다.
+- 스크립트는 `client/src/media/`·`client/src/line-voice/`·`client/src/emotion-voice/`를 새로 채우고 `client/src/scene-media.ts`·`line-voice.ts`·`emotion-voice.ts`를 다시 쓴다. 여섯 곳은 손으로 고치지 않는다.
 
 ### 실패하면 되돌리기
 
 1. 빌드나 재생이 실패한 단계 번호, 출력의 `totalBytes`·`largestFile`, 오류 문구를 적는다.
-2. 직전에 통과한 단계 번호로 같은 명령을 다시 실행한다(예: 4단계가 실패하면 `--stage 3`).
+2. 직전에 통과한 단계 번호로 같은 명령을 다시 실행한다(예: 3단계가 실패하면 `--stage 2`로 앉은 자세만 설치한다).
 3. 다시 빌드·게시해 직전 상태가 재생되는지 확인한 뒤 보고한다. 0단계까지 실패하면 영상이 아니라 코드 문제이므로 오류 전문을 보고한다.
 
 ## 6. 목소리(`irodori-cpu`)와 사용량 준비
@@ -139,12 +153,11 @@ node "<REPO>/scripts/speak-turn.mjs" --space "<SPACE>" --home "$VOICE_HOME" --se
 
 ### 종료 코드 3: 모델이 두 번 올라갈 수 있음
 
-기존 방이 켜져 있고 그 방의 음성을 함께 쓸 수 없으면(옛 버전이거나 상태 확인 실패) 새 엔진을 켜지 않고 종료 코드 3으로 끝난다. **사용자에게 아래를 설명하고 고른 것만 실행한다. 승인 없이 옛 방을 끄거나 업데이트하지 않는다.**
+기존 방이 켜져 있고 그 방의 음성을 함께 쓸 수 없으면(옛 버전이거나 상태 확인 실패) 새 엔진을 켜지 않고 종료 코드 3으로 끝난다. **사용자에게 아래를 설명하고 고른 것만 실행한다. 승인 없이 옛 방을 끄지 않는다.** 옛 방은 더 배포하지 않아 업데이트할 수 없고, 저장소를 최신화하면 옛 방의 실행 스크립트와 화면 파일이 없어져 옛 방 화면은 더 열리지 않는다. 켜져 있는 옛 방의 음성 엔진은 그대로 함께 쓸 수 있다.
 
 | 선택 | 승인 뒤 실행 | 영향 |
 | --- | --- | --- |
-| 옛 방 업데이트(권장) | `bash "$REPO_DIR/update.sh"` | 옛 방이 다시 시작하고 음성을 함께 쓴다 |
-| 옛 방 끄기 | `bash "$REPO_DIR/stop.sh"` | `bash "$REPO_DIR/start.sh"` 전까지 옛 방을 쓸 수 없다 |
+| 옛 방 끄기(권장) | `kill "$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).pid' "$VOICE_HOME/server.json")"` | 옛 방과 그 음성 엔진이 꺼진다. 다시 켤 수 없다 |
 | 둘 다 유지 | 위 `speak-turn.mjs` 명령에 `--second-engine` 추가 | 음성 모델 메모리를 두 배 쓴다 |
 
 선택한 뒤 `--setup`을 다시 실행한다. `--second-engine` 승인은 `$VOICE_HOME/space-voice/second-engine-approved` 파일로 남는다. 철회하면 그 파일을 지운다.
@@ -155,29 +168,59 @@ node "<REPO>/scripts/speak-turn.mjs" --space "<SPACE>" --home "$VOICE_HOME" --se
 node "<REPO>/scripts/sync-usage.mjs" --space "<SPACE>" --home "$VOICE_HOME" --once
 ```
 
-계속 갱신하려면 사용자 동의 후 `--daemon`을 쓴다(10분 조회, 1시간 또는 변동 시 기록, 35일 보관, 15일 표시).
+계속 갱신하려면 사용자 동의 후 `--daemon`을 쓴다(10분 조회, 1시간 또는 변동 시 기록, 35일 보관, 15일 표시). 데몬은 음성 상태와 사용량 파일을 내용이 달라질 때만 쓴다.
 
 ## 7. 동작 확인 및 보고 항목
 
 설치 후 실제로 확인해 **통과/실패/미확인**으로 나누어 보고한다.
 
 1. 스페이스 빌드·게시 성공 여부와 틀 파일 변경 여부
-2. 단계(0~4)별 결과와, 실패 시 단계·`totalBytes`·오류 문구
+2. 단계(0~3, 레거시 모드를 넣었을 때는 4)별 결과와, 실패 시 단계·`totalBytes`·오류 문구
 3. 인사 한 마디 전송 → `spawnTask` 깨어남 → `saveReply`(일본어 `text` + 한국어 `display`) → `<SPACE>/shared/voice/turn-<id>-1.wav` 생성과 걸린 시간(초)
 4. 한국어 대사가 먼저 보이고 소리가 문장 순서대로 나는지(소리는 사용자에게 확인 요청)
 5. 답을 기다리는 중에 이어서 두 번째 말을 보내도 둘 다 답이 오는지
 6. 새로고침 뒤 메신저 창에 대화가 남는지
 7. `<SPACE>/shared/usage/state.json` 생성과 남은 사용량 표시
-8. 기본·누운·앉은 장면에서 머리와 구두가 창에 가리지 않고 빈 띠가 없는지, 한글이 깨지지 않는지
+8. 기본 장면(앉은 자세)에서 머리와 구두가 창에 가리지 않고 빈 띠가 없는지, 한글이 깨지지 않는지(레거시 장면을 넣었을 때는 해당 장면도 `?scene=`으로 확인). 3단계를 설치했으면 설정에서 '엎드린 자세'를 골라 얼굴이 상단·아이콘·대사창에 가리지 않는지, 새로고침 뒤에도 유지되는지, 머리 쓰다듬기와 얼굴·리본·손·구두 누르기가 반응하는지, 다시 '앉은 자세'로 돌아가는지 확인한다
+9. 아래 `롤플레잉 확인`의 결과
+10. 방에 들어올 때마다 뮤즈가 일어나 커트시를 하고 "아, 지금 오셨네요. / 어서 오세요, 주인님."을 말한 뒤 앉는지(PC와 휴대폰). 엎드린 자세에서는 일어나지 않고 엎드린 채 같은 두 마디를 말한다. 화면이 소리를 막으면 앉아 있다가 첫 누름에 시작한다. 입과 소리가 맞는지는 사용자에게 확인 요청한다.
+11. 인사가 끝난 뒤 머리를 쓰다듬으면 자막과 함께 목소리가 나는지(사용자에게 확인 요청). 자막만 나오면 콘솔의 `대사 음성을 읽지 못했습니다` 문구를 적는다
+
+### 롤플레잉 확인
+
+1. 메뉴의 `롤플레잉`을 누르면 PC에서는 창, 휴대폰에서는 전체 화면으로 세계 목록(`비 오는 저택의 하루`, `안개 항구의 의뢰`)이 보인다.
+2. 세계를 골라 시작하면 화면 전체가 장소 배경으로 바뀌고 아래 대사창에 시작 장면이 문단 단위로 바로 나온다(뮤즈를 깨우지 않으며 소리는 없다). 대사창이나 `다음`을 누르면 다음 문단으로 넘어가고, 마지막 쪽에서 선택지와 입력창을 쓴다. 배경이 검게만 나오면 `client/src/art/`와 `roleplay-art.ts`를 복사했는지 확인한다.
+3. 행동 한 줄을 보내면 뮤즈 에이전트가 깨어 `roleplaySubmit`을 부르고, 한국어 글·상태값 변화·선택지가 나온다. 뮤즈가 장소를 옮기면 배경이 겹쳐 넘어간다. 걸린 시간(초)을 적는다.
+4. 이어서 `<SPACE>/shared/voice/rp-s<영문숫자>-<번호>-<문장>.wav`가 생기고, 방의 인물이 표정·동작과 함께 일본어로 말한다. 방 대화의 소리와 겹치지 않는지 사용자에게 확인 요청한다.
+5. `상태창`에서 값을 보고, `기록`에서 이전 턴으로 되돌리기와 `이 답 다시 쓰기`를 한 번씩 한다. 다시 쓴 턴에서 옛 소리가 나지 않아야 한다.
+6. 창을 닫았다 다시 열면 이야기가 `이어하기`에 남아 있고, 닫는 순간 소리가 멈춘다.
+
+뮤즈에게 보내는 지시문과 `roleplaySubmit`의 결과 `status`(`applied`·`invalid`·`stale`·`missing`)는 에이전트 작업 기록에서 확인한다.
 
 ## 8. 업데이트 절차
 
 1. 저장소 최신화: `git -C "$REPO_DIR" pull --ff-only`
 2. `<REPO>/release.json`의 파일 해시를 확인한다.
-3. 3번 표의 파일 중 `server/src/config.json`, `client/src/scene-media.ts`를 뺀 것과 새로 생긴 `drizzle/*.sql`만 복사한다.
-4. **`server/src/config.json`, 이미 적용된 `drizzle/*.sql`, 틀 파일, `theme.css`의 스캔 제한은 그대로 둔다.**
-5. 지금 통과해 있는 단계 번호로 `stage-videos.mjs`를 다시 실행한다.
-6. 빌드·게시 후 `speak-turn.mjs --setup`으로 음성을 다시 확인한다.
+3. **덮어쓰기 전 복구용 백업을 만든다.** 용량 한도나 빌드 오류로 업데이트가 실패해도 쓰던 판을 바로 되돌릴 수 있게 `<SPACE>`의 `client/src`와 `server/src`를 새로 만든 빈 임시 폴더(예: `$HOME/.muse-room/space-backup`)에 복사해 두고, 지금 통과해 있는 영상 단계 번호를 적어 둔다. 스페이스에 이미 게시돼 쓰던 판은 새 게시가 성공하기 전까지 그대로 남는다.
+4. 3번 표의 파일 중 `server/src/config.json`, `client/src/scene-media.ts`를 뺀 것(`client/src/line-voice.ts`·`emotion-voice.ts` 포함)과 새로 생긴 `drizzle/*.sql`만 복사한다. `client/src/viewer/`, `server/src/roleplay/`, `client/src/art/`는 묶음에서 온 파일만 있는 폴더이므로 겹쳐 쓰지 말고 `<SPACE>`의 폴더를 지운 뒤 새로 복사한다(겹쳐 쓰면 새 판에서 없어진 파일이 남는다. 예: `client/src/viewer/home/http-transport.ts`). `client/src/roleplay-art.ts`도 함께 복사한다(`<REPO>`에 `art/`가 없으면 그림이 없는 판이므로 `roleplay-art.ts`만 복사한다). 설치할 때 `Duplicate identifier` 때문에 지웠던 `client/src/media-types.d.ts`는 다시 복사되므로, 빌드에서 같은 오류가 나면 다시 지운다. 롤플레잉이 처음 들어가는 업데이트에서는 `drizzle/0003_muse_roleplay.sql`이 새 파일이며, `server/src/roleplay/` 폴더 전체와 `server/src/roleplay-actions.ts`·`roleplay-core.ts`를 빠뜨리지 않는다. `0002`는 이미 적용됐으므로 다시 넣거나 고치지 않는다.
+5. **`server/src/config.json`, 이미 적용된 `drizzle/*.sql`, 틀 파일, `theme.css`의 스캔 제한은 그대로 둔다.** 액션과 데이터베이스 표(`room_turns`, `room_settings`, `roleplay_*`), 사용자의 저장 값도 그대로 유지한다. 이전에 저장된 장면이 가까이(`close`)나 옛 엎드린 자세(`prone`)였더라도 화면은 앉은 자세로 열리며 다른 저장 값은 바뀌지 않는다. 설정에서 '엎드린 자세'를 새로 고르면 `prone-v2`로 저장되어 그때부터 유지된다.
+6. **`stage-videos.mjs`를 반드시 다시 실행한다.** 4번에서 복사한 `client/src/line-voice.ts`·`emotion-voice.ts`는 빈 표라서 실행하지 않으면 짧은 대사가 자막만 나오고 감정 소리가 나지 않는다. 기본 설치로 맞추려면 `--stage 3`으로 실행한다(앉은 장면만 둘 때는 `--stage 2`, 레거시 가까이 모드를 계속 쓸 때만 4단계를 유지한다). `<REPO>/scripts/`는 저장소에서 바로 쓰므로 복사하지 않는다.
+   - **이미 옛 4단계(또는 옛 3단계)로 설치한 스페이스를 기본 3단계로 업데이트할 때:**
+     ```sh
+     node "<REPO>/scripts/stage-videos.mjs" --space "<SPACE>" --stage 3
+     ```
+     스크립트가 `<SPACE>/client/src/media/`를 비운 뒤 `seated-v3`와 `prone-v2`만 다시 채우고 `client/src/scene-media.ts`도 다시 쓴다. 쓰지 않게 된 `prone-v1`·`v2` 영상 파일은 `<SPACE>/client/src/media/`와 `client/src/scene-media.ts`(최종 빌드 묶음)에서 실제로 빠진다. 출력의 `scenes`가 `["seated-v3","prone-v2"]`(`prone-v2`가 저장소에 없으면 `["seated-v3"]`)인지 확인한다. 앉은 장면만 남기려면 `--stage 2`를 쓴다.
+7. **켜져 있던 음성 데몬은 옛 코드 그대로 돌고 있으므로 새 파일을 받은 뒤 한 번 끄고 다시 켠다.** 옛 데몬은 상태 파일을 0.5초마다 다시 써서 스페이스 게시(제출)를 막는다.
+   ```sh
+   curl -s -X POST http://127.0.0.1:47134/stop
+   for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:47134/health || break; sleep 1; done
+   node "<REPO>/scripts/speak-turn.mjs" --space "<SPACE>" --home "$VOICE_HOME" --setup
+   ```
+   `VOICE_HOME`은 `<SPACE>/server/src/config.json`의 `install.voiceHome` 값이다. 가운데 줄은 옛 데몬이 완전히 끝날 때까지 기다린다(끝나는 중에 `--setup`을 실행하면 실패한다). 다른 포트(`--port`)로 켰다면 그 포트를 쓴다. 데몬이 없어 연결이 거부되면 그대로 다음 명령을 실행한다. `sync-usage.mjs --daemon`을 켜 두었다면 그 프로세스도 끄고 다시 켠다.
+8. 롤플레잉 음성은 새 `speak-turn.mjs`의 `--roleplay` 옵션이 필요하므로 `server/src/config.json`의 `install.scriptsDir`가 1번에서 최신화한 `<REPO>/scripts`를 가리키는지 확인한다.
+9. 빌드·게시한다. 화면 코드(`client/src/viewer/`)의 `.ts` 파일 첫 줄 `// @ts-nocheck`는 묶음을 만들 때 넣은 것이다. 이전 설치에서 손으로 넣은 `// @ts-nocheck`는 새 파일로 덮어쓰면 되고 따로 지우거나 다시 넣을 필요가 없다. 그 밖의 파일에서 타입 오류가 나면 지시문을 넣어 덮지 말고 전문을 보고한다.
+10. **용량 때문에 업데이트 빌드·게시가 실패하면**: 실패한 상태에서 다시 게시하지 않는다(이미 게시돼 쓰던 판은 그대로 유지된다). 먼저 직전에 통과한 단계(또는 한 단계 낮은 단계)로 `stage-videos.mjs`를 다시 실행해 빌드·게시가 되는지 확인하고, 그래도 실패하면 `<SPACE>`의 `client/src`·`server/src`를 지우고 3번에서 백업해 둔 두 폴더를 그 자리에 복사해 로컬 폴더까지 쓰던 판으로 되돌린 뒤(지우지 않고 겹쳐 쓰면 새 판의 파일이 남아 옛 `schema.ts`와 타입이 맞지 않는다) 실패한 단계·`totalBytes`·`largestFile`·오류 문구를 보고한다.
+11. 게시에 성공하면 임시 백업을 지우고 `7. 동작 확인 및 보고 항목`의 `롤플레잉 확인`을 한 번 한다.
 
 ## 문제 해결
 
@@ -187,6 +230,9 @@ node "<REPO>/scripts/sync-usage.mjs" --space "<SPACE>" --home "$VOICE_HOME" --on
 | 글은 보이는데 소리가 안 남 | `<SPACE>/shared/voice/status.json`, `turn-<id>-<seq>.failed`, `$VOICE_HOME/space-voice/daemon.log` | `speak-turn.mjs --setup` 다시 실행, 화면을 한 번 눌러 소리 잠금 해제. 음성 WAV는 8,388,608바이트를 넘으면 읽지 않는다 |
 | 음성 명령이 종료 코드 3 | 6번의 표 | 사용자 선택 뒤 다시 실행 |
 | 화면 모양이 깨짐 | `theme.css`의 `@source` | 3번의 스캔 제한 확인 |
-| 영상이 재생되지 않음 | `stage-videos.mjs` 출력 | 직전 단계로 되돌리고 크기 보고 |
+| 영상이 재생되지 않음 | `stage-videos.mjs` 출력 | 설정 → '캐릭터 영상' 줄에 적힌 문구를 받는다. 설치 스크립트가 `avc3` 영상을 거부하면 그 파일을 avc1로 다시 포장한다. 그 밖에는 직전 단계로 되돌리고 크기 보고 |
 | 답이 올 때마다 화면이 새로고침됨 | `server/src/actions.ts` | `saveReply`·`voiceReady`에 `ctx.invalidateQueries()`가 있으면 제거 |
+| 롤플레잉에서 `답이 늦어지고 있어요` | 에이전트 작업 기록 | 60초 넘게 `roleplaySubmit`이 없었다. 화면의 `다시 시도`로 새 요청을 보낸다(늦게 온 옛 답은 `stale`) |
+| 롤플레잉 글은 나오는데 소리가 없음 | `<SPACE>/shared/voice/rp-*.failed`, `daemon.log` | 에이전트가 음성 명령을 실행했는지 확인하고 `--setup`을 다시 실행 |
+| 롤플레잉 목록이 열리지 않음 | 빌드 로그의 마이그레이션 | `0003_muse_roleplay.sql`이 적용됐는지 확인. 적용되지 않았으면 `0002`를 적용한 것과 같은 방식으로 `0003`을 적용한다(틀에 마이그레이션 목록 파일이 있으면 `0002`와 같게 등록) |
 | `EROFS` 쓰기 오류 | `server/src/privileged.ts` | 액션은 `shared/`를 읽기만 한다. 쓰기는 VM 스크립트에서만 |

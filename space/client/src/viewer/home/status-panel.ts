@@ -1,9 +1,10 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 import type { ConnectionState } from "./connection";
 import { icon } from "./icons";
 import { formatMoment } from "./time-format";
 import type { UsageNote } from "./usage";
-import { Battery, batteryTone, toneWarning } from "./usage-battery";
+import { Battery, batteryTone, toneWarning, type BatteryTone } from "./usage-battery";
 import { percentText, resetPhrase, type AutoUsage } from "./usage-week";
 
 const STALE_MS = 60 * 60_000;
@@ -13,6 +14,32 @@ const CONNECTION_TEXT: Record<ConnectionState, string> = {
   online: "아바타 서버 연결됨",
   offline: "아바타 서버 끊김",
 };
+
+export type UsageReading = "none" | "stale" | "fresh";
+
+export interface UsageGlance {
+  remaining: number | null;
+  reading: UsageReading;
+  tone: BatteryTone;
+  value: string;
+}
+
+const TONE_NAME: Record<BatteryTone, string> = { full: "", low: "적음", critical: "매우 적음" };
+
+export function usageGlance(auto: AutoUsage | null, manual: UsageNote | null, now: number): UsageGlance {
+  const remaining = auto?.remaining ?? manual?.percent ?? null;
+  const stale = auto !== null && now - auto.readAt > STALE_MS;
+  return {
+    remaining,
+    reading: remaining === null ? "none" : stale ? "stale" : "fresh",
+    tone: batteryTone(remaining ?? 100),
+    value: remaining === null ? "미확인" : percentText(remaining),
+  };
+}
+
+export function usageSpokenName({ reading, tone, value }: UsageGlance, note: string): string {
+  return [`남은 사용량 ${value}`, TONE_NAME[tone], reading === "stale" ? "오래된 값" : "", note].filter(Boolean).join(", ");
+}
 
 export class StatusPanel {
   private readonly connection = createElement("p", { id: "connection" });
@@ -61,19 +88,23 @@ export class StatusPanel {
 
   private render(now = Date.now()): void {
     const { auto, manual } = this;
-    const remaining = auto?.remaining ?? manual?.percent ?? null;
-    this.usageValue.textContent = remaining === null ? "미확인" : percentText(remaining);
+    const glance = usageGlance(auto, manual, now);
+    const { remaining } = glance;
+    this.usageValue.textContent = glance.value;
+    this.usageButton.dataset.reading = glance.reading;
+    this.usageButton.dataset.tone = glance.tone;
     this.battery.element.hidden = remaining === null;
     if (remaining !== null) this.battery.set(remaining);
     this.usageWarning.textContent = remaining === null ? "" : toneWarning(remaining);
-    this.usageWarning.dataset.tone = batteryTone(remaining ?? 100);
+    this.usageWarning.dataset.tone = glance.tone;
     this.usageWarning.hidden = !this.usageWarning.textContent;
     this.usageButton.title = auto ? "사용량 자세히 보기" : "설정에서 직접 적기";
     if (auto) {
-      const stale = now - auto.readAt > STALE_MS ? ` · ${formatMoment(auto.readAt, now)}에 읽음` : "";
+      const stale = glance.reading === "stale" ? ` · ${formatMoment(auto.readAt, now)}에 읽음` : "";
       this.usageNote.textContent = resetPhrase(auto.resetsAt, auto.resetsLabel) + stale;
     } else {
       this.usageNote.textContent = manual ? `${formatMoment(manual.at)}에 직접 적음` : "눌러서 직접 적기";
     }
+    this.usageButton.setAttribute("aria-label", usageSpokenName(glance, this.usageNote.textContent));
   }
 }

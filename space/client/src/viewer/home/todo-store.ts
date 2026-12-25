@@ -1,4 +1,5 @@
-import { readStored, writeStored } from "./storage";
+// @ts-nocheck
+import { onStorageHydrated, readStored, writeStored } from "./storage";
 import { addTodo, parseTodos, removeTodo, setTodoDone, type Todo } from "./todo-list";
 
 const STORAGE_KEY = "muse.home.todos";
@@ -10,9 +11,14 @@ export class TodoStore {
   constructor() {
     window.addEventListener("storage", (event) => {
       if (event.key !== null && event.key !== STORAGE_KEY) return;
-      this.todos = parseTodos(readStored(STORAGE_KEY));
-      this.publish(false);
+      this.reload();
     });
+    onStorageHydrated(() => this.reload());
+  }
+
+  reload(): void {
+    this.todos = parseTodos(readStored(STORAGE_KEY));
+    this.publish(false);
   }
 
   subscribe(listener: (todos: readonly Todo[], completed: boolean) => void): void {

@@ -1,24 +1,13 @@
 #!/usr/bin/env node
 import { createServer } from "node:http";
-import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { loadVoiceModules } from "./lib-paths.mjs";
+import { writeVoiceStatus } from "./space-files.mjs";
 
 const DEFAULT_PORT = 47134;
 const MAX_BODY_BYTES = 16 * 1024;
-
-function writeAtomic(filePath, content) {
-  mkdirSync(dirname(filePath), { recursive: true });
-  const tempPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  try {
-    writeFileSync(tempPath, content);
-    renameSync(tempPath, filePath);
-  } finally {
-    rmSync(tempPath, { force: true });
-  }
-}
 
 function readJsonBody(request) {
   return new Promise((resolveBody, rejectBody) => {
@@ -58,14 +47,12 @@ const { values: options } = parseArgs({
 const homeDir = resolve(options.home);
 const spaceDir = options.space ? resolve(options.space) : "";
 const port = Number(options.port) || DEFAULT_PORT;
-const statusFile = spaceDir ? join(spaceDir, "shared", "voice", "status.json") : "";
+const voiceDir = spaceDir ? join(spaceDir, "shared", "voice") : "";
 const { CpuVoiceEngine, DEFAULT_DECODER, launchPlan } = await loadVoiceModules();
 const decoder = options.decoder || DEFAULT_DECODER;
 
 function updateStatus(state, message = "") {
-  if (!statusFile) return;
-  const payload = JSON.stringify({ state, message, at: new Date().toISOString() });
-  writeAtomic(statusFile, payload);
+  if (voiceDir) writeVoiceStatus(voiceDir, state, message);
 }
 
 const planFactory = () => {

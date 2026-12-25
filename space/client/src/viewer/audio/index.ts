@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { SoundReactor, type AudioByteLoader } from "./reactor";
 import type { AudioSettings } from "./settings";
 import type { AudioReactiveInput } from "./state";

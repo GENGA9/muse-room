@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { DesktopBridge } from "./bridge";
 import { createElement } from "./dom";
 

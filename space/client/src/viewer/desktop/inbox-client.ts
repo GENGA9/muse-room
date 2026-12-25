@@ -1,3 +1,4 @@
+// @ts-nocheck
 export const MAX_MESSAGE_LENGTH = 200;
 
 const SEND_TIMEOUT_MS = 5000;

@@ -1,21 +1,28 @@
 #!/usr/bin/env node
-import { randomBytes } from "node:crypto";
-import { mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadUsageModules } from "./lib-paths.mjs";
+import { writeFileAtomically, writeFileIfChanged } from "./space-files.mjs";
 
-function writeFileAtomically(filePath, content) {
-  mkdirSync(dirname(filePath), { recursive: true });
-  const tempPath = join(dirname(filePath), `.${randomBytes(6).toString("hex")}.tmp`);
+const VOLATILE_USAGE_KEYS = ["now", "readAt", "refreshableAt", "reading"];
+
+function sameUsage(before, after) {
+  const comparable = (text) => JSON.stringify(JSON.parse(text), (key, value) => (VOLATILE_USAGE_KEYS.includes(key) ? undefined : value));
   try {
-    writeFileSync(tempPath, content);
-    renameSync(tempPath, filePath);
-  } finally {
-    rmSync(tempPath, { force: true });
+    return comparable(before) === comparable(after);
+  } catch {
+    return false;
   }
+}
+
+export function publishUsageSnapshot(outFile, snapshot, { onlyWhenChanged = true } = {}) {
+  const content = JSON.stringify(snapshot, null, 2);
+  if (onlyWhenChanged) return writeFileIfChanged(outFile, content, sameUsage);
+  writeFileAtomically(outFile, content);
+  return true;
 }
 
 export async function runUsageSync({ spaceDir, homeDir, once = true, locate, clock } = {}) {
@@ -29,7 +36,7 @@ export async function runUsageSync({ spaceDir, homeDir, once = true, locate, clo
 
   const publishSnapshot = () => {
     const snapshot = service.state();
-    writeFileAtomically(outFile, JSON.stringify(snapshot, null, 2));
+    publishUsageSnapshot(outFile, snapshot, { onlyWhenChanged: !once });
     return snapshot;
   };
 

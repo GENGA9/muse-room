@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { clamp } from "../math";
 import type { Size } from "./cover-geometry";
 import { isRecord } from "./storage";

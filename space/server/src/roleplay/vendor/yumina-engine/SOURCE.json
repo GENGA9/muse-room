@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/lovetimo0421/yumina-oss",
+  "commit": "1442335ead3a563d0416e6ff839919327252009e",
+  "package": "packages/engine",
+  "version": "0.1.6",
+  "dependencies": {
+    "zod": "4.6.6"
+  },
+  "esbuild": "0.27.7",
+  "changes": [
+    "Bundled selected engine modules as a standalone browser ESM build and removed source comments.",
+    "Composed a world schema from upstream story-related fields, omitting UI, graph, app packs and media configuration.",
+    "Replaced js-tiktoken with a character estimate and disabled Zod dynamic parsers.",
+    "Disabled engine text macros in prompt assembly and injected the host random source for legacy rule probability."
+  ],
+  "bundleBytes": 514911
+}

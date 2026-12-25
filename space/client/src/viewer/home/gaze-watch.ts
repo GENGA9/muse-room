@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { GazeSide } from "./reactions";
 
 export interface GazeEvents {

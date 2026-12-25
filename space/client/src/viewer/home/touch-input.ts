@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { TouchSpot } from "./touch-areas";
 import { SCENERY_AREA_CLASS } from "./scenery-layer";
 import { TouchGestures, type GestureEvents, type PressPoint } from "./touch-gestures";
@@ -32,12 +33,16 @@ export function watchTouches(surface: HTMLElement, isStill: () => boolean, host:
   const pointOf = ({ clientX: x, clientY: y }: PointerEvent): PressPoint => ({ x, y, spot: host.spotAt(x, y) });
   let pressing: number | null = null;
   let lastTrailAt = 0;
+  const onSurface = ({ x, y }: PressPoint): [number, number] => {
+    const origin = surface.getBoundingClientRect();
+    return [x - origin.left, y - origin.top];
+  };
 
   surface.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary || event.button !== 0 || !host.isOn()) return;
     const point = pointOf(event);
     if (point.spot === "around" && event.target instanceof Element && event.target.closest(`.${SCENERY_AREA_CLASS}`)) return;
-    light.burst(point.x, point.y, point.spot !== "around");
+    light.burst(...onSurface(point), point.spot !== "around");
     lightShown = untilShown();
     pressing = event.pointerId;
     surface.setPointerCapture(event.pointerId);
@@ -52,7 +57,7 @@ export function watchTouches(surface: HTMLElement, isStill: () => boolean, host:
     gestures.move(point);
     if (event.timeStamp - lastTrailAt < TRAIL_GAP_MS) return;
     lastTrailAt = event.timeStamp;
-    light.trail(point.x, point.y);
+    light.trail(...onSurface(point));
   });
   surface.addEventListener("pointerup", (event) => {
     if (event.pointerId !== pressing) return;

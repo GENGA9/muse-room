@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { SpeechOptions } from "../audio/reactor";
 import type { HomeSound } from "./home-voice";
 

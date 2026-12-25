@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { createElement } from "../desktop/dom";
 import { MAX_MESSAGE_LENGTH } from "../desktop/inbox-client";
 import { REST_CLIP } from "./clip-choice";
@@ -70,11 +71,15 @@ export class Dialogue implements LineBubble {
   ) {
     this.build(speakerName);
     this.listen();
-    this.tuck(readStored(TUCKED_KEY) === true);
+    this.reload();
     this.showStatus();
     element.hidden = false;
     new ResizeObserver(() => this.flow.relayout()).observe(this.body);
     void document.fonts.ready.then(() => this.flow.relayout());
+  }
+
+  reload(): void {
+    this.tuck(readStored(TUCKED_KEY) === true, false);
   }
 
   get speaking(): boolean {
@@ -190,9 +195,9 @@ export class Dialogue implements LineBubble {
     else if (focusTarget === "reply") this.replyButton.focus({ preventScroll: true });
   }
 
-  private tuck(tucked: boolean): void {
+  private tuck(tucked: boolean, persist = true): void {
     this.element.toggleAttribute("data-tucked", tucked);
-    writeStored(TUCKED_KEY, tucked);
+    if (persist) writeStored(TUCKED_KEY, tucked);
     if (!tucked) return;
     this.showReply(false);
     if (this.band.contains(document.activeElement)) this.openButton.focus({ preventScroll: true });

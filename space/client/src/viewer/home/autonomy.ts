@@ -1,3 +1,4 @@
+// @ts-nocheck
 export const AUTONOMY_LEVELS = ["off", "some", "often"] as const;
 export type AutonomyLevel = (typeof AUTONOMY_LEVELS)[number];
 

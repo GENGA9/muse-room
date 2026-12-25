@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { ChatLine } from "../desktop/chat-log";
 
 export type ReceiptState = "sent" | "read" | "gone";

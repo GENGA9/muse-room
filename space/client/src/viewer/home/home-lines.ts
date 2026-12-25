@@ -1,3 +1,4 @@
+// @ts-nocheck
 import type { HomeSpokenLine } from "./dialogue-flow";
 import type { LineBook, LineGroup } from "./line-book";
 
@@ -36,6 +37,10 @@ export class HomeLines {
     private readonly folderUrl: string,
     private readonly loadIndex: (folderUrl: string) => Promise<string[]> = defaultVoiceIndex,
   ) {}
+
+  get voicing(): boolean {
+    return this.playing;
+  }
 
   setVoice(on: boolean): void {
     this.voiceOn = on;

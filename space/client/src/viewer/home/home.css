@@ -927,6 +927,11 @@ button {
   height: min(24rem, calc(100% - 16px));
 }
 
+.window[data-window="roleplay"] {
+  width: min(52rem, calc(100vw - 16px));
+  height: min(40rem, calc(100% - 16px));
+}
+
 .window[data-window="settings"] {
   height: auto;
   max-height: calc(100% - 16px);
@@ -1273,6 +1278,18 @@ button {
 
 .window[data-fill] .window-bar {
   display: none;
+}
+
+.window[data-window="settings"][data-fill] {
+  max-height: none;
+}
+
+.window[data-window="settings"][data-fill] .window-bar {
+  display: flex;
+  height: auto;
+  min-height: 3rem;
+  padding: env(safe-area-inset-top) max(0.6rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
+  cursor: default;
 }
 
 .window[data-fill] .window-body {

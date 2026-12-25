@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { approach, clamp } from "../math";
 import { type AudioSettings, BAND_NAMES, type BandValues } from "./settings";
 

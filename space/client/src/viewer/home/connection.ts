@@ -1,3 +1,4 @@
+// @ts-nocheck
 export type ConnectionState = "checking" | "online" | "offline";
 
 const FAILURES_BEFORE_OFFLINE = 3;

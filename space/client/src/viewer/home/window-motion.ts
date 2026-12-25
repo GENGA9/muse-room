@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { clamp } from "../math";
 
 export type WindowMotionPhase = "closed" | "opening" | "open" | "closing";

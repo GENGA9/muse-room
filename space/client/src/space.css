@@ -20,72 +20,223 @@
 }
 
 @media (max-width: 640px) and (max-aspect-ratio: 1) {
+  #muse-room {
+    --phone-bar: 30px;
+    --phone-bar-touch: 44px;
+    --phone-dock: 2.6rem;
+    --phone-menu-row: 56px;
+    --phone-menu-gap: 4px;
+    --talk-height: min(15.5vh, 9rem);
+    --talk-head: 2rem;
+    --talk-top: 0.35rem;
+    background: #8d7b69;
+  }
+
+  #muse-room .talk-line {
+    font-size: 1.1rem;
+    line-height: 1.45;
+  }
+
+  #muse-room #stage,
+  #muse-room #clip-layer {
+    top: var(--phone-bar);
+    bottom: var(--phone-dock);
+  }
+
   #muse-room #status-panel {
     position: fixed;
-    right: 0.4rem;
-    bottom: calc(var(--talk-height) + 0.4rem);
-    left: 0.4rem;
+    top: 0;
+    right: 0;
+    left: 0;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     width: auto;
+    height: var(--phone-bar);
+    background: rgba(252, 253, 255, 0.86);
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
   }
 
   #muse-room #status-panel h1,
-  #muse-room #usage .battery,
-  #muse-room #usage small {
-    display: none;
-  }
-
-  #muse-room #connection {
-    padding: 0.3rem 0.7rem;
-  }
-
-  #muse-room #usage {
-    display: flex;
-    gap: 0.4rem;
-    width: auto;
-    padding: 0.3rem 0.7rem;
-  }
-
-  #muse-room #clock {
-    position: fixed;
-    top: 0.4rem;
-    right: 0;
-    margin: 0;
-    padding: 0.1rem 0.6rem;
-  }
-
-  #muse-room #clock b {
-    font-size: 1.25rem;
-  }
-
+  #muse-room #usage > span:first-child,
+  #muse-room #usage > small,
   #muse-room #clock span {
     display: none;
   }
 
+  #muse-room #clock {
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    height: var(--phone-bar);
+    margin: 0;
+    padding: 0 0 0 0.8rem;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  #muse-room #clock b {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  #muse-room #connection {
+    gap: 0.35rem;
+    height: 100%;
+    padding: 0 0 0 4.2rem;
+    font-size: 0.82rem;
+  }
+
+  #muse-room #connection:not([data-state="offline"]) {
+    font-size: 0;
+  }
+
+  #muse-room #connection::before {
+    width: 8px;
+    height: 8px;
+    border-width: 2px;
+  }
+
+  #muse-room #usage {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    width: auto;
+    min-width: 5.5rem;
+    height: var(--phone-bar-touch);
+    margin-left: auto;
+    padding: 0 0.8rem calc(var(--phone-bar-touch) - var(--phone-bar)) 0.8rem;
+  }
+
+  #muse-room #usage > b {
+    font-size: 0.86rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  #muse-room #usage .battery {
+    --battery-frame: 1.5px;
+    --battery-gap: 0px;
+    order: -1;
+    width: 27px;
+    height: 13px;
+    margin: 0;
+  }
+
+  #muse-room #usage .battery-body {
+    border-radius: 3px;
+  }
+
+  #muse-room #usage .battery-nub {
+    width: 2px;
+  }
+
+  #muse-room #usage[data-tone="low"] > b {
+    color: #8a4b08;
+  }
+
+  #muse-room #usage[data-tone="critical"] > b {
+    color: var(--alert);
+  }
+
+  #muse-room #usage[data-tone="critical"] > b::after {
+    content: " !";
+  }
+
+  #muse-room #usage[data-reading="stale"] .battery {
+    --battery-ink: #7d879f;
+    --battery-divider: #d5dae6;
+  }
+
+  #muse-room #usage[data-reading="stale"] > b {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  #muse-room #usage[data-reading="none"] .battery {
+    --battery-ink: #7d879f;
+    display: flex !important;
+  }
+
+  #muse-room #usage[data-reading="none"] .battery-body {
+    background: none;
+    border-style: dashed;
+  }
+
+  #muse-room #usage[data-reading="none"] .battery-body i {
+    visibility: hidden;
+  }
+
   #muse-room .fullscreen-button {
     position: fixed;
-    top: 3.2rem;
+    top: calc(var(--phone-bar) + 0.6rem);
     right: 0.4rem;
   }
 
   #muse-room #menu {
     position: fixed;
-    top: 41%;
-    bottom: calc(var(--talk-height) + 3.2rem);
-    left: 0.4rem;
+    top: auto;
+    right: 0;
+    bottom: calc(var(--talk-height) + var(--phone-menu-gap));
+    left: 0;
+    justify-self: stretch;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
+    grid-template-rows: none;
+    align-content: end;
+    justify-items: center;
+    gap: 0.2rem 0;
+    padding: 0 0.4rem;
+  }
+
+  #muse-room #menu button {
+    width: 100%;
+    height: var(--phone-menu-row);
+  }
+
+  #muse-room #menu .gem {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+
+  #muse-room #menu .menu-label {
+    margin-top: -0.45rem;
+    padding-inline: 0.3rem;
+    font-size: 0.84rem;
+  }
+
+  #muse-room #menu em {
+    top: -0.2rem;
+    right: 0.2rem;
+    min-width: 1.3rem;
+    font-size: 0.78rem;
+    line-height: 1.3rem;
   }
 
   #muse-room #notes {
     position: fixed;
-    right: 0;
-    bottom: calc(var(--talk-height) + 3.2rem);
-    left: 11rem;
+    right: 0.4rem;
+    bottom: calc(var(--talk-height) + var(--phone-menu-gap) + var(--phone-menu-row) + 0.4rem);
+    left: 0.4rem;
     pointer-events: none;
   }
 
   #muse-room #notes > * {
     pointer-events: auto;
+  }
+
+  #muse-room:has(#stage[data-clip="welcome"]) #menu {
+    opacity: 0.5;
   }
 }

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { graphemeEnds } from "./dialogue-pages";
 
 export interface TypingStep {

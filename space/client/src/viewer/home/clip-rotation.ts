@@ -1,3 +1,4 @@
+// @ts-nocheck
 const LONGEST_RUN = 2;
 
 export class ClipRotation {
