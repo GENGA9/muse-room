@@ -41,6 +41,7 @@ export class Welcome {
   private voices: "unloaded" | "loading" | "loaded" | "failed" = "unloaded";
   private warmed = false;
   private attempt = 0;
+  private begun = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -54,6 +55,14 @@ export class Welcome {
 
   get awaited(): boolean {
     return this.state === "waiting";
+  }
+
+  get greetings(): number {
+    return this.begun;
+  }
+
+  appeared(): void {
+    if (this.state === "started") this.clearTimer();
   }
 
   request(): void {
@@ -154,8 +163,13 @@ export class Welcome {
     void this.host.loadVoices().then(settle, () => settle(false));
   }
 
-  private curtsy(): void {
+  private start(): void {
     this.state = "started";
+    this.begun++;
+  }
+
+  private curtsy(): void {
+    this.start();
     this.host.playClip(WELCOME_CLIP);
     this.timer = setTimeout(() => {
       if (this.host.clipShown() || this.host.speechPending() || this.host.busy()) return;
@@ -166,7 +180,7 @@ export class Welcome {
   }
 
   private speakSitting(voiced: boolean): void {
-    this.state = "started";
+    this.start();
     this.host.speakSeated(voiced);
     this.host.forgoVideo?.();
   }

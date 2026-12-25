@@ -53,6 +53,8 @@ interface Progress {
   done: Promise<void>;
   handle: VoiceHandle | null;
   driftingTicks: number;
+  heardSeconds: number;
+  plays: number;
 }
 
 const TICK_MS = 30;
@@ -61,11 +63,14 @@ const DRIFT_SECONDS = 0.12;
 const DRIFT_TICKS = 3;
 const STALL_MS = 150;
 const STUCK_MS = 1500;
+const OPENING_SECONDS = 0.5;
+const REPLAYABLE_TAIL_SECONDS = 0.25;
+const PLAY_LIMIT = 4;
 
 function track(line: ScriptLine): Progress {
   let end = () => {};
   const done = new Promise<void>((resolve) => (end = resolve));
-  return { line, start: null, announced: false, over: false, end, done, handle: null, driftingTicks: 0 };
+  return { line, start: null, announced: false, over: false, end, done, handle: null, driftingTicks: 0, heardSeconds: 0, plays: 0 };
 }
 
 export class ScriptPerformance {
@@ -175,8 +180,22 @@ export class ScriptPerformance {
     }
     if (!line.voice) return;
     if (!this.host.voiceOn() || stalled) return this.hush(entry);
-    if (entry.handle && this.hasDrifted(entry, elapsed)) this.hush(entry);
-    entry.handle ??= line.voice.play(Math.max(0, -elapsed), Math.max(0, elapsed));
+    const mayRestart = entry.plays < PLAY_LIMIT;
+    if (entry.handle && mayRestart && this.hasDrifted(entry, elapsed)) this.hush(entry);
+    if (!entry.handle && mayRestart) this.utter(entry, line.voice);
+  }
+
+  private utter(entry: Progress, voice: PreparedVoice): void {
+    const time = this.time();
+    const elapsed = time - entry.start!;
+    const heard = entry.heardSeconds;
+    const resumeFloor = Math.max(Math.min(heard, OPENING_SECONDS), heard - REPLAYABLE_TAIL_SECONDS);
+    const offset = Math.max(resumeFloor, elapsed, 0);
+    if (heard >= voice.seconds || offset >= voice.seconds) return;
+    const delay = heard > 0 ? 0 : Math.max(0, -elapsed);
+    if (heard > 0 && offset > elapsed) entry.start = time - offset;
+    entry.plays++;
+    entry.handle = voice.play(delay, offset);
   }
 
   private hasDrifted(entry: Progress, elapsed: number): boolean {
@@ -187,7 +206,10 @@ export class ScriptPerformance {
   }
 
   private hush(entry: Progress): void {
-    entry.handle?.stop();
+    if (entry.handle) {
+      entry.heardSeconds = Math.max(entry.heardSeconds, entry.handle.position());
+      entry.handle.stop();
+    }
     entry.handle = null;
     entry.driftingTicks = 0;
   }

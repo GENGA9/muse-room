@@ -47,7 +47,11 @@ export function describeStage(status: StageStatus): StageDescription {
   }
 }
 
-export function describeVitals({ file, paused, readyState, quietMs, refusal, files, bytes }: ClipVitals, visit: number | null): string {
+export function describeGreetings(count: number): string {
+  return count === 0 ? "인사 안 함" : `인사 ${count}번`;
+}
+
+export function describeVitals({ file, paused, readyState, quietMs, refusal, files, bytes }: ClipVitals, visit: number | null, greetings: number): string {
   return [
     `앞 영상 ${file?.replace(/\.\w+$/, "") ?? "없음"}`,
     paused ? "멈춤" : "재생 중",
@@ -56,6 +60,7 @@ export function describeVitals({ file, paused, readyState, quietMs, refusal, fil
     `재생 거부 ${refusal ?? "없음"}`,
     `받은 파일 ${files}개 ${(bytes / 1_000_000).toFixed(1)}MB`,
     ...(visit === null ? [] : [`방 ${visit}번째`]),
+    describeGreetings(greetings),
   ].join(" · ");
 }
 

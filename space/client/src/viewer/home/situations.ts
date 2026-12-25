@@ -1,5 +1,6 @@
 // @ts-nocheck
 import type { LineGroup } from "./line-book";
+import { WELCOME_AWAY_MS } from "./presence";
 import type { ActRequest } from "./reactions";
 
 export interface SituationHost {
@@ -8,7 +9,6 @@ export interface SituationHost {
 }
 
 const MINUTE_MS = 60_000;
-const LONG_AWAY_MS = 30 * MINUTE_MS;
 const CURSOR_AWAY_MS = 90_000;
 const GREETING_GAP_MS = 5 * MINUTE_MS;
 const GREETING_WAIT_MS = 5000;
@@ -20,7 +20,8 @@ export class Situations {
 
   constructor(private readonly host: SituationHost) {}
 
-  opened(): void {
+  arrived(): void {
+    this.lastUserAt = Date.now();
     this.welcome();
   }
 
@@ -28,7 +29,7 @@ export class Situations {
     const now = Date.now();
     const awayMs = now - this.lastUserAt;
     this.lastUserAt = now;
-    if (awayMs >= LONG_AWAY_MS) this.welcome();
+    if (awayMs >= WELCOME_AWAY_MS) this.welcome();
     else if (dozed) this.greet({ clip: "smile", line: "wake" });
   }
 

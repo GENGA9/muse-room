@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "7c76495",
- "builtAt": "2026-12-25T10:38:53.880Z",
+ "source": "4ced217",
+ "builtAt": "2026-12-25T11:39:42.518Z",
  "generated": [
   ".gitattributes",
   "client/src/App.tsx",
@@ -18,6 +18,17 @@
   "client/src/art/backgrounds/harbor-pier-night.webp",
   "client/src/art/backgrounds/harbor-pier.webp",
   "client/src/art/backgrounds/human-city-state.webp",
+  "client/src/art/backgrounds/island-archery.webp",
+  "client/src/art/backgrounds/island-cabin.webp",
+  "client/src/art/backgrounds/island-cave.webp",
+  "client/src/art/backgrounds/island-cliff.webp",
+  "client/src/art/backgrounds/island-dormitory.webp",
+  "client/src/art/backgrounds/island-forest.webp",
+  "client/src/art/backgrounds/island-gym.webp",
+  "client/src/art/backgrounds/island-harbor.webp",
+  "client/src/art/backgrounds/island-school.webp",
+  "client/src/art/backgrounds/island-store.webp",
+  "client/src/art/backgrounds/island-stream.webp",
   "client/src/art/backgrounds/manor-corridor-afternoon.webp",
   "client/src/art/backgrounds/manor-corridor-morning.webp",
   "client/src/art/backgrounds/manor-corridor.webp",
@@ -124,6 +135,7 @@
   "client/src/viewer/home/pose-bridge.ts",
   "client/src/viewer/home/pose-change.ts",
   "client/src/viewer/home/pose-flow.ts",
+  "client/src/viewer/home/presence.ts",
   "client/src/viewer/home/reaction-settings.ts",
   "client/src/viewer/home/reactions.ts",
   "client/src/viewer/home/reply-banner.ts",
@@ -330,6 +342,61 @@
    "sha256": "f9863677a5bbd1b13df0429498d9cc5be5dfae37b85a000bda8fdb1423124cdd"
   },
   {
+   "path": "client/src/art/backgrounds/island-archery.webp",
+   "size": 828442,
+   "sha256": "6945c640c6c884080cea031ddfc846ef94604094e78c7358803bdf1438abb752"
+  },
+  {
+   "path": "client/src/art/backgrounds/island-cabin.webp",
+   "size": 854722,
+   "sha256": "654445a2e4f49c46b85138b5db9fb49175e95fb748bc1332d3af1ef23fc2ecf1"
+  },
+  {
+   "path": "client/src/art/backgrounds/island-cave.webp",
+   "size": 821578,
+   "sha256": "007f505afb8777f8bea5350a284c42ec7e2542f3d5a6164ddeb3b8ad52117f74"
+  },
+  {
+   "path": "client/src/art/backgrounds/island-cliff.webp",
+   "size": 696296,
+   "sha256": "38e2efc2a8b233cac3590c401de37313d05da43dfafb656c2494b241cb83c0af"
+  },
+  {
+   "path": "client/src/art/backgrounds/island-dormitory.webp",
+   "size": 364896,
+   "sha256": "0d903bab7b2911358f7c3b5b8ff2e8a3f3a2e98962afc94f0710b842cb8bb1eb"
+  },
+  {
+   "path": "client/src/art/backgrounds/island-forest.webp",
+   "size": 808890,
+   "sha256": "168a104d33537bf27a27f95652053d74f1b9ece3d79010a00be6ba514c95cfaa"
+  },
+  {
+   "path": "client/src/art/backgrounds/island-gym.webp",
+   "size": 527790,
+   "sha256": "9d2f25a1eed912799b00acdb59da823a33f5b102b6a3d5182dcbb61ae6a56708"
+  },
+  {
+   "path": "client/src/art/backgrounds/island-harbor.webp",
+   "size": 607064,
+   "sha256": "1bb1387cfa4dc936e268e9ddb50e8feb4db3da3c1df1ad29665bdea1dab15938"
+  },
+  {
+   "path": "client/src/art/backgrounds/island-school.webp",
+   "size": 710408,
+   "sha256": "5ceb05e96c0edd7c4f1d7a895afaf0eab46d81fb70be62ce46d01c84e2cbb4f3"
+  },
+  {
+   "path": "client/src/art/backgrounds/island-store.webp",
+   "size": 431854,
+   "sha256": "2d6260d27c58eb94bc8f222c4ba4e83fcf6475b089ea86349ea7d7043aa3d3d0"
+  },
+  {
+   "path": "client/src/art/backgrounds/island-stream.webp",
+   "size": 882812,
+   "sha256": "3b00c518974f48e7533d448cf970a80bbc899be410fdef49a43a33f4ac0958aa"
+  },
+  {
    "path": "client/src/art/backgrounds/manor-corridor-afternoon.webp",
    "size": 321540,
    "sha256": "7d77aca4f833ac3da71bba06226c454a18d94fa0c2f12ea4b424c273ae72a61b"
@@ -461,8 +528,8 @@
   },
   {
    "path": "client/src/roleplay-art.ts",
-   "size": 3963,
-   "sha256": "191a936008fe6689453fa3d1132422bfe25e17a4896e7cee5b870c139a50797d"
+   "size": 5077,
+   "sha256": "2ef80313ed1a1536571561ded42013e31bfb105caf70d5f71a7410fd07570748"
   },
   {
    "path": "client/src/scene-media.ts",
@@ -471,8 +538,8 @@
   },
   {
    "path": "client/src/space.css",
-   "size": 6583,
-   "sha256": "d48fa889e65028b3bf1558474d95e8d6c02cd54d131c99d42b43917912823bfb"
+   "size": 6848,
+   "sha256": "87271bf3e5fa7972432a20536978501f4a41c97e191ef176e5550d323c35ceb2"
   },
   {
    "path": "client/src/viewer/audio/analysis.ts",
@@ -801,8 +868,8 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 29350,
-   "sha256": "fb3e537ce0b25ecf2a9d6c092bb232a19c9eb639c1419b8da3c429a2ce91d487"
+   "size": 29857,
+   "sha256": "1ced529465a352fdc92885286319af53431a21d51788a6ccfbbcad2be22044c4"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -860,6 +927,11 @@
    "sha256": "bc779143be4926a4450df5b194da1c81611482a461846464e3581c99f0a84d9b"
   },
   {
+   "path": "client/src/viewer/home/presence.ts",
+   "size": 1907,
+   "sha256": "581746c293b439e1af73638a18b8dbe489f558bf0e0d1d6987afb929f9c2c4c2"
+  },
+  {
    "path": "client/src/viewer/home/reaction-settings.ts",
    "size": 533,
    "sha256": "a2f5a267f5507d4b5611053cc0598de1ba464e1bf7297b0034a1ca73aaca5e06"
@@ -906,8 +978,8 @@
   },
   {
    "path": "client/src/viewer/home/script-performance.ts",
-   "size": 5601,
-   "sha256": "db17d7103afe18d6cd09ada2ec5fe356b7f4aa52692bc8c350b6f387391a33de"
+   "size": 6508,
+   "sha256": "dfbe39391fd26279eb39038683e81974e9036c5d7d5143e336c916db8aa9106a"
   },
   {
    "path": "client/src/viewer/home/scripted-clips.ts",
@@ -921,8 +993,8 @@
   },
   {
    "path": "client/src/viewer/home/situations.ts",
-   "size": 1462,
-   "sha256": "d4399073536cd44fb7c26d753a2e018c02fa872a3e5266d94657a1b8fce8e08e"
+   "size": 1509,
+   "sha256": "7a9c7612d7bdde7bd5f30a3d62b183ea1f877a7fdd7ec07e6849543f409846ff"
   },
   {
    "path": "client/src/viewer/home/space-framing.ts",
@@ -946,8 +1018,8 @@
   },
   {
    "path": "client/src/viewer/home/stage-status.ts",
-   "size": 2999,
-   "sha256": "fbd06a31f2194bbcdc9ce9a84f6b1d313e061904af81cf3970ed4efae8aed61d"
+   "size": 3178,
+   "sha256": "e4d9749cb74f0fa41c1ff8c3e46399e09fb9238ee498481b3d8ca6f1bb840737"
   },
   {
    "path": "client/src/viewer/home/status-panel.ts",
@@ -1066,8 +1138,8 @@
   },
   {
    "path": "client/src/viewer/home/welcome.ts",
-   "size": 5020,
-   "sha256": "3f7ff735a66dea7248e19ca9895cb0f814d33d1cb692788442754d63d343b0da"
+   "size": 5233,
+   "sha256": "ea563d2ec3281d70c02a8bec35a78597c0c1250955eabe93d5efbec0d42a8a35"
   },
   {
    "path": "client/src/viewer/home/window-cues.ts",
@@ -1231,8 +1303,8 @@
   },
   {
    "path": "INSTALL-PROMPT.txt",
-   "size": 3286,
-   "sha256": "c4bcdc1c8e492aad8c2d8b87f7285709666875919cf8fd6bb93e1d6eddbeae3c"
+   "size": 3269,
+   "sha256": "b69d2e49b8cec26a462a4ab3ffce796e14d30f7f1eca274222572f3f61ec7936"
   },
   {
    "path": "package.json",
@@ -1451,8 +1523,8 @@
   },
   {
    "path": "server/src/roleplay-card-pack.ts",
-   "size": 997482,
-   "sha256": "de56549e703f97c5e10b3bba2364b304cb616446373a089fb269ca77050bade1"
+   "size": 997638,
+   "sha256": "f785f3d39425ae6530022424427dfbef0f9f6c5b88c59db04586f25b9ae1cef9"
   },
   {
    "path": "server/src/roleplay-core.ts",
@@ -1486,8 +1558,8 @@
   },
   {
    "path": "UPDATE-PROMPT.txt",
-   "size": 3955,
-   "sha256": "a32d8263df301023ec6839f32e237974b4d6fb63236ac4cdd1c5372dac56359e"
+   "size": 5624,
+   "sha256": "ce0536c74bc82db684ae316743303f237147bcc5ea721e4e82a0c01f758a8851"
   }
  ]
 }

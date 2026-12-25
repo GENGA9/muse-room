@@ -12,17 +12,28 @@ import backgrounds9 from "./art/backgrounds/harbor-lighthouse-steps.webp";
 import backgrounds10 from "./art/backgrounds/harbor-pier-night.webp";
 import backgrounds11 from "./art/backgrounds/harbor-pier.webp";
 import backgrounds12 from "./art/backgrounds/human-city-state.webp";
-import backgrounds13 from "./art/backgrounds/manor-corridor-afternoon.webp";
-import backgrounds14 from "./art/backgrounds/manor-corridor-morning.webp";
-import backgrounds15 from "./art/backgrounds/manor-corridor.webp";
-import backgrounds16 from "./art/backgrounds/manor-greenhouse-evening.webp";
-import backgrounds17 from "./art/backgrounds/manor-greenhouse-morning.webp";
-import backgrounds18 from "./art/backgrounds/manor-greenhouse.webp";
-import backgrounds19 from "./art/backgrounds/manor-tearoom-afternoon.webp";
-import backgrounds20 from "./art/backgrounds/manor-tearoom-evening.webp";
-import backgrounds21 from "./art/backgrounds/manor-tearoom.webp";
-import backgrounds22 from "./art/backgrounds/nana-kitchen.webp";
-import backgrounds23 from "./art/backgrounds/summer-beach.webp";
+import backgrounds13 from "./art/backgrounds/island-archery.webp";
+import backgrounds14 from "./art/backgrounds/island-cabin.webp";
+import backgrounds15 from "./art/backgrounds/island-cave.webp";
+import backgrounds16 from "./art/backgrounds/island-cliff.webp";
+import backgrounds17 from "./art/backgrounds/island-dormitory.webp";
+import backgrounds18 from "./art/backgrounds/island-forest.webp";
+import backgrounds19 from "./art/backgrounds/island-gym.webp";
+import backgrounds20 from "./art/backgrounds/island-harbor.webp";
+import backgrounds21 from "./art/backgrounds/island-school.webp";
+import backgrounds22 from "./art/backgrounds/island-store.webp";
+import backgrounds23 from "./art/backgrounds/island-stream.webp";
+import backgrounds24 from "./art/backgrounds/manor-corridor-afternoon.webp";
+import backgrounds25 from "./art/backgrounds/manor-corridor-morning.webp";
+import backgrounds26 from "./art/backgrounds/manor-corridor.webp";
+import backgrounds27 from "./art/backgrounds/manor-greenhouse-evening.webp";
+import backgrounds28 from "./art/backgrounds/manor-greenhouse-morning.webp";
+import backgrounds29 from "./art/backgrounds/manor-greenhouse.webp";
+import backgrounds30 from "./art/backgrounds/manor-tearoom-afternoon.webp";
+import backgrounds31 from "./art/backgrounds/manor-tearoom-evening.webp";
+import backgrounds32 from "./art/backgrounds/manor-tearoom.webp";
+import backgrounds33 from "./art/backgrounds/nana-kitchen.webp";
+import backgrounds34 from "./art/backgrounds/summer-beach.webp";
 import portraits0 from "./art/portraits/muse-maid-angry.webp";
 import portraits1 from "./art/portraits/muse-maid-laugh.webp";
 import portraits2 from "./art/portraits/muse-maid-nervous.webp";
@@ -51,17 +62,28 @@ export const roleplayArt: RoleplayArtFiles = {
     "harbor-pier-night": backgrounds10,
     "harbor-pier": backgrounds11,
     "human-city-state": backgrounds12,
-    "manor-corridor-afternoon": backgrounds13,
-    "manor-corridor-morning": backgrounds14,
-    "manor-corridor": backgrounds15,
-    "manor-greenhouse-evening": backgrounds16,
-    "manor-greenhouse-morning": backgrounds17,
-    "manor-greenhouse": backgrounds18,
-    "manor-tearoom-afternoon": backgrounds19,
-    "manor-tearoom-evening": backgrounds20,
-    "manor-tearoom": backgrounds21,
-    "nana-kitchen": backgrounds22,
-    "summer-beach": backgrounds23,
+    "island-archery": backgrounds13,
+    "island-cabin": backgrounds14,
+    "island-cave": backgrounds15,
+    "island-cliff": backgrounds16,
+    "island-dormitory": backgrounds17,
+    "island-forest": backgrounds18,
+    "island-gym": backgrounds19,
+    "island-harbor": backgrounds20,
+    "island-school": backgrounds21,
+    "island-store": backgrounds22,
+    "island-stream": backgrounds23,
+    "manor-corridor-afternoon": backgrounds24,
+    "manor-corridor-morning": backgrounds25,
+    "manor-corridor": backgrounds26,
+    "manor-greenhouse-evening": backgrounds27,
+    "manor-greenhouse-morning": backgrounds28,
+    "manor-greenhouse": backgrounds29,
+    "manor-tearoom-afternoon": backgrounds30,
+    "manor-tearoom-evening": backgrounds31,
+    "manor-tearoom": backgrounds32,
+    "nana-kitchen": backgrounds33,
+    "summer-beach": backgrounds34,
   },
   portraits: {
     "muse-maid-angry": portraits0,

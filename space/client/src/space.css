@@ -28,6 +28,8 @@
   #muse-room {
     --phone-safe: env(safe-area-inset-bottom, 0px);
     --phone-bar: 30px;
+    --phone-top: env(safe-area-inset-top, 0px);
+    --phone-head: calc(var(--phone-bar) + var(--phone-top));
     --phone-bar-touch: 44px;
     --phone-open: 2.3rem;
     --talk-height: min(15.5vh, 9rem);
@@ -96,7 +98,7 @@
 
   #muse-room #stage,
   #muse-room #clip-layer {
-    top: var(--phone-bar);
+    top: var(--phone-head);
     bottom: var(--phone-dock);
   }
 
@@ -109,7 +111,8 @@
     align-items: flex-start;
     justify-content: space-between;
     width: auto;
-    height: var(--phone-bar);
+    height: var(--phone-head);
+    padding-top: var(--phone-top);
     background: rgba(252, 253, 255, 0.86);
     border: 0;
     border-bottom: 1px solid var(--muse-ui-line);
@@ -126,7 +129,7 @@
 
   #muse-room #clock {
     position: fixed;
-    top: 0;
+    top: var(--phone-top);
     left: 0;
     display: flex;
     align-items: center;
@@ -236,7 +239,7 @@
 
   #muse-room .fullscreen-button {
     position: fixed;
-    top: calc(var(--phone-bar) + 0.6rem);
+    top: calc(var(--phone-head) + 0.6rem);
     right: 0.4rem;
   }
 
@@ -300,6 +303,10 @@
 
   #muse-room #notes > * {
     pointer-events: auto;
+  }
+
+  #muse-room .window[data-fill] .rp-scroll {
+    margin-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   #muse-room:has(#stage[data-clip="welcome"]) #menu {

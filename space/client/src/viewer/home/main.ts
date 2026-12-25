@@ -32,6 +32,7 @@ import { followMotion } from "./motion-clips";
 import type { NoticeKind } from "./notice-log";
 import { NoticeWindow } from "./notice-window";
 import { bindPageLifecycle } from "./page-lifecycle";
+import { Presence, watchPresence } from "./presence";
 import { watchPhoneScreen } from "./phone-screen";
 import { ReactionState } from "./reactions";
 import { mountReplyBanner } from "./reply-banner";
@@ -40,7 +41,7 @@ import { HOME_SCENE_KEY, requestedScene, savedSceneName, SceneChoice, sceneFileA
 import { ScriptedClips, type ScriptSource } from "./scripted-clips";
 import { SettingsWindow } from "./settings-window";
 import { Situations } from "./situations";
-import { describeVitals, stageNotice } from "./stage-status";
+import { describeGreetings, describeVitals, stageNotice } from "./stage-status";
 import { StatusPanel } from "./status-panel";
 import { createSteadySchedule } from "./steady-timer";
 import { onStorageHydrated, readStored, writeStored } from "./storage";
@@ -112,6 +113,8 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
 
   let desk: WindowDesk;
   const visit = countRoomVisit();
+  const presence = new Presence();
+  const welcomeDue = presence.isAway();
   const smallDevice = keepsWholeClips();
   let roomIsCovered = false;
   const spokenTimeline = new SpokenTimeline((video) => stage.pictureTime(video as HTMLVideoElement));
@@ -147,9 +150,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       preloadVoices();
     },
     voiceTime: (video) => spokenTimeline.voiceAt(video),
-    isExpected: (clip) => clip !== WELCOME_CLIP || !greeted || welcome.awaited,
+    isExpected: (clip) => clip !== WELCOME_CLIP || (welcomeDue && !greeted) || welcome.awaited,
     onClipShown: ({ clip, part }, video) => {
       scripted.shown(clip, part, scripted.has(clip) ? spokenTimeline.show(video, !scripted.onVideo(clip)) : video);
+      if (clip === WELCOME_CLIP) welcome.appeared();
       const { id: wishId } = reactions.current;
       emotions.shown({ scene: stage.sceneId, clip, part, wishId, origin: reactions.origin, speaks: scripted.has(clip) || wishId === voicedActId }, video);
     },
@@ -176,7 +180,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   const responder = new TouchResponder(reactions, (clip) => stage.offers(clip));
   const situations = new Situations({
     greet: (request, waitMs) => reactions.greet(request, waitMs),
-    welcome: () => welcome.request(),
+    welcome: () => {
+      presence.mark();
+      welcome.request();
+    },
   });
   let touchOn = true;
   let voiceAudible = true;
@@ -474,7 +481,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     },
     describeVitals: () => {
       const { vitals } = stage;
-      return vitals && describeVitals(vitals, visit);
+      return vitals ? describeVitals(vitals, visit, welcome.greetings) : describeGreetings(welcome.greetings);
     },
   });
   desk = new WindowDesk(
@@ -723,14 +730,17 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     }).catch(() => {}),
     transport.prepareRoom?.().catch(() => {}),
   ]);
+  let stopPresence: (() => void) | undefined;
   const greetingTimer = window.setTimeout(() => {
-    situations.opened();
+    stopPresence = watchPresence(presence, () => situations.arrived());
     greeted = true;
+    if (!document.hidden && !welcome.underway) stage.forgoClip(WELCOME_CLIP);
     emotions.preload();
   }, GREETING_DELAY_MS);
   return {
     dispose() {
       window.clearTimeout(greetingTimer);
+      stopPresence?.();
       settings.dispose();
       document.removeEventListener("visibilitychange", onVisibility);
       welcome.dispose();
