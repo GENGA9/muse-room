@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { byteText } from "../home/byte-text";
 import { MAX_CARD_BYTES, MAX_COVER_BYTES } from "./security";
 
 export interface ImportPayload {
@@ -16,7 +17,7 @@ function isCardTextChunk(bytes: Uint8Array, dataStart: number, dataEnd: number):
   const part = bytes.subarray(dataStart, dataEnd);
   const zero = part.indexOf(0);
   if (zero < 4 || zero > 6) return false;
-  return CARD_TEXT_KEYS.has(String.fromCharCode(...part.subarray(0, zero)));
+  return CARD_TEXT_KEYS.has(byteText(part.subarray(0, zero)));
 }
 
 export function isPng(bytes: Uint8Array): boolean {
@@ -33,7 +34,7 @@ export function stripPngImage(bytes: Uint8Array): Uint8Array {
     const dataEnd = dataStart + length;
     const end = dataEnd + 4;
     if (end > bytes.length) break;
-    const type = String.fromCharCode(...bytes.subarray(offset + 4, dataStart));
+    const type = byteText(bytes.subarray(offset + 4, dataStart));
     if (type === "IHDR" || type === "IEND" || (type === "tEXt" && isCardTextChunk(bytes, dataStart, dataEnd))) {
       kept.push(bytes.subarray(offset, end));
     }
@@ -52,11 +53,7 @@ export function stripPngImage(bytes: Uint8Array): Uint8Array {
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  for (let at = 0; at < bytes.length; at += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-  }
-  return btoa(binary);
+  return btoa(byteText(bytes));
 }
 
 export function dataUrlBytes(dataUrl: string): number {

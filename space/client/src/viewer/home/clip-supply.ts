@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { byteText } from "./byte-text";
+
 export const RELOAD_DELAYS_MS = [500, 2000];
 
 const SAMPLE_ENTRY_OFFSET = 16;
@@ -17,7 +19,7 @@ export interface SupplyHost {
 }
 
 function textAt(bytes: Uint8Array, at: number): string {
-  return String.fromCharCode(...bytes.subarray(at, at + 4));
+  return byteText(bytes.subarray(at, at + 4));
 }
 
 export function relabelInBandH264(bytes: Uint8Array): string | null {

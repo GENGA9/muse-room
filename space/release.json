@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "99e01b5",
- "builtAt": "2026-12-25T07:22:12.559Z",
+ "source": "e9a11a6",
+ "builtAt": "2026-12-25T08:12:06.432Z",
  "generated": [
   ".gitattributes",
   "client/src/App.tsx",
@@ -67,6 +67,7 @@
   "client/src/viewer/home/app-id.ts",
   "client/src/viewer/home/app-registry.ts",
   "client/src/viewer/home/autonomy.ts",
+  "client/src/viewer/home/byte-text.ts",
   "client/src/viewer/home/character-stage.ts",
   "client/src/viewer/home/chat-dock.ts",
   "client/src/viewer/home/chat-history.ts",
@@ -559,6 +560,11 @@
    "sha256": "c5d4bbb9f233b392bd78abb01071ebf3f1d9cb07437bcdfddb05c307d47d0ea5"
   },
   {
+   "path": "client/src/viewer/home/byte-text.ts",
+   "size": 187,
+   "sha256": "54040033fdfd5ead53eeb26351c42d3f8b4f492b778410e4090e5ec3fa8c6bb6"
+  },
+  {
    "path": "client/src/viewer/home/character-stage.ts",
    "size": 13049,
    "sha256": "abeab647eb5f2d77a824582e2cc25ffad384ae94372d6a1d96504f4eec3750b2"
@@ -620,8 +626,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-supply.ts",
-   "size": 3767,
-   "sha256": "f07c3299cc229091807d6af12297970cce46e9598c0ec1116c3ecea8ac74ad97"
+   "size": 3794,
+   "sha256": "cfa2a92298b98a64e652ac8c1dbca062a19805b0cd7c7cb3990807f683714dbf"
   },
   {
    "path": "client/src/viewer/home/clock.ts",
@@ -1085,8 +1091,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/import-file.ts",
-   "size": 4058,
-   "sha256": "4c9d6c3b90b1e995de09a0f394331ac192479181129a1e473b147a168d9e89a1"
+   "size": 3937,
+   "sha256": "44dcacf77ff13f550602a9f71702e6fd39f87f0434a045f093f9fd0696aa5346"
   },
   {
    "path": "client/src/viewer/roleplay/index.ts",
@@ -1275,8 +1281,8 @@
   },
   {
    "path": "server/src/roleplay/core/import.ts",
-   "size": 8383,
-   "sha256": "03d5cf4fb9979169faa79e22db7750037ced0057f57b050519eceee6aaf046a1"
+   "size": 8477,
+   "sha256": "61437eeec005a8cd1d847a0812dc2eebc8e0809276d62d205bbfeb98eecd7599"
   },
   {
    "path": "server/src/roleplay/core/index.ts",

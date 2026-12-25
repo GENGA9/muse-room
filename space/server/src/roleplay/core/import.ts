@@ -10,6 +10,10 @@ const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
   return crc;
 });
 
+function byteText(bytes: Uint8Array): string {
+  return Array.from(bytes, byte => String.fromCharCode(byte)).join('');
+}
+
 function decodedBase64(base64: string): Uint8Array {
   if (base64.length > Math.ceil(MAX_IMPORT_BYTES / 3) * 4 + 4096) throw new Error('가져올 파일이 2MiB를 넘습니다.');
   const encoded = base64.replace(/[ \t\n\r]/g, '');
@@ -30,7 +34,7 @@ function pngCard(bytes: Uint8Array): { kind: 'yumina' | 'chara'; data: Record<st
     const dataStart = offset + 8;
     const end = dataStart + length;
     if (end + 4 > bytes.length) break;
-    const type = String.fromCharCode(...bytes.subarray(offset + 4, dataStart));
+    const type = byteText(bytes.subarray(offset + 4, dataStart));
     let crc = 0xffffffff;
     for (const byte of bytes.subarray(offset + 4, end)) crc = (crc >>> 8) ^ (crcTable[(crc ^ byte) & 255] ?? 0);
     if (((crc ^ 0xffffffff) >>> 0) !== view.getUint32(end)) throw new Error('PNG 청크가 손상되었습니다.');
@@ -40,7 +44,7 @@ function pngCard(bytes: Uint8Array): { kind: 'yumina' | 'chara'; data: Record<st
       const part = bytes.subarray(dataStart, end);
       const zero = part.indexOf(0);
       if (zero >= 4 && zero <= 6) {
-        const keyword = String.fromCharCode(...part.subarray(0, zero));
+        const keyword = byteText(part.subarray(0, zero));
         if (keyword === 'yumina' || keyword === 'ccv3' || keyword === 'chara') {
           if (metadata.has(keyword)) throw new Error('PNG에 같은 카드 메타데이터가 중복됩니다.');
           metadata.set(keyword, decoder.decode(part.subarray(zero + 1)));
