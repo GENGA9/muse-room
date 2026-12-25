@@ -26,6 +26,46 @@ description: Meta Muse 스페이스 안에 '뮤즈 룸' 1단계(방 화면·대�
 
 방 저장소는 `~/workspace/muse-room`에 두고, 스페이스판은 그 안의 `space/` 폴더다. 영상은 저장소의 `web/home-clips`를 그대로 쓰므로 저장소에 두 번 들어 있지 않다.
 
+### ssh 설정 링크 확인 (받기 전에 먼저)
+
+`$HOME/.ssh/config` 링크가 사라지면 ssh 별칭을 못 찾아 `pull`·`clone`이 `Could not read from remote repository`로 막힐 수 있다. 아래 명령을 먼저 실행한다. 설정이 정상으로 있으면(링크가 아니어도) 아무것도 바꾸지 않는다. 없거나 끊긴 링크일 때만, 계속 남는 홈의 원본 설정 파일로 링크를 다시 건다. 원본 위치 `/home/hatch/.ssh/config`는 추정이므로, 그 파일이 있고 저장소 원격 주소의 ssh 별칭이 그 안에 `Host`로 있을 때만 쓴다. 아직 clone 전이면 `https://github.com/GENGA9/muse-room.git`를 실제 주소로 바꿔 실행한다.
+
+```sh
+REPO_DIR="$HOME/workspace/muse-room"
+SSH_CONFIG="$HOME/.ssh/config"
+SSH_ORIGINAL="/home/hatch/.ssh/config"
+if [ -e "$SSH_CONFIG" ]; then
+  echo "ssh 설정: 있음, 그대로 둠"
+else
+  REMOTE_URL=$(git -C "$REPO_DIR" remote get-url origin 2>/dev/null || echo "https://github.com/GENGA9/muse-room.git")
+  SSH_HOST=
+  NOT_SSH=
+  case "$REMOTE_URL" in
+    ssh://*) SSH_HOST=${REMOTE_URL#ssh://}; SSH_HOST=${SSH_HOST%%/*}; SSH_HOST=${SSH_HOST#*@}; SSH_HOST=${SSH_HOST%%:*} ;;
+    *://*) NOT_SSH=1 ;;
+    *:*) SSH_HOST=${REMOTE_URL%%:*}; SSH_HOST=${SSH_HOST#*@} ;;
+  esac
+  if [ -n "$NOT_SSH" ]; then
+    echo "ssh 설정: 원격 주소가 ssh가 아니라 해당 없음"
+  elif [ -n "$SSH_HOST" ] && [ -f "$SSH_ORIGINAL" ] && awk -v h="$SSH_HOST" 'tolower($1)=="host"{for(i=2;i<=NF;i++)if($i==h)f=1}END{exit !f}' "$SSH_ORIGINAL"; then
+    if [ -L "$SSH_CONFIG" ]; then echo "끊긴 링크의 이전 대상: $(readlink "$SSH_CONFIG")"; fi
+    if ln -sfn "$SSH_ORIGINAL" "$SSH_CONFIG" && [ -e "$SSH_CONFIG" ]; then
+      echo "ssh 설정: 사라진 링크를 다시 걸었음"
+    else
+      echo "멈춤: ssh 설정 링크를 걸지 못함"
+    fi
+  else
+    echo "멈춤: 원본 설정 파일이 없거나 원격 주소의 별칭이 그 안에 없음"
+  fi
+fi
+```
+
+- `멈춤`이 나오면 링크를 손으로 만들지 말고 아래 명령으로 넘어가지 않는다. 그 문구를 그대로 보고한다.
+- 이 '사라진 링크 다시 걸기'는 사용자가 미리 승인했으므로 묻지 않고 하고 이어 간다. 했으면 보고에 적는다. **승인은 여기까지다.** 키 만들기·복사, 설정 내용·권한·`known_hosts`·원격 주소·별칭 변경, 있는 파일 덮어쓰기, `~/.ssh` 폴더 만들기는 승인되지 않았다. 설정 파일의 내용과 키는 출력하지 않는다(별칭은 있음/없음으로만 확인).
+- 링크를 다시 건 뒤에도 `pull`이 실패하면 반복하지 말고 오류 문구를 그대로 보고한다. 링크가 정상인데 나는 `Connection reset`은 프록시 쪽의 일시 문제일 수 있다(확인된 원인은 아니다).
+
+### 받기
+
 ```sh
 REPO_DIR="$HOME/workspace/muse-room"
 if [ -d "$REPO_DIR/.git" ]; then
@@ -37,7 +77,7 @@ git -C "$REPO_DIR" log -1 --format='%h %cI %s'
 ls "$REPO_DIR/space"
 ```
 
-- 이미 받아 둔 clone이 다른 곳에 있으면 새로 받지 말고 그 폴더를 `REPO_DIR`로 써서 `pull`한다.
+- 이미 받아 둔 clone이 다른 곳에 있으면 새로 받지 말고 그 폴더를 `REPO_DIR`로 써서 `pull`한다(위 'ssh 설정 링크 확인'의 `REPO_DIR`도 그 폴더로 바꾼다).
 - 설치돼 있는 원격 주소와 `~/.ssh/config`의 ssh 별칭은 바꾸지 않는다. `pull`이 실패하면 키나 암호를 출력하지 말고 오류 문구를 그대로 보고한다.
 - `space/` 폴더가 없으면 저장소에 스페이스판이 아직 올라오지 않은 것이므로 멈추고 보고한다.
 
@@ -199,7 +239,7 @@ node "<REPO>/scripts/sync-usage.mjs" --space "<SPACE>" --home "$VOICE_HOME" --on
 
 ## 8. 업데이트 절차
 
-1. 저장소 최신화: `git -C "$REPO_DIR" pull --ff-only`
+1. 0번의 'ssh 설정 링크 확인'을 실행한 뒤(`멈춤`이면 여기서 멈추고 보고) 저장소를 최신화한다: `git -C "$REPO_DIR" pull --ff-only`
 2. `<REPO>/release.json`의 파일 해시를 확인한다.
 3. **덮어쓰기 전 복구용 백업을 만든다.** 용량 한도나 빌드 오류로 업데이트가 실패해도 쓰던 판을 바로 되돌릴 수 있게 `<SPACE>`의 `client/src`와 `server/src`를 새로 만든 빈 임시 폴더(예: `$HOME/.muse-room/space-backup`)에 복사해 두고, 지금 통과해 있는 영상 단계 번호를 적어 둔다. 스페이스에 이미 게시돼 쓰던 판은 새 게시가 성공하기 전까지 그대로 남는다.
 4. 3번 표의 파일 중 `server/src/config.json`, `client/src/scene-media.ts`를 뺀 것(`client/src/line-voice.ts`·`emotion-voice.ts` 포함)과 새로 생긴 `drizzle/*.sql`만 복사한다. `client/src/viewer/`, `server/src/roleplay/`, `client/src/art/`는 묶음에서 온 파일만 있는 폴더이므로 겹쳐 쓰지 말고 `<SPACE>`의 폴더를 지운 뒤 새로 복사한다(겹쳐 쓰면 새 판에서 없어진 파일이 남는다. 예: `client/src/viewer/home/http-transport.ts`). `client/src/roleplay-art.ts`도 함께 복사한다(`<REPO>`에 `art/`가 없으면 그림이 없는 판이므로 `roleplay-art.ts`만 복사한다). 설치할 때 `Duplicate identifier` 때문에 지웠던 `client/src/media-types.d.ts`는 다시 복사되므로, 빌드에서 같은 오류가 나면 다시 지운다. 롤플레잉이 처음 들어가는 업데이트에서는 `drizzle/0003_muse_roleplay.sql`이 새 파일이며, `server/src/roleplay/` 폴더 전체와 `server/src/roleplay-actions.ts`·`roleplay-core.ts`를 빠뜨리지 않는다. `0002`는 이미 적용됐으므로 다시 넣거나 고치지 않는다.

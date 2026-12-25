@@ -11,7 +11,8 @@
     "Bundled selected engine modules as a standalone browser ESM build and removed source comments.",
     "Composed a world schema from upstream story-related fields, omitting UI, graph, app packs and media configuration.",
     "Replaced js-tiktoken with a character estimate and disabled Zod dynamic parsers.",
+    "Rewrote the Zod imports of the engine sources to namespace imports so that unused Zod exports, including the export table and JSON schema generator names that the Space action check rejects, are left out.",
     "Disabled engine text macros in prompt assembly and injected the host random source for legacy rule probability."
   ],
-  "bundleBytes": 514911
+  "bundleBytes": 218066
 }

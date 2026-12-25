@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "b6cdeda",
- "builtAt": "2026-12-25T06:29:49.535Z",
+ "source": "b040b0e",
+ "builtAt": "2026-12-25T06:57:44.918Z",
  "generated": [
   ".gitattributes",
   "client/src/App.tsx",
@@ -1150,8 +1150,8 @@
   },
   {
    "path": "INSTALL-PROMPT.txt",
-   "size": 2519,
-   "sha256": "f7a8d66fbe7ddada542655bddbe3a95738f400b5327867907d3030afa5796f3e"
+   "size": 3075,
+   "sha256": "6bd7552b10b1667e718a2cfc90e3243aab2522a6f5b9a44d9846b5b72e0816c6"
   },
   {
    "path": "package.json",
@@ -1325,8 +1325,8 @@
   },
   {
    "path": "server/src/roleplay/vendor/yumina-engine/engine.js",
-   "size": 514911,
-   "sha256": "1b9a9b49a19caf1f3fb9215bbfc6cf6e434b14716a7eb18777181587fea9ef06"
+   "size": 218066,
+   "sha256": "5cc9e2891ad80469dddd05af14f1a6ece470b0d1a2e881bea7e9aa60a9a3f8e2"
   },
   {
    "path": "server/src/roleplay/vendor/yumina-engine/LICENSE",
@@ -1335,13 +1335,13 @@
   },
   {
    "path": "server/src/roleplay/vendor/yumina-engine/NOTICE",
-   "size": 1827,
-   "sha256": "2dc2c83053cc4acbf4f6b8fd7bab9b207516e45489c53db516f98d8d903b20c4"
+   "size": 2032,
+   "sha256": "1f41e87ea433f0a7ed0458535e030d5615a14dd4caf6d39e5a4dd227a1595734"
   },
   {
    "path": "server/src/roleplay/vendor/yumina-engine/SOURCE.json",
-   "size": 717,
-   "sha256": "25c1159c9246e1c2eb734adefbe793ff3476dbeee65ddec8267b763d27a4aea5"
+   "size": 929,
+   "sha256": "967959686edac342e080c20c5977a5f164f3d5b30a590edcc5bfb01e3383ee2c"
   },
   {
    "path": "server/src/roleplay/worlds/fog-harbor.ts",
@@ -1390,8 +1390,8 @@
   },
   {
    "path": "UPDATE-PROMPT.txt",
-   "size": 2047,
-   "sha256": "5b499409cb1ce4af50f9618964ae126dd72dbfc61d174ae75a5b14892408b872"
+   "size": 2884,
+   "sha256": "dda0421a94e4f8cc055391d8730382ac9946d226b71e1f84c64fda65dbe5eeb3"
   }
  ]
 }
