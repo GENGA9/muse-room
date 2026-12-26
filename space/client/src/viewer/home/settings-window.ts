@@ -40,6 +40,7 @@ export interface SettingsHost {
   reloadClips(): void;
   previewWelcome(): string | null;
   describeVitals?(): string | null;
+  trial?: { readonly element: HTMLElement; refresh(): void };
 }
 
 export async function avatarModeAvailable(page: string, modelUrl: string): Promise<boolean> {
@@ -143,7 +144,7 @@ export class SettingsWindow {
       createGroup("목소리", ...this.createVoiceControls()),
       createGroup("반응", ...this.createReactionControls()),
       createGroup("뮤즈 남은 사용량", this.usageForm = this.createUsageForm(), this.usageNote),
-      createGroup("캐릭터 영상", this.clipNote, this.createPreviewButton(), this.previewNote, this.clipDetail, this.createReloadButton()),
+      createGroup("캐릭터 영상", this.clipNote, this.createPreviewButton(), this.previewNote, ...(host.trial ? [host.trial.element] : []), this.clipDetail, this.createReloadButton()),
     );
     this.applyVoice(false);
     this.applyReactions(false);
@@ -226,6 +227,7 @@ export class SettingsWindow {
   opened(): void {
     if (!this.shown) this.host.watchMaids?.(true);
     this.shown = true;
+    this.host.trial?.refresh();
     this.followVitals();
   }
 

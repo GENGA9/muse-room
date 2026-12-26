@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "16738cd",
- "builtAt": "2026-12-26T17:17:14.456Z",
+ "source": "79577a3",
+ "builtAt": "2026-12-26T23:24:47.237Z",
  "generated": [
   ".gitattributes",
   "CHECKS.md",
@@ -583,6 +583,12 @@
   "client/src/viewer/home/usage-window.css",
   "client/src/viewer/home/usage-window.ts",
   "client/src/viewer/home/usage.ts",
+  "client/src/viewer/home/video-trial-line.ts",
+  "client/src/viewer/home/video-trial-meter.ts",
+  "client/src/viewer/home/video-trial-panel.ts",
+  "client/src/viewer/home/video-trial-report.ts",
+  "client/src/viewer/home/video-trial-verdict.ts",
+  "client/src/viewer/home/video-trial.ts",
   "client/src/viewer/home/way-finder.ts",
   "client/src/viewer/home/way-home.ts",
   "client/src/viewer/home/welcome.ts",
@@ -3060,8 +3066,8 @@
   },
   {
    "path": "client/src/viewer/home/character-stage.ts",
-   "size": 23677,
-   "sha256": "6400691a42d7d76ae0bf3b8b597e7f254340c2fe7ec9d72f6a449e8648c47b08"
+   "size": 24691,
+   "sha256": "87b9d4bf06576f1cbd84363e95753d87b79fdad7e6d81a3e3e488f336727d376"
   },
   {
    "path": "client/src/viewer/home/chat-attachments.css",
@@ -3115,8 +3121,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-player.ts",
-   "size": 75955,
-   "sha256": "0886b7f728587e4144801f487c656e759bc67be9c96aac54b4f496d42f1ac859"
+   "size": 76310,
+   "sha256": "923796002cbfce390ffee80a1f31ccb0c113c08d35283590b966f472d936bc88"
   },
   {
    "path": "client/src/viewer/home/clip-rotation.ts",
@@ -3135,8 +3141,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-supply.ts",
-   "size": 12809,
-   "sha256": "88aa09053609a841dc991190205f78a97380fc904e4cda60aa95d4bb5bf81bf9"
+   "size": 12816,
+   "sha256": "ea53c291b45cebbfe9c7119014e11c44faeb89c424d702bd2c27cd358291c403"
   },
   {
    "path": "client/src/viewer/home/clock.ts",
@@ -3180,8 +3186,8 @@
   },
   {
    "path": "client/src/viewer/home/dialogue.ts",
-   "size": 11009,
-   "sha256": "0912d0bff7407e35f4fd65b4e6667f3a641e986473b27447e54538f089ff75f7"
+   "size": 11460,
+   "sha256": "b65692f9ae45f981fc0b24f80b265f70d1617143d74d515b0c057aecbae6ac59"
   },
   {
    "path": "client/src/viewer/home/draft-send.ts",
@@ -3235,8 +3241,8 @@
   },
   {
    "path": "client/src/viewer/home/home.css",
-   "size": 35773,
-   "sha256": "1726da914ca395c015fa7bb265d20ae02331de463830ec2f3f4d3b8de9d6979a"
+   "size": 37697,
+   "sha256": "1fdbb85d19ad04add651993312906358143d27a5c275dd87f10346a0d9576da4"
   },
   {
    "path": "client/src/viewer/home/icons.ts",
@@ -3290,8 +3296,8 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 36902,
-   "sha256": "f19fd864ff824e473d8978b014b8837c4a07a91b7c443548e68fe4fcbcf09598"
+   "size": 40180,
+   "sha256": "241602412a77cfd7ba9caff93e0cc1da169ba699b20f1078cfdcfe39a8af138f"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -3445,8 +3451,8 @@
   },
   {
    "path": "client/src/viewer/home/settings-window.ts",
-   "size": 16143,
-   "sha256": "5106b46840ef7e5674ea0ce6b6b5fda08b90b52c32008d930e4821af827ba3b0"
+   "size": 16282,
+   "sha256": "d9343e0a9610ce6debb6b72210479524b1592b33e0034a92bbbae8a617e40001"
   },
   {
    "path": "client/src/viewer/home/situations.ts",
@@ -3599,6 +3605,36 @@
    "sha256": "4ef8ae195fb659636e38168a3afd90a6bd22b0513e29571812a5ce6d1555b2d7"
   },
   {
+   "path": "client/src/viewer/home/video-trial-line.ts",
+   "size": 3543,
+   "sha256": "764ac2fcbfd711fdf56db1d03a242e851ca2963eecdea1eec34216efb40c2f72"
+  },
+  {
+   "path": "client/src/viewer/home/video-trial-meter.ts",
+   "size": 7610,
+   "sha256": "a15e45ac229516a92d8c38551791e02ed04052f337f838915ff35c2fc86b0b2d"
+  },
+  {
+   "path": "client/src/viewer/home/video-trial-panel.ts",
+   "size": 4697,
+   "sha256": "f72959ba906dadafd7c9746c9893f31d5bcf1fb6973a184f8dd938c4a46e9d88"
+  },
+  {
+   "path": "client/src/viewer/home/video-trial-report.ts",
+   "size": 6321,
+   "sha256": "df4e3f2bf9de73337ad2a21452ff8077fd9d30e2a1d1bfbe0e32cf3c2132afa2"
+  },
+  {
+   "path": "client/src/viewer/home/video-trial-verdict.ts",
+   "size": 9653,
+   "sha256": "1fb5495a6f898903d578d94c0dda2eb39affb53208d09c85eecca9fcbe0b3f3c"
+  },
+  {
+   "path": "client/src/viewer/home/video-trial.ts",
+   "size": 11139,
+   "sha256": "ba301b10e648a24933cc08cf4ede2fd931a3565886e100ca7a359daab2c1664c"
+  },
+  {
    "path": "client/src/viewer/home/way-finder.ts",
    "size": 9953,
    "sha256": "b4b3e0d37d4d0ffc5bf764c91c3b5a9425401af965e2c9d025480746a1d738bc"
@@ -3610,8 +3646,8 @@
   },
   {
    "path": "client/src/viewer/home/welcome.ts",
-   "size": 12461,
-   "sha256": "af47f73344f3f5949a1ed64f0a118a07c63e1dfe0495c7af03aadf4246df8735"
+   "size": 12635,
+   "sha256": "798d528e737d1e564bd3f33c070d112a90fcfdbfcf8976eed209d8eb462d61ff"
   },
   {
    "path": "client/src/viewer/home/window-cues.ts",

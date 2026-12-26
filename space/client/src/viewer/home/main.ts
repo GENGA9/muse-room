@@ -24,6 +24,7 @@ import { EMOTION_FOLDER, EmotionSounds, fetchEmotionIndex, type EmotionPlacement
 import { mountFullscreenControl } from "./fullscreen";
 import { GazeWatch } from "./gaze-watch";
 import { HomeLines, VOICE_FOLDER } from "./home-lines";
+import dialogues from "./home-dialogues.json";
 import lineList from "./home-lines.json";
 import { HomeVoice } from "./home-voice";
 import { LineBook } from "./line-book";
@@ -60,6 +61,9 @@ import { autoUsage } from "./usage-week";
 import { UsageWindow } from "./usage-window";
 import { UsageChip } from "./usage-chip";
 import { passingNotice } from "./passing-notice";
+import { VideoTrial, type TrialResult, type TrialRoom } from "./video-trial";
+import { TrialBar, TrialReport } from "./video-trial-panel";
+import { readDevice } from "./video-trial-report";
 import { SMALL_DEVICE_PATIENCE, Welcome, WELCOME_CLIP } from "./welcome";
 import { WindowDesk } from "./window-desk";
 import { windowCues } from "./window-cues";
@@ -137,6 +141,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
   const welcomeDue = presence.isAway();
   const smallDevice = keepsWholeClips();
   let roomIsCovered = false;
+  let roomLent = false;
   const spokenTimeline = new SpokenTimeline((video) => stage.pictureTime(video as HTMLVideoElement));
   const isExpected = (clip: string) => clip !== WELCOME_CLIP || (welcomeDue && !greeted) || welcome.awaited;
   const stage = new CharacterStage(byId("stage"), {
@@ -293,7 +298,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
   let roleplayOpen = false;
   let roleplayImmersive = false;
   const coverRoom = () => {
-    const covered = roomCovered({ phone: isPhone(), fullWindowOpen: fullScreenWindow !== null, roleplayOpen, roleplayImmersive });
+    const covered = roomLent || roomCovered({ phone: isPhone(), fullWindowOpen: fullScreenWindow !== null, roleplayOpen, roleplayImmersive });
     byId("hud").inert = covered;
     byId("stage").inert = covered;
     if (covered === roomIsCovered) return;
@@ -364,6 +369,13 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     new URL(EMOTION_FOLDER, location.href).href,
   );
   const welcomeSceneReady = () => stage.sceneId !== "";
+  const previewBlock = (): string | null => {
+    if (reactions.speaking || lines.voicing || scripted.speechPending || dialogue.speaking) return "말하는 중입니다.";
+    if (awaitsReply()) return "답변을 기다리는 중입니다.";
+    if (!greeted && welcomeDue) return "입장 인사를 기다리는 중입니다.";
+    if (!welcomeSceneReady()) return "방을 준비하는 중입니다.";
+    return null;
+  };
   const welcome = new Welcome({
     hidden: () => document.hidden || roomIsCovered,
     busy: () => reactions.speaking,
@@ -403,13 +415,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     begin: () => {
       if (!scripted.speechPending) scripted.stop();
     },
-    previewBlock: () => {
-      if (reactions.speaking || lines.voicing || scripted.speechPending || dialogue.speaking) return "말하는 중입니다.";
-      if (awaitsReply()) return "답변을 기다리는 중입니다.";
-      if (!greeted && welcomeDue) return "입장 인사를 기다리는 중입니다.";
-      if (!welcomeSceneReady()) return "방을 준비하는 중입니다.";
-      return null;
-    },
+    previewBlock: () => previewBlock(),
   }, smallDevice ? SMALL_DEVICE_PATIENCE : undefined);
   const preloadVoices = () => {
     if (!spokenAloud() || !sound.status().unlocked) return;
@@ -422,7 +428,10 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     emotions.preload();
   });
   const onVisibility = () => {
-    if (document.hidden) return welcome.interrupt();
+    if (document.hidden) {
+      videoTrial.stop("interruption", "화면을 벗어났습니다.");
+      return welcome.interrupt();
+    }
     stage.resume();
     welcome.poke();
   };
@@ -544,6 +553,88 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     readingScenes = false;
     await choice.choose(activeScene, catalog);
   };
+  const describeStageVitals = () => {
+    const { vitals } = stage;
+    const show = stage.lastShow;
+    const isLatest = show !== null && show.startedAt >= welcome.lastStart;
+    const last = welcome.greetings === 0 ? null : { end: welcome.lastEnd, show: isLatest ? show : null, before: isLatest ? stage.previousShow : show };
+    const summary = vitals ? describeVitals(vitals, visit, welcome.greetings, last) : describeGreetings(welcome.greetings);
+    return welcome.previewIssue ? `${summary} · ${welcome.previewIssue}` : summary;
+  };
+  const lendRoom = (): TrialRoom | null => {
+    const lent = stage.lend();
+    if (!lent) return null;
+    roomLent = true;
+    coverRoom();
+    const { layer, manifest, fileAddress, cutFiles } = lent;
+    const { file, lines: scripts } = manifest.clips.get(WELCOME_CLIP)!;
+    const cut = cutFiles?.get(file);
+    const idle = manifest.clips.get(REST_CLIP)?.file;
+    const voiceFile = scripts?.[0].cues.at(-1)?.voice;
+    const hud = byId("hud");
+    const talk = dialogue.rehearse();
+    return {
+      layer,
+      fps: manifest.fps,
+      phone: cut === undefined ? null : fileAddress(cut),
+      whole: fileAddress(file),
+      rest: idle === undefined ? null : fileAddress(idle),
+      voiceOn: spokenAloud() && voiceFile !== undefined,
+      prepareVoice: async () => {
+        const voice = await sound.prepare(fileAddress(voiceFile!));
+        return () => {
+          const handle = voice.play(0, 0);
+          return () => handle.stop();
+        };
+      },
+      show: (view) => {
+        hud.dataset.trial = view;
+        if (view === "video") talk.hush();
+        else talk.say(dialogues.welcome.map(({ ko }) => ko).join(" "));
+      },
+      giveBack: () => {
+        delete hud.dataset.trial;
+        talk.end();
+        roomLent = false;
+        stage.takeBack();
+        coverRoom();
+      },
+    };
+  };
+  const trialBar = new TrialBar(byId("stage").parentElement!, () => videoTrial.stop("user"));
+  let vitalsBeforeTrial: string | null = null;
+  const videoTrial: VideoTrial = new VideoTrial({
+    block: () => {
+      if (!stage.mayLend) return "방을 준비하는 중입니다.";
+      return welcome.underway ? "인사 중입니다. 끝난 뒤 다시 눌러 주세요." : previewBlock();
+    },
+    prepare: () => {
+      vitalsBeforeTrial = describeStageVitals();
+      desk.close("settings");
+      if (spokenAloud()) sound.unlock();
+    },
+    greet: () => welcome.preview(() => {}),
+    greetingShow: (startedAfter) => {
+      const show = stage.lastShow;
+      return show && show.startedAt >= startedAfter ? show : null;
+    },
+    greetingShare: () => stage.clipShare(WELCOME_CLIP),
+    stopGreeting: () => welcome.stop("영상 시험"),
+    takeRoom: lendRoom,
+    onStage: (step) => trialBar.show(step),
+    onDone: (result: TrialResult) => {
+      trialBar.hide();
+      trialReport.show(result, vitalsBeforeTrial);
+      if (result.endedBy === "interruption") return;
+      desk.open("settings");
+      trialReport.reveal();
+    },
+  });
+  const trialReport = new TrialReport({
+    available: () => keepsWholeClips() && (stage.mayLend || videoTrial.underway),
+    start: () => videoTrial.start(),
+    device: readDevice,
+  });
   const settings = new SettingsWindow({
     modelUrl,
     cueUrl,
@@ -588,14 +679,8 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
       desk.close("settings");
       sound.unlock();
     }),
-    describeVitals: () => {
-      const { vitals } = stage;
-      const show = stage.lastShow;
-      const isLatest = show !== null && show.startedAt >= welcome.lastStart;
-      const last = welcome.greetings === 0 ? null : { end: welcome.lastEnd, show: isLatest ? show : null, before: isLatest ? stage.previousShow : show };
-      const summary = vitals ? describeVitals(vitals, visit, welcome.greetings, last) : describeGreetings(welcome.greetings);
-      return welcome.previewIssue ? `${summary} · ${welcome.previewIssue}` : summary;
-    },
+    describeVitals: describeStageVitals,
+    trial: trialReport,
   });
   const routineWindow = transport.mode === "space" ? new RoutineWindow(transport.routines) : null;
   const todoWindow = routineWindow ?? new TodoWindow((count) => menu.showCount("todo", count), () => situations.todoDone());
@@ -804,6 +889,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
   );
 
   const hear = (cue: Cue, ageSeconds: number, isSnapshot: boolean, lineAt?: number) => {
+    if (shownLine(cue) || cue.audio) videoTrial.stop("interruption", "답변이 와서 멈췄습니다.");
     openFromCue(cue, isSnapshot);
     const saidAt = Date.now() - ageSeconds * 1000;
     reactions.answered(saidAt);
@@ -887,6 +973,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
   }, 500);
   return {
     dispose() {
+      videoTrial.stop("interruption");
       window.clearTimeout(greetingTimer);
       window.clearInterval(touchVoiceTimer);
       stopPresence?.();

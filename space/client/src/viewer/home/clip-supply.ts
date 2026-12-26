@@ -76,7 +76,7 @@ export interface FileOrigin {
   own: boolean;
 }
 
-function originOf(url: string): FileOrigin | undefined {
+export function originOf(url: string): FileOrigin | undefined {
   if (typeof location === "undefined") return undefined;
   const address = new URL(url, location.href);
   return { scheme: address.protocol.replace(":", ""), own: address.origin !== "null" && address.origin === new URL(location.href).origin };

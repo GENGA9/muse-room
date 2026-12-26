@@ -931,6 +931,51 @@ button {
   display: flex;
 }
 
+#hud[data-trial="video"] > * {
+  visibility: hidden;
+}
+
+#hud:is([data-trial="blurred"], [data-trial="clear"]) > :not(#dialogue) {
+  visibility: hidden;
+}
+
+#hud[data-trial] #dialogue .talk-band {
+  backdrop-filter: none;
+}
+
+#hud[data-trial="blurred"] #dialogue .talk-band {
+  backdrop-filter: blur(3px);
+}
+
+.trial-bar {
+  position: fixed;
+  z-index: 3;
+  top: calc(env(safe-area-inset-top, 0px) + 0.6rem);
+  right: 0.6rem;
+  left: 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.3rem 0.3rem 0.3rem 0.9rem;
+  font-size: 0.95rem;
+  color: var(--muse-ui-ink);
+  word-break: keep-all;
+  background: var(--muse-ui-backdrop);
+  border: 1px solid var(--muse-ui-field-line);
+  border-radius: var(--muse-ui-radius-control);
+}
+
+.trial-bar button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 1rem;
+  font-weight: 700;
+  color: var(--muse-ui-on-accent);
+  background: var(--muse-ui-accent);
+  border-radius: var(--muse-ui-radius-control);
+}
+
 #dialogue[data-tucked][data-open] .talk-open {
   color: var(--muse-ui-on-accent);
   text-shadow: none;
@@ -1683,6 +1728,52 @@ button {
   cursor: pointer;
 }
 
+.trial-report,
+.trial-outcome,
+.trial-marks {
+  display: grid;
+  gap: 0.45rem;
+  justify-items: start;
+  justify-self: stretch;
+  min-width: 0;
+}
+
+.trial-report button {
+  min-height: 44px;
+}
+
+.trial-verdict {
+  margin: 0;
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+.trial-marks label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+}
+
+.trial-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.trial-outcome textarea {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  font: inherit;
+  font-size: 0.86rem;
+  color: var(--muse-ui-ink);
+  background: var(--muse-ui-field);
+  border: 1px solid var(--muse-ui-field-line);
+  border-radius: var(--muse-ui-radius-control);
+  resize: vertical;
+  user-select: text;
+}
+
 @media (max-height: 620px) and (min-aspect-ratio: 1) {
   :root {
     --muse-ui-gap: 0.8rem;
@@ -1827,6 +1918,18 @@ button {
 
   .fullscreen-button {
     grid-area: 2 / 2;
+  }
+
+  :root {
+    --talk-panel: rgba(32, 40, 60, 0.78);
+  }
+
+  #status-panel,
+  .fullscreen-button,
+  .reply-banner,
+  .talk-band,
+  .talk-open {
+    backdrop-filter: none;
   }
 
   #notes {

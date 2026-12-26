@@ -16,6 +16,12 @@ const MOST_LINES = 3;
 const NOTE_MS = 2500;
 const SEND_FAILED = { short: "전송 실패 · 서버 확인", full: "보내지 못했습니다. 아바타 서버가 켜져 있는지 확인하세요." };
 
+export interface DialogueRehearsal {
+  say(text: string): void;
+  hush(): void;
+  end(): void;
+}
+
 export interface DialogueHost {
   sendFailed?: { short: string; full: string };
   send(text: string): Promise<void>;
@@ -108,6 +114,19 @@ export class Dialogue implements LineBubble {
 
   voiceTimed(audioUrl: string, seconds: number, startedAt: number): void {
     this.flow.voiceTimed(audioUrl, seconds, startedAt);
+  }
+
+  rehearse(): DialogueRehearsal {
+    const wasTucked = this.element.hasAttribute("data-tucked");
+    this.tuck(false, false);
+    return {
+      say: (text) => this.flow.hear({ text, holdSec: 0 }, 0, null),
+      hush: () => this.flow.dismiss(),
+      end: () => {
+        this.flow.dismiss();
+        this.tuck(wasTucked, false);
+      },
+    };
   }
 
   showClip(clip: string): void {

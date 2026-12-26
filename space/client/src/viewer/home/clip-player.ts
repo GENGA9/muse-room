@@ -49,6 +49,8 @@ const LONGEST_HOLD_MS = 3500;
 const HOLD_CHECK_MS = 50;
 const TRUSTED_RATE_SHARE = 0.8;
 const STOPPED_GROWING_MS = 1000;
+const FAST_LINE_RATE = 2.5;
+const HEAD_START_SECONDS = 3;
 const PLAYABLE_AHEAD_SECONDS = 1;
 const LONGEST_UNSEEN_MS = 5000;
 const UNSEEN_PICTURE_LIMIT_MS = 600;
@@ -852,7 +854,7 @@ export class ClipPlayer {
     if (!this.silences.has(video) || !this.supplies.get(video)?.readsDirectly) return;
     const fills = this.fillsFirst(video);
     const grew = this.gauge.note(video);
-    if (fills ? this.isFilled(video) : canStart(video)) return this.welcomeDirect(video);
+    if (fills ? this.isFilled(video) || this.leadsSafely(video) : canStart(video)) return this.welcomeDirect(video);
     const needsNudge = video.networkState === HTMLMediaElement.NETWORK_IDLE && !this.nudged.has(video);
     if (needsNudge) this.nudge(video);
     if (needsNudge || grew || !fills || !tellsBuffer(video)) this.watchSilence(video);
@@ -865,6 +867,11 @@ export class ClipPlayer {
 
   private isFilled(video: HTMLVideoElement): boolean {
     return tellsBuffer(video) ? hasWholeBuffer(video) : canStart(video);
+  }
+
+  private leadsSafely(video: HTMLVideoElement): boolean {
+    const rate = this.gauge.secondsPerSecond(video);
+    return rate !== null && rate >= FAST_LINE_RATE && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && secondsAhead(video) >= HEAD_START_SECONDS;
   }
 
   private keepsPace(video: HTMLVideoElement): boolean {

@@ -191,6 +191,13 @@ export class Welcome {
     if (this.state === "started" && this.host.clipShown()) this.abandon("화면을 벗어남");
   }
 
+  stop(reason: string): void {
+    if (this.state === "waiting") {
+      this.clearTimer();
+      this.skip(reason);
+    } else if (this.underway) this.abandon(reason);
+  }
+
   dispose(): void {
     this.clearTimer();
     clearTimeout(this.watching);

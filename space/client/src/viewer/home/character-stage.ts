@@ -23,6 +23,7 @@ import { SceneryLayer } from "./scenery-layer";
 import { sceneFileAddress, type FileAddress, type SceneSource } from "./scene-choice";
 import { addSubstitute, type StageStatus } from "./stage-status";
 import { findTouchArea, listTouchAreas, toPicture, type TouchSpot } from "./touch-areas";
+import { WELCOME_CLIP } from "./welcome";
 
 const FACE_AREA = "face";
 const PHONE_LOADS_AT_ONCE = 2;
@@ -64,6 +65,13 @@ interface Playback {
   restFailure: ReadFailure | null;
 }
 
+export interface LentStage {
+  layer: HTMLElement;
+  manifest: ClipManifest;
+  fileAddress: FileAddress;
+  cutFiles: ReadonlyMap<string, string> | null;
+}
+
 export interface OpeningPicture {
   size: Size;
   src: string;
@@ -102,6 +110,7 @@ export class CharacterStage {
   private playback: Playback = freshPlayback();
   private keptShow: ShowRecord | null = null;
   private keptPastShow: ShowRecord | null = null;
+  private lent = false;
 
   constructor(
     private readonly element: HTMLElement,
@@ -211,12 +220,34 @@ export class CharacterStage {
     return keepsWholeClips() ? (this.player?.vitals ?? null) : null;
   }
 
+  get mayLend(): boolean {
+    return !this.lent && !this.maid && !this.still && this.active !== null && this.active.manifest.clips.has(WELCOME_CLIP);
+  }
+
+  lend(): LentStage | null {
+    const { active } = this;
+    if (!active || !this.mayLend) return null;
+    this.events.onReset();
+    this.clearPlayer();
+    this.lent = true;
+    this.cut = keepsWholeClips() ? active.cut : null;
+    const fits = this.cut !== null && this.placeCut(this.cut);
+    return { layer: this.clipLayer, manifest: active.manifest, fileAddress: active.fileAddress, cutFiles: fits ? active.cut!.files : null };
+  }
+
+  takeBack(): void {
+    if (!this.lent) return;
+    this.lent = false;
+    this.updateMotion();
+  }
+
   refreshScenery(): void {
     this.scenery.show(this.sceneries);
     if (this.placed) this.scenery.place(this.placed);
   }
 
   dispose(): void {
+    this.lent = false;
     this.clearPlayer();
     this.clearFade();
     this.scenery.clear();
@@ -324,6 +355,7 @@ export class CharacterStage {
   }
 
   private updateMotion(): void {
+    if (this.lent) return;
     this.clearPlayer();
     this.scenery.clear();
     this.sceneries = [];
@@ -602,7 +634,10 @@ export class CharacterStage {
     this.actor?.place(placed);
     this.scenery.place(placed);
     this.setCoverPosition(placed);
-    if (this.cut) this.player?.useCut(this.placeCut(this.cut));
+    if (this.cut) {
+      const wanted = this.placeCut(this.cut);
+      this.player?.useCut(wanted);
+    }
     this.faceButton.toggleAttribute("data-placed", face !== undefined);
     if (!face) return;
     const { left, top, width, height } = projectHitArea(includeHair(face), placed);
