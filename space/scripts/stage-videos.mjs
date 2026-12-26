@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { renameWaitingForReaders } from "./space-files.mjs";
 
 export const MAX_BUNDLE_FILE_BYTES = 16_777_216;
 export const MAX_TOTAL_MEDIA_BYTES = 2_000_000_000;
@@ -13,6 +14,7 @@ export const EMPTY_SCENE_MEDIA = `export interface SceneMediaEntry {
   folder: string;
   manifest: unknown;
   files: Record<string, string>;
+  voices?: Record<string, () => Promise<{ default: string }>>;
 }
 
 export const sceneMedia: readonly SceneMediaEntry[] = [];
@@ -22,6 +24,13 @@ export const SPOKEN_LINE_GROUPS = ["wake", "todo", "chat", "pat", "ribbon", "lea
 const SPOKEN_LINE_FILE = new RegExp(`^(?:${SPOKEN_LINE_GROUPS.join("|")})-\\d+\\.wav$`);
 
 export const EMOTION_KINDS = ["laugh", "giggle", "surprise", "shy", "think", "content", "sigh", "hum"];
+export const STAGING_FOLDER = ".muse-room-stage";
+const OWNER_FILE = "owner.json";
+const JOURNAL_FILE = "swapping.json";
+const LONGEST_RUN_MS = 30 * 60_000;
+const SCENE_VOICE_FOLDER = "scene-voice";
+export const GENERATED_NAMES = ["media", SCENE_VOICE_FOLDER, "line-voice", "emotion-voice", "scene-media.ts", "line-voice.ts", "emotion-voice.ts"];
+
 const PLACEMENT_PATH = "client/src/viewer/home/emotion-placement.json";
 
 const SCENE_ORDER = ["close", "seated", "prone"];
@@ -91,22 +100,24 @@ export function emotionSoundFiles(source, kinds = EMOTION_KINDS) {
   return { sounds, names: Object.values(sounds).flat().sort() };
 }
 
-function stageVoiceModules({ source, client, names, folderName, exportName, label }) {
-  const folder = join(client, folderName);
-  rmSync(folder, { recursive: true, force: true });
+function writeVoiceModule(folder, id, content, label) {
+  const module = `export default "data:audio/wav;base64,${content.toString("base64")}";\n`;
+  if (module.length > MAX_BUNDLE_FILE_BYTES) throw new Error(`번들 파일 한도 ${MAX_BUNDLE_FILE_BYTES}바이트를 넘는 ${label}입니다: ${id}.wav`);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, `${id}.ts`), module);
+}
+
+function stageVoiceModules({ source, target, names, folderName, exportName, label }) {
   let bytes = 0;
   const rows = names.map((name) => {
     const content = readFileSync(join(source, name));
     const id = name.slice(0, -".wav".length);
-    const module = `export default "data:audio/wav;base64,${content.toString("base64")}";\n`;
-    if (module.length > MAX_BUNDLE_FILE_BYTES) throw new Error(`번들 파일 한도 ${MAX_BUNDLE_FILE_BYTES}바이트를 넘는 ${label}입니다: ${name}`);
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, `${id}.ts`), module);
+    writeVoiceModule(join(target, folderName), id, content, label);
     bytes += content.length;
     return `  ${JSON.stringify(name)}: () => import("./${folderName}/${id}"),\n`;
   });
   const table = rows.length ? `{\n${rows.join("")}}` : "{}";
-  writeFileSync(join(client, `${folderName}.ts`), `import type { LineVoiceFiles } from "./viewer-entry";\n\nexport const ${exportName}: LineVoiceFiles = ${table};\n`);
+  writeFileSync(join(target, `${folderName}.ts`), `import type { LineVoiceFiles } from "./viewer-entry";\n\nexport const ${exportName}: LineVoiceFiles = ${table};\n`);
   return { count: names.length, bytes };
 }
 
@@ -202,29 +213,208 @@ function planScene(step, sourceRoot, stillsRoot, stillIndex) {
   return { id: step.id, folder: step.folder, manifest, files, originalStills };
 }
 
-export function sceneMediaModule(scenes) {
-  if (scenes.length === 0) return EMPTY_SCENE_MEDIA;
-  const imports = [];
-  const entries = scenes.map((scene) => {
-    const table = scene.files.map(({ name, path }) => {
-      if (isVoice(name)) return `      ${JSON.stringify(name)}: "data:audio/wav;base64,${readFileSync(path).toString("base64")}",`;
-      const variable = `media${imports.length}`;
-      imports.push(`import ${variable} from "./media/${scene.folder}/${name}";`);
-      return `      ${JSON.stringify(name)}: ${variable},`;
-    });
-    const manifest = JSON.stringify(scene.manifest, null, 2).replaceAll("\n", "\n    ");
-    return `  {\n    id: ${JSON.stringify(scene.id)},\n    folder: ${JSON.stringify(scene.folder)},\n    manifest: ${manifest},\n    files: {\n${table.join("\n")}\n    },\n  },`;
-  });
-  return `${imports.join("\n")}\n\n${EMPTY_SCENE_MEDIA.replace("= [];\n", `= [\n${entries.join("\n")}\n];\n`)}`;
+function stageSceneVoices(scenes, target) {
+  const modules = new Map();
+  let bytes = 0;
+  for (const file of scenes.flatMap(({ files }) => files).filter(({ name }) => isVoice(name))) {
+    const content = readFileSync(file.path);
+    const digest = createHash("sha256").update(content).digest("hex");
+    if (!modules.has(digest)) {
+      const id = `${basename(file.name, ".wav")}-${digest.slice(0, 12)}`;
+      writeVoiceModule(join(target, SCENE_VOICE_FOLDER), id, content, "인사 음성");
+      modules.set(digest, id);
+      bytes += content.length;
+    }
+    file.voiceModule = modules.get(digest);
+  }
+  return { count: modules.size, bytes };
 }
 
-export function stageVideos({ stage, space, source = defaultSource(), stills = join(bundleRoot, "stills"), voice = defaultVoiceSource(), emotion = join(dirname(resolve(voice)), "emotion-v1"), placement = emotionPlacementFile(resolve(space)) }) {
+function sceneMediaModule(scenes) {
+  if (scenes.length === 0) return EMPTY_SCENE_MEDIA;
+  const imports = [];
+  const loaders = new Map();
+  const entries = scenes.map((scene) => {
+    const files = [];
+    const voices = [];
+    for (const { name, voiceModule } of scene.files) {
+      if (voiceModule) {
+        if (!loaders.has(voiceModule)) loaders.set(voiceModule, `voice${loaders.size}`);
+        voices.push(`      ${JSON.stringify(name)}: ${loaders.get(voiceModule)},`);
+        continue;
+      }
+      const variable = `media${imports.length}`;
+      imports.push(`import ${variable} from "./media/${scene.folder}/${name}";`);
+      files.push(`      ${JSON.stringify(name)}: ${variable},`);
+    }
+    const manifest = JSON.stringify(scene.manifest, null, 2).replaceAll("\n", "\n    ");
+    const voiceTable = voices.length ? `\n    voices: {\n${voices.join("\n")}\n    },` : "";
+    return `  {\n    id: ${JSON.stringify(scene.id)},\n    folder: ${JSON.stringify(scene.folder)},\n    manifest: ${manifest},\n    files: {\n${files.join("\n")}\n    },${voiceTable}\n  },`;
+  });
+  const loaderLines = [...loaders].map(([id, variable]) => `const ${variable} = () => import("./${SCENE_VOICE_FOLDER}/${id}");\n`).join("");
+  return `${imports.join("\n")}\n\n${loaderLines && `${loaderLines}\n`}${EMPTY_SCENE_MEDIA.replace("= [];\n", `= [\n${entries.join("\n")}\n];\n`)}`;
+}
+
+const isPresent = (path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+const remove = (path) => rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+
+function readJsonIfWhole(file) {
+  try {
+    return readJson(file);
+  } catch {
+    return null;
+  }
+}
+
+const copyWhole = (from, to) => cpSync(from, to, { recursive: true, verbatimSymlinks: true });
+
+function movedByRename(from, to, rename) {
+  try {
+    renameWaitingForReaders(from, to, rename);
+    return true;
+  } catch (error) {
+    if (error.code !== "EXDEV") throw error;
+    return false;
+  }
+}
+
+function moveIntoStaging(from, to, rename) {
+  if (movedByRename(from, to, rename)) return;
+  copyWhole(from, `${to}.partial`);
+  renameSync(`${to}.partial`, to);
+  remove(from);
+}
+
+function moveOutOfStaging(from, to, rename) {
+  if (movedByRename(from, to, rename)) return;
+  copyWhole(from, to);
+  renameSync(from, `${from}.gone`);
+  remove(`${from}.gone`);
+}
+
+class StagingFolder {
+  constructor(space, client, rename) {
+    this.root = join(space, STAGING_FOLDER);
+    this.next = join(this.root, "next");
+    this.previous = join(this.root, "previous");
+    this.journal = join(this.root, JOURNAL_FILE);
+    this.client = client;
+    this.rename = rename;
+  }
+
+  replaceGenerated(build) {
+    mkdirSync(this.root);
+    let result;
+    try {
+      writeFileSync(join(this.root, OWNER_FILE), JSON.stringify({ pid: process.pid, startedAt: Date.now() }));
+      mkdirSync(this.next);
+      mkdirSync(this.previous);
+      result = build(this.next);
+      this.swapIn();
+    } catch (error) {
+      if (!existsSync(this.journal)) this.clearQuietly();
+      throw error;
+    }
+    return { result, leftover: this.clearQuietly() ? null : this.root };
+  }
+
+  clear() {
+    remove(this.next);
+    remove(this.previous);
+    remove(this.root);
+  }
+
+  clearQuietly() {
+    try {
+      this.clear();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  swapIn() {
+    const absent = GENERATED_NAMES.filter((name) => !isPresent(join(this.client, name)));
+    writeFileSync(this.journal, JSON.stringify({ absent }), { flush: true });
+    try {
+      for (const name of GENERATED_NAMES) {
+        const target = join(this.client, name);
+        const kept = join(this.previous, name);
+        const made = join(this.next, name);
+        if (!absent.includes(name)) moveIntoStaging(target, kept, this.rename);
+        if (isPresent(made)) moveOutOfStaging(made, target, this.rename);
+      }
+      rmSync(this.journal);
+    } catch (error) {
+      this.restoreAfter(error);
+      throw error;
+    }
+  }
+
+  restoreAfter(failure) {
+    try {
+      this.restorePrevious();
+    } catch (error) {
+      throw new Error(`바꿔 넣다가 실패했고(${failure.message}) 이전 파일도 다 되돌리지 못했습니다(${error.message}). ${this.root}를 지우지 말고 같은 명령을 다시 실행하면 먼저 되돌립니다.`, { cause: failure });
+    }
+  }
+
+  restorePrevious() {
+    const { absent = [] } = readJsonIfWhole(this.journal) ?? {};
+    for (const name of GENERATED_NAMES) {
+      const target = join(this.client, name);
+      const kept = join(this.previous, name);
+      if (isPresent(kept)) {
+        remove(target);
+        moveOutOfStaging(kept, target, this.rename);
+      } else if (absent.includes(name)) remove(target);
+    }
+    rmSync(this.journal);
+  }
+
+  clearInterruptedRun() {
+    if (!isPresent(this.root)) return;
+    const ownerFile = join(this.root, OWNER_FILE);
+    if (!existsSync(ownerFile) && readdirSync(this.root).length) throw new Error(`이 스크립트가 만들지 않은 폴더가 있어 멈춥니다. 내용을 확인하고 옮겨 주세요: ${this.root}`);
+    if (this.isInUse(readJsonIfWhole(ownerFile))) throw new Error(`다른 stage-videos.mjs가 아직 실행 중입니다. 끝난 뒤 다시 실행하세요: ${this.root}`);
+    if (existsSync(this.journal)) this.restorePrevious();
+    this.clear();
+  }
+
+  isInUse(owner) {
+    if (!Number.isInteger(owner?.pid) || owner.pid === process.pid || Date.now() - owner.startedAt > LONGEST_RUN_MS) return false;
+    try {
+      process.kill(owner.pid, 0);
+      return true;
+    } catch (error) {
+      return error.code === "EPERM";
+    }
+  }
+}
+
+function copySceneFiles(scenes, media) {
+  for (const { folder, files } of scenes) {
+    for (const { name, path, bytes } of files) {
+      if (isVoice(name)) continue;
+      const target = join(media, folder, name);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(path, target);
+      const copied = statSync(target).size;
+      if (copied !== bytes) throw new Error(`영상 파일이 끝까지 복사되지 않았습니다: ${folder}/${name} (${bytes}바이트 중 ${copied}바이트)`);
+    }
+  }
+}
+
+export function stageVideos({ stage, space, source = defaultSource(), stills = join(bundleRoot, "stills"), voice = defaultVoiceSource(), emotion = join(dirname(resolve(voice)), "emotion-v1"), placement = emotionPlacementFile(resolve(space)), rename = renameSync }) {
   const plan = STAGES[stage];
   if (!plan) throw new Error(`지원하지 않는 stage입니다: ${stage} (0, 1, 2, 3, 4 중 선택)`);
   const sourceRoot = resolve(source);
   if (plan.length && !existsSync(sourceRoot)) throw new Error(`영상 폴더가 없습니다: ${sourceRoot}`);
   const client = join(resolve(space), "client", "src");
   if (!existsSync(client)) throw new Error(`스페이스의 client/src 폴더가 없습니다: ${client}`);
+  const staging = new StagingFolder(resolve(space), client, rename);
+  staging.clearInterruptedRun();
+  const emotionKinds = placedEmotionKinds(placement);
   const stillsRoot = resolve(stills);
   const indexFile = join(stillsRoot, "index.json");
   const stillIndex = existsSync(indexFile) ? readJson(indexFile) : {};
@@ -238,22 +428,16 @@ export function stageVideos({ stage, space, source = defaultSource(), stills = j
   }
   scenes.sort((left, right) => SCENE_ORDER.indexOf(left.id) - SCENE_ORDER.indexOf(right.id));
 
-  const media = join(client, "media");
-  rmSync(media, { recursive: true, force: true });
-  let totalBytes = 0;
-  for (const scene of scenes) {
-    for (const file of scene.files) {
-      totalBytes += file.bytes;
-      if (isVoice(file.name)) continue;
-      const target = join(media, scene.folder, file.name);
-      mkdirSync(dirname(target), { recursive: true });
-      copyFileSync(file.path, target);
-    }
-  }
-  writeFileSync(join(client, "scene-media.ts"), sceneMediaModule(scenes));
-  const lineVoices = stageVoiceModules({ source: resolve(voice), client, names: spokenLineFiles(resolve(voice)), folderName: "line-voice", exportName: "lineVoice", label: "대사 음성" });
-  const emotionKinds = placedEmotionKinds(placement);
-  const emotionSounds = stageVoiceModules({ source: resolve(emotion), client, names: emotionSoundFiles(resolve(emotion), emotionKinds).names, folderName: "emotion-voice", exportName: "emotionVoice", label: "감정 소리" });
+  const { result, leftover } = staging.replaceGenerated((next) => {
+    copySceneFiles(scenes, join(next, "media"));
+    const sceneVoices = stageSceneVoices(scenes, next);
+    writeFileSync(join(next, "scene-media.ts"), sceneMediaModule(scenes));
+    const lineVoices = stageVoiceModules({ source: resolve(voice), target: next, names: spokenLineFiles(resolve(voice)), folderName: "line-voice", exportName: "lineVoice", label: "대사 음성" });
+    const emotionSounds = stageVoiceModules({ source: resolve(emotion), target: next, names: emotionSoundFiles(resolve(emotion), emotionKinds).names, folderName: "emotion-voice", exportName: "emotionVoice", label: "감정 소리" });
+    return { sceneVoices, lineVoices, emotionSounds };
+  });
+  const { sceneVoices, lineVoices, emotionSounds } = result;
+  const totalBytes = scenes.flatMap(({ files }) => files).reduce((sum, { bytes }) => sum + bytes, 0);
 
   return {
     stage: String(stage),
@@ -261,6 +445,7 @@ export function stageVideos({ stage, space, source = defaultSource(), stills = j
     skipped,
     originalStills: scenes.flatMap((scene) => scene.originalStills),
     totalBytes,
+    sceneVoices,
     lineVoices,
     emotionSounds,
     missingEmotionKinds: emotionKinds.length > 0 && emotionSounds.count === 0 ? emotionKinds : [],
@@ -268,6 +453,7 @@ export function stageVideos({ stage, space, source = defaultSource(), stills = j
     largestFile: scenes
       .flatMap((scene) => scene.files.map(({ name, bytes }) => ({ name: `${scene.folder}/${name}`, bytes })))
       .reduce((largest, file) => (file.bytes > (largest?.bytes ?? 0) ? file : largest), null),
+    leftover,
   };
 }
 
@@ -289,6 +475,7 @@ function main() {
   if (notice) console.error(notice);
   if (report.lineVoices.count === 0) console.error("짧은 대사 음성을 찾지 못해 자막만 나옵니다.");
   if (report.missingEmotionKinds.length) console.error("감정 소리 파일을 찾지 못해 영상만 나옵니다.");
+  if (report.leftover) console.error(`영상은 넣었지만 임시 폴더를 다 지우지 못했습니다. 다음 실행이 지웁니다: ${report.leftover}`);
   console.log(JSON.stringify(report));
 }
 

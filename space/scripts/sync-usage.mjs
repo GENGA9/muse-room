@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,26 +25,55 @@ export function publishUsageSnapshot(outFile, snapshot, { onlyWhenChanged = true
   return true;
 }
 
-export async function runUsageSync({ spaceDir, homeDir, once = true, locate, clock } = {}) {
+function readLastCheck(file) {
+  try {
+    const { readAt } = JSON.parse(readFileSync(file, "utf8"));
+    return Number.isFinite(readAt) ? readAt : null;
+  } catch {
+    return null;
+  }
+}
+
+function isUsageFresh(outFile, checkFile, now, interval) {
+  const readAt = readLastCheck(outFile);
+  if (readAt === null) return false;
+  const isRecent = (at) => at !== null && at <= now && now - at <= interval;
+  return isRecent(readAt) || isRecent(readLastCheck(checkFile));
+}
+
+export async function runUsageSync({ spaceDir, homeDir, once = true, ifStale = false, locate, clock = Date.now, report } = {}) {
   const { createUsageService, READ_INTERVAL_MS } = await loadUsageModules();
   const usageDataDir = join(homeDir, "apps", "usage");
-  const outFile = join(spaceDir, "shared", "usage", "state.json");
+  const usageDir = join(spaceDir, "shared", "usage");
+  const outFile = join(usageDir, "state.json");
+  const checkFile = join(usageDir, "checked-at.json");
+  if (once && ifStale && isUsageFresh(outFile, checkFile, clock(), READ_INTERVAL_MS)) return;
+
   const service = createUsageService(usageDataDir, {
-    ...(locate ? { locate } : {}),
-    ...(clock ? { clock } : {}),
+    locate,
+    clock,
+    report,
   });
 
   const publishSnapshot = () => {
     const snapshot = service.state();
-    publishUsageSnapshot(outFile, snapshot, { onlyWhenChanged: !once });
+    if (once && ifStale && !Number.isFinite(snapshot.readAt)) return snapshot;
+    const changed = publishUsageSnapshot(outFile, snapshot, { onlyWhenChanged: !once });
+    if (!once && !changed && Number.isFinite(snapshot.readAt)) {
+      try {
+        writeFileIfChanged(checkFile, JSON.stringify({ readAt: snapshot.readAt }));
+      } catch {}
+    }
     return snapshot;
   };
 
   if (once) {
-    await service.refresh();
-    const snapshot = publishSnapshot();
-    service.stop();
-    return { outFile, snapshot };
+    try {
+      await service.refresh();
+      return { outFile, snapshot: publishSnapshot() };
+    } finally {
+      service.stop();
+    }
   }
 
   await service.refresh();

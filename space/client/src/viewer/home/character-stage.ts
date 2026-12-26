@@ -25,8 +25,10 @@ import { findTouchArea, listTouchAreas, toPicture, type TouchSpot } from "./touc
 
 const FACE_AREA = "face";
 const PHONE_LOADS_AT_ONCE = 2;
+const DESKTOP_LOADS_AT_ONCE = 1;
 export const LONGEST_CLIP_WAIT_MS = 3500;
 const RESTING: Wish = { id: 0, clip: REST_CLIP, once: false };
+const TALKING: Wish = { id: 0, clip: TALK_CLIP, once: false };
 const TURNED_PHONE_QUERY = "(pointer: coarse) and (max-height: 640px)";
 const GAZE_CLIPS: Readonly<Record<string, GazeSide>> = { "look-left": "left", "look-right": "right" };
 
@@ -96,7 +98,6 @@ export class CharacterStage {
   private touchAreas: ReturnType<typeof listTouchAreas> = new Map();
   private sceneries: Scenery[] = [];
   private playback: Playback = freshPlayback();
-  private fetchesClips = false;
 
   constructor(
     private readonly element: HTMLElement,
@@ -146,7 +147,7 @@ export class CharacterStage {
   get readyToTalk(): boolean {
     const { player, manifest } = this;
     if (!player || !manifest || !keepsWholeClips()) return true;
-    return [REST_CLIP, TALK_CLIP].every((clip) => !manifest.clips.has(clip) || player.isReady(clip));
+    return [REST_CLIP, TALK_CLIP].every((clip) => !manifest.clips.has(clip) || player.isReady(clip) || player.isOutOfReach(clip));
   }
 
   msUntilReady(clip: string): number | null {
@@ -163,6 +164,22 @@ export class CharacterStage {
 
   forgoClip(clip: string): void {
     this.player?.forgo(clip);
+  }
+
+  postponeClip(clip: string): void {
+    this.player?.postpone(clip);
+  }
+
+  clipShare(clip: string): number | null {
+    return this.player?.receivedShare(clip) ?? null;
+  }
+
+  clipArriving(clip: string): boolean {
+    return this.player?.isArriving(clip) ?? false;
+  }
+
+  clipLost(clip: string): boolean {
+    return this.player?.isOutOfReach(clip) ?? false;
   }
 
   fetchAhead(clip: string, urgent: boolean): void {
@@ -342,8 +359,9 @@ export class CharacterStage {
   offers(clip: string): string | null {
     if (this.maid) return clipOnMaid(clip);
     const { scene } = this;
-    if (!scene || !this.fetchesClips) return this.resolve(clip);
-    return chooseClip(clip, (name) => scene.has(name) && this.events.mayPlay(name));
+    if (!scene) return null;
+    const mayCome = (name: string) => name === REST_CLIP || !this.player?.isOutOfReach(name);
+    return chooseClip(clip, (name) => scene.has(name) && this.events.mayPlay(name) && mayCome(name));
   }
 
   museZones(): MuseZones | null {
@@ -371,7 +389,11 @@ export class CharacterStage {
 
   private follow(scene: ClipScene): void {
     clearTimeout(this.waitTimer);
-    scene.react(this.mustWait() ? RESTING : this.wish);
+    scene.react(this.mustWait() ? this.standIn : this.wish);
+  }
+
+  private get standIn(): Wish {
+    return this.speaking && !keepsWholeClips() && this.clipReady(TALK_CLIP) ? TALKING : RESTING;
   }
 
   private get stillWaits(): boolean {
@@ -380,7 +402,7 @@ export class CharacterStage {
 
   private mustWait(): boolean {
     const { wish } = this;
-    const target = this.fetchesClips ? this.offers(wish.clip) : null;
+    const target = this.offers(wish.clip);
     if (target === null || target === REST_CLIP || this.clipReady(target)) {
       this.waiting = null;
       return false;
@@ -416,16 +438,11 @@ export class CharacterStage {
     }
 
     const wholeClips = keepsWholeClips();
-    this.fetchesClips = wholeClips;
-    const scene = new ClipScene(manifest.clips, {
-      mayPlay: (clip) => this.events.mayPlay(clip) && (!wholeClips || clip === REST_CLIP || this.clipReady(clip)),
-      onStep: (step) => void this.player?.show(step),
-      onWishEnded: (id) => this.events.onWishEnded(id),
-    });
     this.playback = freshPlayback();
+    const isShown = () => this.manifest === manifest;
     const update = (change: Partial<Playback>) => {
       Object.assign(this.playback, change);
-      if (this.scene === scene) this.reportClips(scene);
+      if (isShown()) this.reportClips();
     };
     const events: ClipPlayerEvents = {
       onBlocked: () => update({ blocked: true }),
@@ -439,25 +456,50 @@ export class CharacterStage {
       },
       onMoving: (moving) => update({ moving }),
       onArrived: () => {
-        if (this.scene === scene && (!this.wish.once || this.stillWaits)) this.follow(scene);
+        if (isShown() && this.scene && (!this.wish.once || this.stillWaits)) this.follow(this.scene);
       },
       isExpected: (clip) => this.events.isExpected?.(clip) ?? true,
       voiceTime: (video) => this.events.voiceTime?.(video) ?? null,
-      onEnded: (step) => scene.stepEnded(step),
+      onEnded: (step) => this.scene?.stepEnded(step),
       onLost: (clip, part, failure) => {
         if (clip === REST_CLIP) this.playback.restFailure = failure;
-        const lost = manifest.clips.get(clip)?.lines ? "main" : part;
+        const known = manifest.clips.get(clip);
+        const lost = known?.lines ? "main" : part;
         if (lost === "main") manifest.clips.delete(clip);
-        scene.partLost(clip, lost);
-        this.reportClips(scene);
+        else if (known) manifest.clips.set(clip, { ...known, [lost]: undefined });
+        this.scene?.partLost(clip, lost);
+        this.reportClips();
       },
+      onStranded: (clip, failure) => {
+        const plays = this.scene?.current?.clip === clip;
+        if (clip === REST_CLIP) update({ clip: null, restFailure: failure });
+        else if (plays && isShown()) this.restage(manifest);
+      },
+      onRevived: () => update({ retrying: this.playback.clip === null }),
     };
-    const loadsAtOnce = wholeClips ? PHONE_LOADS_AT_ONCE : Infinity;
+    const loadsAtOnce = wholeClips ? PHONE_LOADS_AT_ONCE : DESKTOP_LOADS_AT_ONCE;
     const bridge = createPoseBridge(this.clipLayer, manifest);
-    this.player = new ClipPlayer(this.clipLayer, manifest, fileAddress, events, bridge, undefined, loadsAtOnce, wholeClips);
-    this.scene = scene;
+    this.player = new ClipPlayer(this.clipLayer, manifest, fileAddress, events, bridge, undefined, loadsAtOnce, wholeClips, !wholeClips);
+    this.scene = this.createScene(manifest);
     this.react(this.wish);
-    this.reportClips(scene);
+    this.reportClips();
+  }
+
+  private createScene({ clips }: ClipManifest): ClipScene {
+    return new ClipScene(clips, {
+      mayPlay: (clip) => this.events.mayPlay(clip) && (clip === REST_CLIP || this.clipReady(clip)),
+      onStep: (step) => {
+        void this.player?.show(step);
+        if (step?.clip === REST_CLIP && this.player?.isOutOfReach(REST_CLIP)) this.reportClips();
+      },
+      onWishEnded: (id) => this.events.onWishEnded(id),
+    });
+  }
+
+  private restage(manifest: ClipManifest): void {
+    const scene = (this.scene = this.createScene(manifest));
+    scene.react(RESTING);
+    this.follow(scene);
   }
 
   private stageMaid(maid: MaidFigure): void {
@@ -471,10 +513,12 @@ export class CharacterStage {
     this.events.onStatus({ kind: "maid", name: maid.entry.name, reducedMotion });
   }
 
-  private reportClips(scene: ClipScene): void {
+  private reportClips(): void {
+    const step = this.scene?.current;
+    const isLost = !step || (step.clip === REST_CLIP && this.player?.isOutOfReach(REST_CLIP));
     const { clip, moving, blocked, retrying, substitute, restFailure } = this.playback;
-    this.faceButton.hidden = !scene.current;
-    if (!scene.current) {
+    this.faceButton.hidden = !step;
+    if (isLost) {
       delete this.element.dataset.clip;
       return this.events.onStatus({ kind: "missing", failure: restFailure });
     }
@@ -483,7 +527,7 @@ export class CharacterStage {
     this.events.onStatus({ kind: "playing", clips: [clip], substitute });
   }
 
-  private layOut(): void {
+  layOut(): void {
     this.placeScene();
     this.events.onLayout();
   }

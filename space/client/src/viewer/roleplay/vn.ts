@@ -6,6 +6,11 @@ export const PAGE_MERGE_LIMIT = 100;
 export const PAGE_SPLIT_LIMIT = 220;
 export const COMPACT_PAGE_SPLIT_LIMIT = 96;
 
+export type PageSplitter = (text: string, named: boolean) => Block[][];
+
+const MIN_PAGE_LIMIT = 20;
+const LIMIT_SHRINK = 0.88;
+
 export interface ScenePage {
   turnId: number;
   seq: number | null;
@@ -21,7 +26,11 @@ const SENTENCE_END = /(?:[.!?…]+["'”’」』*)\]]*(?=\s|$)|[。！？]+["'�
 const CLAUSE_END = /(?:[,;—–:]["'”’」』*)\]]*(?=\s|$)|[，、；：]["'”’」』*)\]]*)/g;
 const SPACE_RUN = /\s+/g;
 
-export function pageLimitForWidth(widthPx: number): number {
+export function pageLimitForWidth(widthPx: number, textScale = 1): number {
+  return Math.max(MIN_PAGE_LIMIT, Math.floor(baseLimitForWidth(widthPx) / textScale ** 2));
+}
+
+function baseLimitForWidth(widthPx: number): number {
   if (!Number.isFinite(widthPx) || widthPx <= 0) return PAGE_SPLIT_LIMIT;
   if (widthPx <= 540) return COMPACT_PAGE_SPLIT_LIMIT;
   if (widthPx <= 760) return 145;
@@ -90,7 +99,7 @@ function splitBlock(block: Block, limit: number): Block[] {
 }
 
 export function paginate(text: string, limit = PAGE_SPLIT_LIMIT): Block[][] {
-  const safeLimit = Math.max(20, Math.floor(limit));
+  const safeLimit = Math.max(MIN_PAGE_LIMIT, Math.floor(limit));
   const paragraphGap = Math.round(safeLimit * 0.28);
   const pages: Block[][] = [];
   let rules: Block[] = [];
@@ -118,6 +127,16 @@ export function paginate(text: string, limit = PAGE_SPLIT_LIMIT): Block[][] {
   return pages;
 }
 
+export function paginateToFit(text: string, limit: number, fits: (blocks: readonly Block[]) => boolean): Block[][] {
+  let size = Math.max(MIN_PAGE_LIMIT, limit);
+  let pages = paginate(text, size);
+  while (size > MIN_PAGE_LIMIT && !pages.every(fits)) {
+    size = Math.max(MIN_PAGE_LIMIT, Math.floor(size * LIMIT_SHRINK));
+    pages = paginate(text, size);
+  }
+  return pages;
+}
+
 type Portrayal = Pick<ScenePage, "portraitSpeaker" | "portrait" | "portraitFallbacks">;
 
 const NOBODY: Portrayal = { portraitSpeaker: null, portrait: null, portraitFallbacks: [] };
@@ -140,7 +159,8 @@ function portrayalCarriedInto(turns: readonly Turn[]): Portrayal {
   return portrayal;
 }
 
-export function buildScenePages(session: SessionView, pendingText: string | null, limit = PAGE_SPLIT_LIMIT): ScenePage[] {
+export function buildScenePages(session: SessionView, pendingText: string | null, limit: number | PageSplitter = PAGE_SPLIT_LIMIT): ScenePage[] {
+  const split: PageSplitter = typeof limit === "number" ? (text) => paginate(text, limit) : limit;
   const latest = session.turns.at(-1);
   const playerPage = (turnId: number, text: string): ScenePage => ({
     turnId,
@@ -158,7 +178,7 @@ export function buildScenePages(session: SessionView, pendingText: string | null
   return latest.segments.flatMap((segment) => {
     if (segment.kind === "speech") carried = portrayalOf(segment);
     const portrayal = carried;
-    return paginate(segment.text, limit).map((blocks): ScenePage => ({
+    return split(segment.text, segment.kind === "speech").map((blocks): ScenePage => ({
       turnId: latest.id,
       seq: segment.seq,
       kind: segment.kind,
@@ -173,12 +193,43 @@ function signatureOf(pages: readonly ScenePage[]): string {
   return JSON.stringify(pages.map((page) => [page.turnId, page.seq, page.blocks]));
 }
 
+interface ReadingSpot {
+  seq: number | null;
+  offset: number;
+}
+
+function letterCount(page: ScenePage): number {
+  return page.blocks.reduce(
+    (sum, block) => sum + (block.type === "rule" ? 0 : block.runs.map((run) => run.text).join("").replace(/\s+/g, "").length),
+    0,
+  );
+}
+
+function spotOf(pages: readonly ScenePage[], position: number): ReadingSpot {
+  const seq = pages[position]?.seq ?? null;
+  const offset = pages.slice(0, position).reduce((sum, page) => sum + (page.seq === seq ? letterCount(page) : 0), 0);
+  return { seq, offset };
+}
+
+function findSpot(pages: readonly ScenePage[], spot: ReadingSpot): number {
+  let found = 0;
+  let offset = 0;
+  for (const [index, page] of pages.entries()) {
+    if (page.seq !== spot.seq) continue;
+    if (offset > spot.offset) break;
+    found = index;
+    offset += letterCount(page);
+  }
+  return found;
+}
+
 export class SceneReader {
   private sessionId: string | null = null;
   private turnId = -1;
   private signature = "";
   private pages: readonly ScenePage[] = [];
   private position = 0;
+  private spot: ReadingSpot = { seq: null, offset: 0 };
 
   get index(): number {
     return this.position;
@@ -204,15 +255,17 @@ export class SceneReader {
     const signature = signatureOf(pages);
     const turnId = pages[0]?.turnId ?? -1;
     const last = Math.max(0, pages.length - 1);
-    const previousPage = this.pages[this.position] ?? null;
+    let keptSpot = false;
     if (this.sessionId !== session.id) {
       this.position = unread || session.turns.length <= 1 ? 0 : last;
-    } else if (this.signature !== signature) {
+    } else if (this.signature === signature) {
+      keptSpot = true;
+    } else {
       if (turnId < this.turnId) {
         this.position = last;
-      } else if (turnId === this.turnId && previousPage && previousPage.seq !== null) {
-        const sameSeq = pages.findIndex((item) => item.seq === previousPage.seq);
-        this.position = sameSeq >= 0 ? sameSeq : 0;
+      } else if (turnId === this.turnId && this.spot.seq !== null) {
+        this.position = findSpot(pages, this.spot);
+        keptSpot = pages[this.position]?.seq === this.spot.seq;
       } else {
         this.position = 0;
       }
@@ -222,6 +275,12 @@ export class SceneReader {
     this.signature = signature;
     this.pages = pages;
     this.position = Math.min(this.position, last);
+    if (!keptSpot) this.spot = spotOf(pages, this.position);
+  }
+
+  private moveTo(position: number): void {
+    this.position = position;
+    this.spot = spotOf(this.pages, position);
   }
 
   reset(): void {
@@ -230,23 +289,24 @@ export class SceneReader {
     this.pages = [];
     this.position = 0;
     this.turnId = -1;
+    this.spot = { seq: null, offset: 0 };
   }
 
   next(): boolean {
     if (this.atEnd) return false;
-    this.position += 1;
+    this.moveTo(this.position + 1);
     return true;
   }
 
   previous(): boolean {
     if (this.atStart) return false;
-    this.position -= 1;
+    this.moveTo(this.position - 1);
     return true;
   }
 
   skipToEnd(): boolean {
     if (this.atEnd) return false;
-    this.position = this.pages.length - 1;
+    this.moveTo(this.pages.length - 1);
     return true;
   }
 }

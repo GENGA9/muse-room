@@ -14,7 +14,7 @@ export type ResolvedCover =
 
 export const BUILTIN_WORLD_COVERS: Readonly<Record<string, WorldCoverArt>> = {
   "rainy-manor": { background: "manor-tearoom", portrait: "muse-maid-normal" },
-  "fog-harbor": { background: "harbor-pier", portrait: null },
+  "fog-harbor": { background: "harbor-pier", portrait: "harbor-muse-normal" },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

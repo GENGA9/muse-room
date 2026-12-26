@@ -2,6 +2,7 @@
 import {
   addChatLine,
   applyReceipts,
+  CHAT_LINE_LIMIT,
   type ChatLine,
   type InboxReceipt,
   lastReplyAt,
@@ -24,6 +25,7 @@ const SEEN_KEY = "muse.home.chat-seen";
 
 const RECEIPT_TEXT = { sent: "전송됨", read: "읽음", gone: "기록 없음" } as const;
 const BOTTOM_SLACK = 24;
+const TURN_LINE = /^(?:user:|muse:space-)(\d+)(?:-(\d+):|$)/;
 
 interface ShownRow {
   element: HTMLLIElement;
@@ -52,10 +54,37 @@ const createFace = (src: string) => createElement("img", { className: "chat-face
 const signatureOf = (row: ChatRow): string =>
   row.kind === "day" ? row.key : [row.first, row.last, row.receipt, row.line.text, row.line.at].join("\u0000");
 
+function turnPlace({ key }: ChatLine): { turn: number; seq: number } | null {
+  const [, turn, seq] = TURN_LINE.exec(key) ?? [];
+  return turn === undefined ? null : { turn: Number(turn), seq: Number(seq ?? 0) };
+}
+
+function lineIdentity(line: ChatLine): string {
+  const place = turnPlace(line);
+  return place ? `turn:${place.turn}:${place.seq}` : line.key;
+}
+
+function compareLines(first: ChatLine, second: ChatLine): number {
+  if (first.at !== second.at) return first.at - second.at;
+  const before = turnPlace(first);
+  const after = turnPlace(second);
+  return before && after ? before.turn - after.turn || before.seq - after.seq : 0;
+}
+
+export function mergeHistory(shown: readonly ChatLine[], history: readonly ChatLine[]): ChatLine[] {
+  const merged = new Map(shown.map((line) => [lineIdentity(line), line]));
+  for (const line of history) {
+    const receipt = line.receipt ?? merged.get(lineIdentity(line))?.receipt;
+    merged.set(lineIdentity(line), receipt ? { ...line, receipt } : line);
+  }
+  return [...merged.values()].sort(compareLines).slice(-CHAT_LINE_LIMIT);
+}
+
 export class ChatWindow implements ReceiptLog {
   readonly element = createElement("div", { className: "chat" });
   private readonly list = createElement("ol", { className: "chat-lines" });
   private readonly status = createElement("p", { className: "form-error" });
+  private readonly historyProblem = createElement("p", { className: "form-error" });
   private readonly input = createElement("input", {
     type: "text",
     maxLength: MAX_MESSAGE_LENGTH,
@@ -88,7 +117,7 @@ export class ChatWindow implements ReceiptLog {
     this.sendMessage = typeof inbox === "string" ? (text) => postToInbox(inbox, text) : inbox;
     this.input.addEventListener("input", () => host.onTyping());
     this.input.dataset.firstFocus = "";
-    this.status.setAttribute("role", "status");
+    for (const notice of [this.status, this.historyProblem]) notice.setAttribute("role", "status");
     const head = createElement("header", { className: "chat-head" });
     head.append(
       createIconButton("chat-back", "뒤로", "back", () => host.onBack()),
@@ -119,7 +148,7 @@ export class ChatWindow implements ReceiptLog {
       action?.();
     });
     this.retryBar.append(this.retryReason, this.retryButton);
-    this.element.append(head, feed, this.retryBar, this.status, form);
+    this.element.append(head, this.historyProblem, feed, this.retryBar, this.status, form);
     new ResizeObserver(() => {
       if (this.following) this.scrollToLatest();
     }).observe(this.list);
@@ -147,6 +176,16 @@ export class ChatWindow implements ReceiptLog {
     this.update(addChatLine(this.lines, line));
   }
 
+  addHistory(history: readonly ChatLine[]): void {
+    this.historyProblem.textContent = "";
+    this.replaceLines(mergeHistory(this.lines, history));
+  }
+
+  showHistoryProblem(): void {
+    this.historyProblem.textContent = "지난 대화를 불러오지 못했습니다. 방을 새로 열어 주세요.";
+    this.render(false);
+  }
+
   replaceLines(lines: ChatLine[]): void {
     this.lines = lines;
     writeRawStored(STORAGE_KEY, JSON.stringify(lines));
@@ -155,9 +194,10 @@ export class ChatWindow implements ReceiptLog {
     else this.reportUnseen();
   }
 
-  showRetry(reason: string, onRetry: () => void): void {
+  showRetry(reason: string, onRetry?: () => void): void {
     this.retryReason.textContent = reason;
-    this.retryAction = onRetry;
+    this.retryAction = onRetry ?? null;
+    this.retryButton.hidden = !onRetry;
     this.retryBar.hidden = false;
   }
 
@@ -213,7 +253,6 @@ export class ChatWindow implements ReceiptLog {
   }
 
   async deliver(text: string): Promise<void> {
-    this.clearRetry();
     const { id, at } = await this.sendMessage(text);
     this.setFollowing(true);
     this.add({ key: `user:${id}`, role: "user", text, at: Date.parse(at) });
@@ -237,7 +276,9 @@ export class ChatWindow implements ReceiptLog {
   private render(animate: boolean): void {
     if (this.lines.length === 0) {
       this.shown.clear();
-      this.list.replaceChildren(createElement("li", { className: "empty", textContent: "아직 나눈 대화가 없습니다." }));
+      this.list.replaceChildren(
+        ...(this.historyProblem.textContent ? [] : [createElement("li", { className: "empty", textContent: "아직 나눈 대화가 없습니다." })]),
+      );
       return;
     }
     const anchor = this.following ? undefined : this.topmostShown();

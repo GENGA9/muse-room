@@ -3,21 +3,25 @@ import { DEFAULT_AUDIO_SETTINGS } from "../audio/settings";
 import type { Cue } from "../cue/schema";
 import type { ChatLine } from "../desktop/chat-log";
 import { EXPRESSION_NAMES, type ExpressionName } from "../expressions";
-import { HOME_SCENES, sceneFolder } from "../home-scenes.mjs";
+import { DEFAULT_HOME_SCENE, HOME_SCENES, sceneFolder } from "../home-scenes.mjs";
 import { MOTION_NAMES, type MotionName } from "../motions";
 import { AppRequestError, type AppDataClient } from "./app-data";
 import { parseManifest } from "./clip-manifest";
+import type { SaveNoticeSource } from "./reply-notice";
+import { ReplyWatcher, restartWait, withinRequestLimit, type ReplyProgress, type ReplyWait } from "./reply-watch";
 import type { RoomLabels, RoomReplyNotice, RoomTransport } from "./room-transport";
 import type { RoleplayArtFiles } from "../roleplay/art";
-import type { SceneCatalog, SceneSource } from "./scene-choice";
+import { HOME_SCENE_KEY, requestedScene, type SceneCatalog, type SceneSource } from "./scene-choice";
 import { EMOTION_FOLDER, EMOTION_KINDS } from "./emotion-sounds";
 import { VOICE_FOLDER } from "./home-lines";
 import type { MaidClip, MaidEntry, MaidList, MaidScene, MaidSource } from "./maid-set";
+import { Presence } from "./presence";
 import { frameMaid, frameScene } from "./space-framing";
 import { createSpaceRoleplay, type SpaceRoleplayActions, type SceneVoiceResult } from "./space-roleplay";
-import { currentDeviceKind, readUntilAnswered, SpaceSettingsSync, type DeviceKind } from "./space-settings";
-import { applyRemoteEntries, isRecord, revealRemoteStorage, useRemoteStorage } from "./storage";
+import { currentDeviceKind, readUntilAnswered, SpaceSettingsSync, type DeviceKind, type SaveTrouble } from "./space-settings";
+import { applyRemoteEntries, isRecord, readStored, revealRemoteStorage, useRemoteStorage } from "./storage";
 import type { UsageState } from "./usage-week";
+import { WELCOME_CLIP } from "./welcome";
 
 export interface SpaceReplySegment {
   seq: number;
@@ -86,7 +90,9 @@ export interface SpaceTransportOptions {
   roleplayArt?: RoleplayArtFiles;
   homeSleepMinutes?: number;
   replyTimeoutMs?: number;
+  replyWatchLimitMs?: number;
   pollIntervalMs?: number;
+  latePollIntervalMs?: number;
   voicePollIntervalMs?: number;
   firstVoiceWaitMs?: number;
   nextVoiceWaitMs?: number;
@@ -112,9 +118,18 @@ type VoiceResult = SceneVoiceResult;
 
 interface TurnWatch {
   readonly turnId: number;
+  readonly userText: string;
+  readonly wait: ReplyWait;
   superseded: boolean;
+  held: boolean;
+  following: boolean;
   received: boolean;
   readonly queuedSeqs: Set<number>;
+}
+
+interface Resend {
+  readonly messageId: string;
+  sent: boolean;
 }
 
 interface Utterance {
@@ -131,11 +146,14 @@ interface SceneJob {
 }
 
 const DEFAULT_REPLY_TIMEOUT_MS = 60_000;
+const DEFAULT_REPLY_WATCH_LIMIT_MS = 600_000;
 const DEFAULT_POLL_INTERVAL_MS = 600;
+const DEFAULT_LATE_POLL_INTERVAL_MS = 5_000;
 const DEFAULT_VOICE_POLL_INTERVAL_MS = 400;
 const DEFAULT_FIRST_VOICE_WAIT_MS = 25_000;
 const DEFAULT_NEXT_VOICE_WAIT_MS = 20_000;
 const AFTER_TIMEOUT_VOICE_WAIT_MS = 5_000;
+const VOICE_REQUEST_RETRIES = 3;
 const RECEIPT_CHECK_MS = 300;
 const DEFAULT_READING_MS_PER_CHAR = 90;
 const DEFAULT_MIN_TEXT_HOLD_MS = 1_500;
@@ -145,6 +163,14 @@ const MIN_AUDIO_WAIT_SEC = 0.25;
 const DEFAULT_SETTINGS_READ_TIMEOUT_MS = 1_500;
 const DEFAULT_SETTINGS_BADGE_FALLBACK_MS = 5_000;
 const SPACE_VOICE_PREFIX = "space-voice://";
+const SCENE_VOICE_PREFIX = "space-scene-voice:";
+const NO_REPLY_YET = "60초 안에 뮤즈의 답이 도착하지 않았습니다.";
+const REST_NOT_YET = "뮤즈의 뒷말이 아직 오지 않았습니다.";
+
+const SAVE_TROUBLE_TEXT: Readonly<Record<SaveTrouble, string>> = {
+  failed: "저장하지 못했습니다. 연결을 확인하세요.",
+  "too-long": "너무 길어 저장하지 못했습니다. 내용을 줄여 주세요.",
+};
 
 export const SPACE_LABELS: RoomLabels = {
   connection: { checking: "뮤즈 확인 중", online: "뮤즈 연결됨", offline: "뮤즈 연결 끊김" },
@@ -227,7 +253,58 @@ function parseVoiceStatusState(statusJson: string | null): string | null {
   return null;
 }
 
-function parseSceneEntries(entries: readonly unknown[]): SceneCatalog {
+type VoiceLoader = LineVoiceFiles[string];
+
+interface SceneVoice {
+  readonly name: string;
+  readonly load: VoiceLoader;
+}
+
+class SceneVoices {
+  private readonly voices = new Map<string, SceneVoice>();
+  private readonly addresses = new Map<VoiceLoader, string>();
+
+  addressOf(name: string, load: VoiceLoader): string {
+    const known = this.addresses.get(load);
+    if (known) return known;
+    const address = `${SCENE_VOICE_PREFIX}${this.addresses.size}`;
+    this.addresses.set(load, address);
+    this.voices.set(address, { name, load });
+    return address;
+  }
+
+  at(address: string | undefined): SceneVoice | undefined {
+    return address === undefined ? undefined : this.voices.get(address);
+  }
+}
+
+function sceneFiles({ files, voices }: Record<string, unknown>, sceneVoices: SceneVoices): Map<string, string> | undefined {
+  if (!isRecord(files)) return undefined;
+  const addresses = new Map(Object.entries(files).filter((pair): pair is [string, string] => typeof pair[1] === "string"));
+  for (const [name, load] of Object.entries(isRecord(voices) ? voices : {})) {
+    if (typeof load === "function") addresses.set(name, sceneVoices.addressOf(name, load as VoiceLoader));
+  }
+  return addresses;
+}
+
+function greetsAloud(): boolean {
+  const voice = readStored("muse.home.voice");
+  const reactions = readStored("muse.home.reactions");
+  const muted = isRecord(voice) && (voice.on === false || voice.volume === 0);
+  return !muted && !(isRecord(reactions) && reactions.lineVoice === false);
+}
+
+function fetchGreetingVoices(catalog: SceneCatalog, sceneVoices: SceneVoices): void {
+  if (!greetsAloud() || !new Presence().isAway()) return;
+  const query = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
+  const scene = catalog.get(requestedScene(query, readStored(HOME_SCENE_KEY))) ?? catalog.get(DEFAULT_HOME_SCENE.id);
+  const lines = scene?.manifest.clips.get(WELCOME_CLIP)?.lines ?? [];
+  for (const { voice } of lines.flatMap(({ cues }) => cues)) {
+    sceneVoices.at(scene?.files?.get(voice))?.load().catch(() => {});
+  }
+}
+
+function parseSceneEntries(entries: readonly unknown[], sceneVoices: SceneVoices): SceneCatalog {
   const catalog = new Map<string, SceneSource>();
   for (const entry of entries) {
     if (!isRecord(entry) || !HOME_SCENES.some(({ id }) => id === entry.id)) continue;
@@ -235,9 +312,7 @@ function parseSceneEntries(entries: readonly unknown[]): SceneCatalog {
     if (typeof entry.id !== "string" || !folder || !entry.manifest) continue;
     try {
       const manifest = parseManifest(entry.manifest);
-      const files = isRecord(entry.files)
-        ? new Map(Object.entries(entry.files).filter((pair): pair is [string, string] => typeof pair[1] === "string"))
-        : undefined;
+      const files = sceneFiles(entry, sceneVoices);
       catalog.set(entry.id, { folder, manifest, ...(files && { files }) });
     } catch {
     }
@@ -305,9 +380,9 @@ export function createMaidSource({ listMaids, readMaidPicture, readMaidClip }: P
   };
 }
 
-export function createSpaceTransport(api: SpaceActionApi, options: SpaceTransportOptions = {}): RoomTransport {
+export function createSpaceTransport(api: SpaceActionApi, options: SpaceTransportOptions = {}): RoomTransport & SaveNoticeSource {
   const replyTimeoutMs = options.replyTimeoutMs ?? DEFAULT_REPLY_TIMEOUT_MS;
-  const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
+  const replyWatchLimitMs = options.replyWatchLimitMs ?? DEFAULT_REPLY_WATCH_LIMIT_MS;
   const voicePollIntervalMs = options.voicePollIntervalMs ?? DEFAULT_VOICE_POLL_INTERVAL_MS;
   const firstVoiceWaitMs = options.firstVoiceWaitMs ?? DEFAULT_FIRST_VOICE_WAIT_MS;
   const nextVoiceWaitMs = options.nextVoiceWaitMs ?? DEFAULT_NEXT_VOICE_WAIT_MS;
@@ -325,7 +400,14 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     ...(api.readMaidPicture ? { readMaidPicture: (args) => api.readMaidPicture!(args) } : {}),
     ...(api.readMaidClip ? { readMaidClip: (args) => api.readMaidClip!(args) } : {}),
   });
+  let saveTrouble: SaveTrouble | null = null;
+  let saveNoticeListener: ((message: string | null) => void) | null = null;
+  const tellSaveTrouble = () => saveNoticeListener?.(saveTrouble && SAVE_TROUBLE_TEXT[saveTrouble]);
   const settingsSync = new SpaceSettingsSync({
+    onTrouble: (trouble) => {
+      saveTrouble = trouble;
+      tellSaveTrouble();
+    },
     ...(api.setSetting ? { setSetting: (args) => api.setSetting!(args) } : {}),
     getDeviceKind,
     ...(options.settingsDebounceMs !== undefined ? { debounceMs: options.settingsDebounceMs } : {}),
@@ -340,9 +422,14 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
   };
 
   const audioCache = new Map<string, ArrayBuffer>();
+  const sceneVoices = new SceneVoices();
   const noticeListeners = new Set<(notice: RoomReplyNotice) => void>();
   const watches = new Map<number, TurnWatch>();
   const answeredTurns = new Set<number>();
+  const resends = new Map<number, Resend>();
+  let unsentMessage: { text: string; messageId: string } | null = null;
+  let newestTurnId = 0;
+  let sendsUnderway = 0;
   const queue: (Utterance | SceneJob)[] = [];
   let voiceTail: Promise<{ turnId: number; result: VoiceResult } | null> = Promise.resolve(null);
   let playing = false;
@@ -357,6 +444,18 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     for (const listener of noticeListeners) listener(notice);
   };
 
+  const replyWatcher = new ReplyWatcher({
+    timing: {
+      pollMs: options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS,
+      lateAfterMs: replyTimeoutMs,
+      latePollMs: options.latePollIntervalMs ?? DEFAULT_LATE_POLL_INTERVAL_MS,
+      giveUpAfterMs: replyWatchLimitMs,
+    },
+    now,
+    sleep,
+    onContact: (reached) => contactListener?.(reached),
+  });
+
   const emitCue = (cue: Cue, lineAt?: number) => {
     if (disposed) return;
     cueListener?.(cue, 0, false, lineAt);
@@ -368,6 +467,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     const watch = watches.get(turnId);
     if (!watch) return;
     watch.superseded = true;
+    replyWatcher.wake();
     for (let index = queue.length - 1; index >= 0; index--) {
       const item = queue[index]!;
       if ("watch" in item && item.watch === watch) queue.splice(index, 1);
@@ -389,10 +489,12 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
   }): Promise<VoiceResult> => {
     const audioUrl = `${SPACE_VOICE_PREFIX}${name}`;
     const deadline = now() + waitMs;
+    let failures = 0;
     while (!disposed && !isStopped()) {
       try {
         const result = await api.readVoice({ name });
         if (disposed || isStopped()) break;
+        failures = 0;
         if (result.found && result.audio) {
           const bytes = decodeBase64Bytes(result.audio);
           if (bytes.byteLength === 0) {
@@ -410,14 +512,16 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
           return { ok: false, reason: "error" };
         }
       } catch {
-        options.onVoiceEvent?.({ kind: "failed", turnId, seq });
-        return { ok: false, reason: "error" };
+        if (++failures > VOICE_REQUEST_RETRIES) {
+          options.onVoiceEvent?.({ kind: "failed", turnId, seq });
+          return { ok: false, reason: "error" };
+        }
       }
       if (now() >= deadline) {
         options.onVoiceEvent?.({ kind: "timeout", turnId, seq });
         return { ok: false, reason: "timeout" };
       }
-      await sleep(voicePollIntervalMs);
+      await sleep(voicePollIntervalMs * 2 ** Math.max(0, failures - 1));
     }
     return { ok: false, reason: "timeout" };
   };
@@ -554,21 +658,24 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
       }, options.roleplayArt)
     : undefined;
 
-  const enqueue = (watch: TurnWatch, segments: readonly SpaceReplySegment[], replyAt: number): boolean => {
+  const spokeSince = ({ turnId }: TurnWatch) => sendsUnderway > 0 || newestTurnId > turnId;
+
+  const enqueue = (watch: TurnWatch, segments: readonly SpaceReplySegment[], replyAt: number, textOnly: boolean): boolean => {
     const fresh = segments
       .filter((segment) => !watch.queuedSeqs.has(segment.seq) && (segment.display.trim() || segment.text.trim()))
       .sort((a, b) => a.seq - b.seq);
     if (fresh.length === 0 || stopped(watch)) return false;
     watch.received = true;
+    restartWait(watch.wait, now());
     answeredTurns.add(watch.turnId);
-    emitNotice({ kind: "clear", message: "" });
+    emitNotice({ kind: "clear", message: "", turnId: watch.turnId });
     for (const segment of fresh) {
       watch.queuedSeqs.add(segment.seq);
       const utterance: Utterance = {
         watch,
         segment,
         at: replyAt + segment.seq,
-        voice: requestVoice(watch, segment.seq),
+        voice: textOnly ? Promise.resolve<VoiceResult>({ ok: false, reason: "timeout" }) : requestVoice(watch, segment.seq),
         ready: null,
       };
       void utterance.voice.then((result) => {
@@ -581,73 +688,130 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     return true;
   };
 
-  const watchTurn = (
-    turnId: number,
-    userText: string,
-    initialSegments: readonly SpaceReplySegment[] = [],
-    initialDone = false,
-    initialReplyAt = now(),
-  ): void => {
-    if (watches.has(turnId)) return;
-    const watch: TurnWatch = { turnId, superseded: false, received: false, queuedSeqs: new Set() };
+  const watchFor = (turnId: number, userText: string): TurnWatch => {
+    const known = watches.get(turnId);
+    if (known) return known;
+    const watch: TurnWatch = { turnId, userText, wait: { quietSince: now(), saidLate: false }, superseded: false, held: false, following: false, received: false, queuedSeqs: new Set() };
     watches.set(turnId, watch);
-    if (initialSegments.length > 0) enqueue(watch, initialSegments, initialReplyAt);
-    if (initialDone) return;
-
-    void (async () => {
-      let deadline = now() + replyTimeoutMs;
-      while (!stopped(watch)) {
-        if (now() >= deadline) {
-          if (!watch.received) {
-            emitNotice({ kind: "timeout", message: "60초 안에 뮤즈의 답이 도착하지 않았습니다.", turnId, retryText: userText });
-          }
-          return;
-        }
-        await sleep(pollIntervalMs);
-        if (stopped(watch)) return;
-        let response: { turn: SpaceTurn | null } | null = null;
-        try {
-          response = await api.getTurn({ turnId });
-          contactListener?.(true);
-        } catch {
-          contactListener?.(false);
-          continue;
-        }
-        if (stopped(watch)) return;
-        const turn = response?.turn;
-        if (!turn) return;
-        if (enqueue(watch, turn.segments, turnReplyAt(turn))) deadline = now() + replyTimeoutMs;
-        if (turn.error) {
-          if (!watch.received) emitNotice({ kind: "error", message: turn.error, turnId, retryText: userText });
-          return;
-        }
-        if (turn.done) return;
-      }
-    })();
+    return watch;
   };
 
-  const sendToSpace = async (
-    text: string,
-    clientMessageId?: string,
-    force?: boolean,
-  ): Promise<{ id: number; at: string }> => {
-    emitNotice({ kind: "clear", message: "" });
-    const messageId = clientMessageId ?? createMessageId();
-    const { turn } = await api.sendMessage({ text, clientMessageId: messageId, ...(force ? { force: true } : {}) });
+  const takeTurn = (watch: TurnWatch, turn: SpaceTurn | null, late: boolean): ReplyProgress => {
+    if (watch.held) return "quiet";
+    if (!turn) return "finished";
+    const { turnId, userText } = watch;
+    const heardMore = enqueue(watch, turn.segments, turnReplyAt(turn), late && spokeSince(watch));
+    if (!turn.error && !turn.done) return heardMore ? "progress" : "quiet";
+    if (turn.error && !watch.received) emitNotice({ kind: "error", message: turn.error, turnId, retryText: userText });
+    else emitNotice({ kind: "clear", message: "", turnId });
+    return "finished";
+  };
+
+  const followTurn = (watch: TurnWatch, quietSince: number, tellsLate = true): void => {
+    if (watch.following || stopped(watch)) return;
+    const { turnId, userText } = watch;
+    watch.following = true;
+    restartWait(watch.wait, quietSince);
+    void replyWatcher
+      .follow({
+        wait: watch.wait,
+        isStopped: () => stopped(watch),
+        ask: () => api.getTurn({ turnId }),
+        take: ({ turn }, late) => takeTurn(watch, turn, late),
+        onLate: () => {
+          if (!tellsLate || watch.held) return;
+          emitNotice(
+            watch.received
+              ? { kind: "timeout", message: REST_NOT_YET, turnId }
+              : { kind: "timeout", message: NO_REPLY_YET, turnId, retryText: userText },
+          );
+        },
+      })
+      .finally(() => {
+        watch.following = false;
+      });
+  };
+
+  const receiveTurn = (watch: TurnWatch, turn: SpaceTurn, late: boolean): void => {
+    if (takeTurn(watch, turn, late) !== "finished") followTurn(watch, now());
+  };
+
+  const sendToSpace = async (text: string, clientMessageId: string, force: boolean): Promise<SpaceTurn> => {
+    sendsUnderway++;
+    const { turn, deduped } = await api
+      .sendMessage({ text, clientMessageId, ...(force ? { force: true } : {}) })
+      .finally(() => {
+        sendsUnderway--;
+      });
+    newestTurnId = Math.max(newestTurnId, turn.id);
     contactListener?.(true);
-    if (!turn.dispatched) {
+    emitNotice({ kind: "clear", message: "" });
+    if (!turn.dispatched && (turn.error || !deduped)) {
       emitNotice({
         kind: "error",
         message: turn.error ?? "뮤즈를 깨우지 못했습니다.",
         turnId: turn.id,
         retryText: text,
       });
-      return { id: turn.id, at: turn.createdAt };
+      return turn;
     }
     if (!watches.has(turn.id)) readListener?.(now());
-    watchTurn(turn.id, text, turn.segments, turn.done, turnReplyAt(turn));
-    return { id: turn.id, at: turn.createdAt };
+    receiveTurn(watchFor(turn.id, text), turn, false);
+    return turn;
   };
+
+  const sendTyped = async (text: string): Promise<SpaceTurn> => {
+    const messageId = unsentMessage?.text === text ? unsentMessage.messageId : createMessageId();
+    try {
+      const turn = await sendToSpace(text, messageId, false);
+      unsentMessage = null;
+      return turn;
+    } catch (error) {
+      unsentMessage = { text, messageId };
+      throw error;
+    }
+  };
+
+  const sendAgain = async (text: string, turnId: number): Promise<SpaceTurn> => {
+    const watch = watchFor(turnId, text);
+    watch.held = true;
+    try {
+      const { turn: original } = await withinRequestLimit(api.getTurn({ turnId }));
+      contactListener?.(true);
+      if (original && original.segments.length > 0) {
+        watch.held = false;
+        receiveTurn(watch, original, true);
+        return original;
+      }
+      const resend = resends.get(turnId) ?? { messageId: createMessageId(), sent: false };
+      resends.set(turnId, resend);
+      const force = !resend.sent;
+      resend.sent = true;
+      const turn = await sendToSpace(text, resend.messageId, force);
+      resends.delete(turnId);
+      if (turn.id !== turnId) supersede(turnId);
+      return turn;
+    } finally {
+      watch.held = false;
+    }
+  };
+
+  const followUnfinished = (turns: readonly SpaceTurn[]): void => {
+    for (const { id } of turns) newestTurnId = Math.max(newestTurnId, id);
+    for (const turn of turns) {
+      if (turn.done || turn.error || watches.has(turn.id)) continue;
+      const heardAt = Math.min(now(), turnReplyAt(turn));
+      if (now() - heardAt >= replyWatchLimitMs) continue;
+      const watch = watchFor(turn.id, turn.userText);
+      if (replyWatcher.isLate(heardAt)) {
+        for (const { seq } of turn.segments) watch.queuedSeqs.add(seq);
+        watch.received = turn.segments.length > 0;
+      } else enqueue(watch, turn.segments, turnReplyAt(turn), false);
+      followTurn(watch, heardAt, newestTurnId === turn.id);
+    }
+  };
+
+  const receiptOf = ({ id, createdAt }: SpaceTurn) => ({ id, at: createdAt });
 
   const createUsageClient = (): AppDataClient => ({
     read() {
@@ -695,7 +859,11 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     },
     async loadSceneCatalog() {
       if (options.scenes) return options.scenes;
-      if (options.sceneEntries) return parseSceneEntries(options.sceneEntries);
+      if (options.sceneEntries) {
+        const catalog = parseSceneEntries(options.sceneEntries, sceneVoices);
+        fetchGreetingVoices(catalog, sceneVoices);
+        return catalog;
+      }
       if (options.loadScenes) return options.loadScenes();
       return new Map();
     },
@@ -727,6 +895,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
             roleplay?.stop();
             disposed = true;
             queue.length = 0;
+            replyWatcher.wake();
             cueListener = null;
             contactListener = null;
           };
@@ -735,12 +904,11 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     },
     createInbox() {
       return {
-        send(text) {
-          return sendToSpace(text);
+        async send(text) {
+          return receiptOf(await sendTyped(text));
         },
-        retry(text, turnId) {
-          if (turnId !== undefined) supersede(turnId);
-          return sendToSpace(text, createMessageId(), true);
+        async retry(text, turnId) {
+          return receiptOf(await (turnId === undefined ? sendToSpace(text, createMessageId(), true) : sendAgain(text, turnId)));
         },
         watchReceipts(log, onRead) {
           readListener = onRead;
@@ -763,12 +931,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
           const state = await (booted ? booted.catch(() => api.getRoomState({})) : api.getRoomState({}));
           if (isRecord(state.settings)) settleLateSettings?.(state.settings);
           contactListener?.(true);
-          for (const turn of state.turns) {
-            const fresh = now() - (Date.parse(turn.createdAt) || 0) < replyTimeoutMs;
-            if (turn.dispatched && !turn.done && !turn.error && fresh) {
-              watchTurn(turn.id, turn.userText, turn.segments, false, turnReplyAt(turn));
-            }
-          }
+          followUnfinished(state.turns);
           return turnsToChatLines(state.turns);
         },
         onReplyNotice(listener) {
@@ -785,7 +948,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
         ...Object.entries(options.lineVoice ?? {}).map(([name, load]) => ({ name, load, path: `/${VOICE_FOLDER}${name}` })),
         ...Object.entries(options.emotionVoice ?? {}).map(([name, load]) => ({ name, load, path: `/${EMOTION_FOLDER}${name}` })),
       ];
-      const line = bundled.find(({ path }) => audioUrl.endsWith(path));
+      const line = sceneVoices.at(audioUrl) ?? bundled.find(({ path }) => audioUrl.endsWith(path));
       if (line) {
         try {
           return decodeDataUrl((await line.load()).default);
@@ -852,6 +1015,13 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
         void settingsSync.flush();
         settingsSync.dispose();
         releaseStorage();
+      };
+    },
+    onSaveNotice(listener) {
+      saveNoticeListener = listener;
+      if (saveTrouble) tellSaveTrouble();
+      return () => {
+        if (saveNoticeListener === listener) saveNoticeListener = null;
       };
     },
     async prepareRoom() {

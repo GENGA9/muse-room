@@ -39,6 +39,7 @@ import { Presence, watchPresence } from "./presence";
 import { watchPhoneScreen } from "./phone-screen";
 import { ReactionState } from "./reactions";
 import { mountReplyBanner } from "./reply-banner";
+import { connectReplyNotices, type SaveNoticeSource } from "./reply-notice";
 import type { RoomScene, RoomTransport } from "./room-transport";
 import { HOME_SCENE_KEY, requestedScene, savedSceneName, SceneChoice, sceneFileAddress, type SceneSource } from "./scene-choice";
 import { ScriptedClips, type ScriptSource } from "./scripted-clips";
@@ -48,6 +49,7 @@ import { describeGreetings, describeVitals, stageNotice } from "./stage-status";
 import { StatusPanel } from "./status-panel";
 import { createSteadySchedule } from "./steady-timer";
 import { onStorageHydrated, readStored, writeStored } from "./storage";
+import { onTextSizeChange } from "./text-size";
 import { SpokenTimeline, TimedSound } from "./timed-sound";
 import { TodoWindow } from "./todo-window";
 import { watchTouches } from "./touch-input";
@@ -55,6 +57,8 @@ import { TouchResponder } from "./touch-responder";
 import { UsageFeed } from "./usage-feed";
 import { autoUsage } from "./usage-week";
 import { UsageWindow } from "./usage-window";
+import { UsageChip } from "./usage-chip";
+import { passingNotice } from "./passing-notice";
 import { SMALL_DEVICE_PATIENCE, Welcome, WELCOME_CLIP } from "./welcome";
 import { WindowDesk } from "./window-desk";
 import { windowCues } from "./window-cues";
@@ -68,6 +72,7 @@ const GREETING_DELAY_MS = 700;
 const GREETING_WAIT_MS = 5000;
 const SUBTITLE_LINGER_SECONDS = 1;
 const TYPING_REST_MS = 15_000;
+const GREETING_NOTICE_MS = 6000;
 const STIRRING_EVENTS = ["pointerdown", "wheel", "keydown", "input"] as const;
 
 const MENU: MenuItem[] = [
@@ -107,7 +112,7 @@ export interface HomeRoomHandle {
   dispose(): void;
 }
 
-export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHandle> {
+export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource): Promise<HomeRoomHandle> {
   const query = new URLSearchParams(location.search);
   query.delete("model");
   const { cueUrl, runPlace, audio, homeSleepMinutes, modelUrl } = await transport.loadConfig(query);
@@ -132,6 +137,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   const smallDevice = keepsWholeClips();
   let roomIsCovered = false;
   const spokenTimeline = new SpokenTimeline((video) => stage.pictureTime(video as HTMLVideoElement));
+  const isExpected = (clip: string) => clip !== WELCOME_CLIP || (welcomeDue && !greeted) || welcome.awaited;
   const stage = new CharacterStage(byId("stage"), {
     onStatus: (status) => {
       const notice = stageNotice(status);
@@ -164,7 +170,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       preloadVoices();
     },
     voiceTime: (video) => spokenTimeline.voiceAt(video),
-    isExpected: (clip) => clip !== WELCOME_CLIP || (welcomeDue && !greeted) || welcome.awaited,
+    isExpected,
     onClipShown: ({ clip, part }, video) => {
       scripted.shown(clip, part, scripted.has(clip) ? spokenTimeline.show(video, !scripted.onVideo(clip)) : video);
       if (clip === WELCOME_CLIP) welcome.appeared();
@@ -208,6 +214,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   let voicedActId: number | null = null;
   let scriptVoiced = false;
   const speaksSeated = () => scriptVoiced && spokenAloud() && scripted.speechPending && !scripted.onVideo(WELCOME_CLIP);
+  const awaitsReply = () => sendingMessages > 0 || Date.now() - waitingForReplySince < THINKING_SECONDS * 1000;
   const showWish = () => {
     const { current } = reactions;
     const urgent = reactions.origin !== "self";
@@ -237,7 +244,16 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     settings.focusUsage();
   };
   const labels = transport.labels;
-  const status = new StatusPanel(byId("status-panel"), CHARACTER_NAME, editUsage, () => desk.open("usage", { fromAnchor: true }), labels?.connection);
+  let usageAnchor: HTMLButtonElement | null = null;
+  const openUsage = (anchor: HTMLButtonElement | null = null) => {
+    usageAnchor = anchor;
+    desk.open("usage", { fromAnchor: true });
+  };
+  const usageChip = new UsageChip(openUsage);
+  const status = new StatusPanel(
+    byId("status-panel"), CHARACTER_NAME, editUsage, openUsage, labels?.connection,
+    (glance) => usageChip.show(glance),
+  );
   const usageFeed = new UsageFeed(transport.createAppData(cueUrl, "usage"), (state) => {
     const auto = autoUsage(state, usageFeed.now());
     status.showAutoUsage(auto, usageFeed.now());
@@ -361,10 +377,15 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       reactions.greet({ clip }, GREETING_WAIT_MS);
     },
     speakSeated: (voiced) => scripted.speakSeated(WELCOME_CLIP, voiced),
-    forgoVideo: () => stage.forgoClip(WELCOME_CLIP),
+    forgoVideo: () => stage.postponeClip(WELCOME_CLIP),
     silence: () => scripted.stop(),
     dropClip: () => reactions.dropScripted(),
     videoMsLeft: () => stage.msUntilReady(WELCOME_CLIP),
+    videoComing: () => !smallDevice && stage.clipArriving(WELCOME_CLIP),
+    videoLost: () => stage.clipLost(WELCOME_CLIP),
+    videoShare: () => stage.clipShare(WELCOME_CLIP),
+    awaitingReply: awaitsReply,
+    announce: (message) => greetingNotice(message, welcome.awaited ? undefined : GREETING_NOTICE_MS),
     talking: () => smallDevice && lines.voicing,
     readyToTalk: () => stage.readyToTalk,
     greetedElsewhere: () => presence.greetedElsewhere(),
@@ -376,7 +397,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     },
     previewBlock: () => {
       if (reactions.speaking || lines.voicing || scripted.speechPending || dialogue.speaking) return "말하는 중입니다.";
-      if (sendingMessages > 0 || Date.now() - waitingForReplySince < THINKING_SECONDS * 1000) return "답변을 기다리는 중입니다.";
+      if (awaitsReply()) return "답변을 기다리는 중입니다.";
       if (!greeted && welcomeDue) return "입장 인사를 기다리는 중입니다.";
       if (!welcomeSceneReady()) return "방을 준비하는 중입니다.";
       return null;
@@ -384,7 +405,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   }, smallDevice ? SMALL_DEVICE_PATIENCE : undefined);
   const preloadVoices = () => {
     if (!sound.status().unlocked) return;
-    for (const clip of scripted.scriptedClipNames) void scripted.loadVoices(clip);
+    for (const clip of scripted.scriptedClipNames.filter(isExpected)) void scripted.loadVoices(clip);
   };
   sound.watchLock((unlocked) => {
     if (!unlocked) return;
@@ -427,6 +448,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
         onSegment: (session, turn, segment) => roleplay.perform(session, turn, segment, scene),
         onInterrupt: () => roleplay.stop(),
         onExit: () => desk.close("roleplay"),
+        createHeaderAccessory: () => usageChip.createButton(),
       })
     : null;
   if (roleplayPanel || transport.mode !== "space") {
@@ -449,6 +471,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   let catalogTurn = 0;
   let noticeTimer: number | undefined;
   const sceneNotice = byId("scene-notice");
+  const greetingNotice = passingNotice(sceneNotice, () => window.clearTimeout(noticeTimer));
   let shownPortrait: string | undefined;
   let shownName = CHARACTER_NAME;
   const introduce = (name: string, portrait?: string) => {
@@ -598,8 +621,9 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
         fillsScreen: isPhone,
         onOpen: () => {
           usageWindow.opened();
-          void usageFeed.load();
+          if (!usageAnchor) void usageFeed.load();
         },
+        onClose: () => { usageAnchor = null; },
       },
       ...(roleplayPanel
         ? [{
@@ -631,7 +655,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       backTrap.sync();
     },
     {
-      anchorFor: (id) => (id === "usage" ? status.usageButton : menu.buttonFor(id)),
+      anchorFor: (id) => {
+        if (id !== "usage") return menu.buttonFor(id);
+        return usageAnchor?.offsetWidth ? usageAnchor : status.usageButton;
+      },
       arrange: (preferred, deskSize, others) =>
         clearPlacement(preferred, deskSize, stage.museZones(), {
           menu: shownRects("#menu button"),
@@ -639,6 +666,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
         }),
     },
   );
+  const stopTextSizeLayout = onTextSizeChange(() => stage.layOut());
   chat.reportUnseen();
   notices.reportUnseen();
   if (wardrobe?.expected) {
@@ -712,21 +740,17 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     })
     : null;
   const replyBanner = inbox.onReplyNotice ? mountReplyBanner(byId("notes")) : null;
-  const stopReplyNotice = inbox.onReplyNotice?.((notice) => {
-    if (notice.kind === "clear") {
-      replyBanner?.clear();
-      chat.clearRetry();
-      return;
-    }
-    waitingForReplySince = 0;
-    const retryAction = notice.retryText && inbox.retry
-      ? () => {
-        const text = notice.retryText!;
-        void inbox.retry!(text, notice.turnId);
-      }
-      : undefined;
-    replyBanner?.show(notice, retryAction);
-    if (retryAction) chat.showRetry(notice.message, retryAction);
+  const stopReplyNotice = connectReplyNotices(inbox, [
+    { show: (notice, resend) => replyBanner?.show(notice, resend), clear: () => replyBanner?.clear() },
+    { show: ({ message }, resend) => chat.showRetry(message, resend), clear: () => chat.clearRetry() },
+  ], {
+    sendFailed: labels?.sendFailed,
+    onTrouble: () => (waitingForReplySince = 0),
+  });
+  const saveBanner = transport.onSaveNotice ? mountReplyBanner(byId("notes"), "save-banner") : null;
+  const stopSaveNotice = transport.onSaveNotice?.((message) => {
+    if (message) saveBanner?.show({ kind: "error", message });
+    else saveBanner?.clear();
   });
   const openFromCue = windowCues(apps, (id) => desk.open(id), reportAppError);
   const steadySchedule = createSteadySchedule();
@@ -822,9 +846,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     reloadScenes(),
     lines.findVoices(),
     emotions.findSounds(),
-    inbox.loadHistory?.().then((history) => {
-      if (history.length > 0) chat.replaceLines(history);
-    }).catch(() => {}),
+    inbox.loadHistory?.().then((history) => chat.addHistory(history)).catch((error) => {
+      console.warn("chat history failed", error);
+      chat.showHistoryProblem();
+    }),
     transport.prepareRoom?.().catch(() => {}),
   ]);
   let stopPresence: (() => void) | undefined;
@@ -838,6 +863,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     dispose() {
       window.clearTimeout(greetingTimer);
       stopPresence?.();
+      stopTextSizeLayout();
       wardrobe?.dispose();
       settings.dispose();
       document.removeEventListener("visibilitychange", onVisibility);
@@ -846,8 +872,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       emotions.dispose();
       stopCues();
       stopReceipts();
-      stopReplyNotice?.();
+      stopReplyNotice();
+      stopSaveNotice?.();
       replyBanner?.dispose();
+      saveBanner?.dispose();
       fullscreenControl?.dispose();
       roleplayPanel?.dispose();
       voice.stopSpeech();

@@ -35,7 +35,7 @@
   --talk-on-accent: #17203a;
   --talk-ring: #cfe0ff;
   --talk-shadow: rgba(10, 16, 30, 0.45);
-  font-size: clamp(14px, min(1.1vw, 1.95vh), 26px);
+  font-size: calc(clamp(16px, min(1.1vw, 1.95vh), 26px) * var(--muse-text-scale, 1));
 }
 
 :root,
@@ -1552,6 +1552,13 @@ button {
   color: var(--muse-ui-accent-strong);
 }
 
+.settings .text-size-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.45rem;
+  width: 100%;
+}
+
 .settings .hint {
   margin: 0;
   font-size: 0.9rem;
@@ -1665,14 +1672,65 @@ button {
 @media (max-height: 620px) and (min-aspect-ratio: 1) {
   :root {
     --muse-ui-gap: 0.8rem;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--muse-text-scale, 1));
+  }
+}
+
+@media (max-height: 620px) and (min-aspect-ratio: 1) and (pointer: coarse) {
+  #muse-room #menu {
+    width: calc(50vw - 2 * var(--muse-ui-gap));
+    grid-auto-flow: row;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: none;
+  }
+
+  #muse-room #menu button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #muse-room #menu .menu-label {
+    max-width: 100%;
+    margin-top: -0.18rem;
+    padding-inline: 0.16rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #muse-room #menu .gem {
+    width: min(100%, 2rem);
+    height: 2rem;
+    font-size: 1.05rem;
+  }
+
+  .chat-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+  }
+
+  .user .chat-row {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+  }
+
+  .chat-meta {
+    flex-direction: row;
+    gap: 0.3rem;
+  }
+
+  .window input[type="text"],
+  .talk-reply input {
+    font-size: max(16px, 1rem);
   }
 }
 
 @media (max-aspect-ratio: 1) {
   :root {
     --muse-ui-gap: 0.9rem;
-    font-size: clamp(14px, 2.2vw, 22px);
+    font-size: calc(clamp(14px, 2.2vw, 22px) * var(--muse-text-scale, 1));
   }
 
   #hud {

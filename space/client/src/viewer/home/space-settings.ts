@@ -1,10 +1,13 @@
 // @ts-nocheck
 import { NOTICE_LIMIT, parseNoticeLog } from "./notice-log";
-import { isPhoneViewport } from "./phone-screen";
+import { isPhoneViewport, PHONE_QUERY } from "./phone-screen";
 import { isRecord } from "./storage";
 import { parseTodos } from "./todo-list";
 
 export type DeviceKind = "desktop" | "mobile";
+
+export const TEXT_SIZE_LOCAL_KEY = "muse.home.text-size";
+export const TEXT_SIZE_DEVICE_QUERY = `${PHONE_QUERY}, (pointer: coarse) and (max-height: 640px)`;
 
 export const SPACE_SETTING_MAX_LENGTH: Readonly<Record<string, number>> = {
   voice: 120,
@@ -19,6 +22,8 @@ export const SPACE_SETTING_MAX_LENGTH: Readonly<Record<string, number>> = {
   "windows:mobile": 4_096,
   "dialogue-tucked:desktop": 16,
   "dialogue-tucked:mobile": 16,
+  "text-size:desktop": 16,
+  "text-size:mobile": 16,
 };
 
 const SHARED_LOCAL_TO_SERVER: Readonly<Record<string, string>> = {
@@ -35,6 +40,7 @@ const SHARED_LOCAL_TO_SERVER: Readonly<Record<string, string>> = {
 const DEVICE_LOCAL_TO_SERVER: Readonly<Record<string, string>> = {
   "muse.home.windows": "windows",
   "muse.home.dialogue-tucked": "dialogue-tucked",
+  [TEXT_SIZE_LOCAL_KEY]: "text-size",
 };
 
 const FREQUENT_SERVER_KEYS = new Set(["windows:desktop", "windows:mobile", "voice"]);
@@ -48,6 +54,10 @@ const WINDOWS_LOCAL_KEY = "muse.home.windows";
 
 export function currentDeviceKind(): DeviceKind {
   return isPhoneViewport() ? "mobile" : "desktop";
+}
+
+export function textSizeDeviceKind(): DeviceKind {
+  return typeof window !== "undefined" && window.matchMedia?.(TEXT_SIZE_DEVICE_QUERY).matches ? "mobile" : "desktop";
 }
 
 function decodeSceneSetting(raw: string): string {
@@ -181,6 +191,7 @@ function mergeLateValue(localKey: string, server: string, local: string, touched
 export function hydrateLocalSettings(
   serverSettings: Readonly<Record<string, string>>,
   deviceKind: DeviceKind = currentDeviceKind(),
+  textDeviceKind: DeviceKind = deviceKind,
 ): Record<string, string> {
   const entries: Record<string, string> = {};
   for (const [localKey, serverKey] of Object.entries(SHARED_LOCAL_TO_SERVER)) {
@@ -199,10 +210,16 @@ export function hydrateLocalSettings(
     entries[localKey] = raw;
   }
   for (const [localKey, baseKey] of Object.entries(DEVICE_LOCAL_TO_SERVER)) {
-    const raw = serverSettings[`${baseKey}:${deviceKind}`];
+    const scope = localKey === TEXT_SIZE_LOCAL_KEY ? textDeviceKind : deviceKind;
+    const raw = serverSettings[`${baseKey}:${scope}`];
     if (typeof raw === "string") entries[localKey] = raw;
   }
   return entries;
+}
+
+function serverKeyOf(localKey: string, deviceKind: DeviceKind): string | undefined {
+  const deviceBase = DEVICE_LOCAL_TO_SERVER[localKey];
+  return SHARED_LOCAL_TO_SERVER[localKey] ?? (deviceBase ? `${deviceBase}:${deviceKind}` : undefined);
 }
 
 export function encodeLocalSetting(
@@ -210,9 +227,7 @@ export function encodeLocalSetting(
   rawValue: string,
   deviceKind: DeviceKind = currentDeviceKind(),
 ): { key: string; value: string } | null {
-  const sharedKey = SHARED_LOCAL_TO_SERVER[localKey];
-  const deviceBase = DEVICE_LOCAL_TO_SERVER[localKey];
-  const serverKey = sharedKey ?? (deviceBase ? `${deviceBase}:${deviceKind}` : undefined);
+  const serverKey = serverKeyOf(localKey, deviceKind);
   if (!serverKey) return null;
   const maxLength = SPACE_SETTING_MAX_LENGTH[serverKey];
   if (maxLength === undefined) return null;
@@ -234,7 +249,10 @@ interface PendingKeyState {
   inflightPromise: Promise<void> | null;
 }
 
+export type SaveTrouble = "failed" | "too-long";
+
 export interface SpaceSettingsSyncOptions {
+  onTrouble?: (trouble: SaveTrouble | null) => void;
   setSetting?: (args: { key: string; value: string }) => Promise<{ ok: boolean }>;
   getDeviceKind?: () => DeviceKind;
   debounceMs?: number;
@@ -246,6 +264,9 @@ export class SpaceSettingsSync {
   private readonly getDeviceKind: () => DeviceKind;
   private readonly debounceMs: number;
   private readonly frequentDebounceMs: number;
+  private readonly onTrouble: ((trouble: SaveTrouble | null) => void) | undefined;
+  private readonly troubles = new Map<string, SaveTrouble>();
+  private toldTrouble: SaveTrouble | null = null;
   private readonly states = new Map<string, PendingKeyState>();
   private readonly touchedWindows = new Set<string>();
   private unread: Map<string, string> | null = new Map();
@@ -253,9 +274,16 @@ export class SpaceSettingsSync {
 
   constructor(options: SpaceSettingsSyncOptions = {}) {
     this.setSetting = options.setSetting;
+    this.onTrouble = options.onTrouble;
     this.getDeviceKind = options.getDeviceKind ?? currentDeviceKind;
     this.debounceMs = options.debounceMs ?? DEFAULT_DEBOUNCE_MS;
     this.frequentDebounceMs = options.frequentDebounceMs ?? DEFAULT_FREQUENT_DEBOUNCE_MS;
+  }
+
+  private settingDeviceKind(localKey: string): DeviceKind {
+    return localKey === TEXT_SIZE_LOCAL_KEY && this.getDeviceKind === currentDeviceKind
+      ? textSizeDeviceKind()
+      : this.getDeviceKind();
   }
 
   hydrate(serverSettings: Readonly<Record<string, string>>): Record<string, string> {
@@ -265,7 +293,7 @@ export class SpaceSettingsSync {
       if (!(key in SPACE_SETTING_MAX_LENGTH) || typeof value !== "string") continue;
       this.states.set(key, this.createState(value, value));
     }
-    const entries = hydrateLocalSettings(serverSettings, this.getDeviceKind());
+    const entries = hydrateLocalSettings(serverSettings, this.getDeviceKind(), this.settingDeviceKind(TEXT_SIZE_LOCAL_KEY));
     for (const [localKey, local] of waiting) {
       const server = entries[localKey];
       const value = server === undefined ? local : mergeLateValue(localKey, server, local, this.touchedWindows);
@@ -285,9 +313,15 @@ export class SpaceSettingsSync {
       return;
     }
     if (!this.setSetting) return;
-    const encoded = encodeLocalSetting(localKey, rawValue, this.getDeviceKind());
-    if (!encoded) return;
+    const deviceKind = this.settingDeviceKind(localKey);
+    const encoded = encodeLocalSetting(localKey, rawValue, deviceKind);
+    if (!encoded) {
+      const tooLongKey = serverKeyOf(localKey, deviceKind);
+      if (tooLongKey && rawValue.length > SPACE_SETTING_MAX_LENGTH[tooLongKey]!) this.noteTrouble(tooLongKey, "too-long");
+      return;
+    }
     const { key, value } = encoded;
+    if (this.troubles.get(key) === "too-long") this.noteTrouble(key, null);
     let state = this.states.get(key);
     if (!state) {
       state = this.createState(value, undefined);
@@ -299,7 +333,10 @@ export class SpaceSettingsSync {
     }
     state.failures = 0;
     this.clearTimer(state);
-    if (state.lastSaved === value && state.inflightPromise === null) return;
+    if (state.lastSaved === value && state.inflightPromise === null) {
+      this.noteTrouble(key, null);
+      return;
+    }
     this.schedule(key, state, FREQUENT_SERVER_KEYS.has(key) ? this.frequentDebounceMs : this.debounceMs);
   }
 
@@ -317,6 +354,16 @@ export class SpaceSettingsSync {
   dispose(): void {
     this.disposed = true;
     for (const state of this.states.values()) this.clearTimer(state);
+  }
+
+  private noteTrouble(key: string, trouble: SaveTrouble | null): void {
+    if (trouble) this.troubles.set(key, trouble);
+    else this.troubles.delete(key);
+    const kinds = [...this.troubles.values()];
+    const current = kinds.find((kind) => kind === "failed") ?? kinds[0] ?? null;
+    if (this.disposed || current === this.toldTrouble) return;
+    this.toldTrouble = current;
+    this.onTrouble?.(current);
   }
 
   private createState(desired: string, lastSaved: string | undefined): PendingKeyState {
@@ -343,6 +390,7 @@ export class SpaceSettingsSync {
     const result = await this.setSetting!({ key, value });
     if (!result.ok) throw new Error(`설정을 저장하지 못했습니다: ${key}`);
     state.lastSaved = value;
+    if (state.desired === value && this.troubles.get(key) === "failed") this.noteTrouble(key, null);
     this.resumeGivenUp();
   }
 
@@ -375,7 +423,8 @@ export class SpaceSettingsSync {
         } catch {
           if (state.desired !== attempted) continue;
           const delay = SAVE_RETRY_DELAYS_MS[state.failures];
-          if (delay !== undefined && !this.disposed) {
+          if (delay === undefined) this.noteTrouble(key, "failed");
+          else if (!this.disposed) {
             state.failures++;
             this.schedule(key, state, delay);
           }

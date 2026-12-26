@@ -23,6 +23,7 @@ const GESTURE_EVENTS = ["pointerdown", "pointerup", "touchend", "click", "keydow
 const EARLY_CLIPS = [REST_CLIP, "welcome"];
 const GUESSED_BYTES = 3_000_000;
 const AHEAD_CLIPS = ["smile", "wink"];
+const STREAMED_AHEAD_CLIPS = [...AHEAD_CLIPS, "pat"];
 const PART_ORDER: readonly ClipPart[] = ["enter", "main", "exit"];
 const PULSE_CHECK_MS = 200;
 const QUIET_LIMIT_MS = 1000;
@@ -34,11 +35,15 @@ const VOICE_LEAD_SECONDS = 0.2;
 const CATCH_UP_EVERY_MS = 1000;
 const UNSEEN_PICTURE_LIMIT_MS = 600;
 const UNSEEN_PICTURE_CHECK_MS = 50;
+const REVIVAL_GAPS_MS = [0, 2000, 30_000, 120_000, 600_000];
+const STREAM_EVENTS = ["progress", "suspend", "loadeddata", "canplaythrough"] as const;
 
 export interface ClipPlayerEvents {
   onShown(step: ClipStep, video: HTMLVideoElement): void;
   onEnded(step: ClipStep): void;
   onLost(clip: string, part: ClipPart, failure: ReadFailure): void;
+  onStranded?(clip: string, failure: ReadFailure): void;
+  onRevived?(): void;
   onBlocked?(): void;
   onRetrying?(): void;
   onSubstituted?(failure: ReadFailure): void;
@@ -119,6 +124,14 @@ function canPlayThrough(video: HTMLVideoElement): boolean {
   return readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && hasWholeBuffer(video);
 }
 
+function stoppedLoading({ networkState }: HTMLVideoElement): boolean {
+  return networkState !== HTMLMediaElement.NETWORK_LOADING;
+}
+
+function canStart(video: HTMLVideoElement): boolean {
+  return canPlayThrough(video) || (stoppedLoading(video) && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA);
+}
+
 function nextFrame(video: HTMLVideoElement, signal: AbortSignal): Promise<void> {
   return settledWithin(signal, (settle) => {
     if (!tellsPictures(video)) return () => {};
@@ -182,6 +195,7 @@ export class ClipPlayer {
   private loading = 0;
   private hurried: string | null = null;
   private readonly expected = new Set<string>();
+  private readonly postponed = new Set<string>();
   private readonly asked = new Map<string, boolean>();
   private readonly leavers = new Set<HTMLVideoElement>();
   private readonly usedAt = new Map<HTMLVideoElement, number>();
@@ -204,6 +218,16 @@ export class ClipPlayer {
   private pulseTimer: number | undefined;
   private moving = true;
   private tellsUnseenPictures = true;
+  private readonly fetchesLater: boolean;
+  private readonly playable = new Set<HTMLVideoElement>();
+  private readonly silences = new Map<HTMLVideoElement, number>();
+  private readonly requested = new Set<string>();
+  private readonly shownClips = new Set<string>();
+  private readonly stranded = new Map<HTMLVideoElement, number>();
+  private readonly revivals = new Map<HTMLVideoElement, number>();
+  private readonly failingSince = new Map<HTMLVideoElement, number>();
+  private comebacks = 0;
+  private revivalTimer: number | undefined;
 
   constructor(
     layer: HTMLElement,
@@ -214,7 +238,9 @@ export class ClipPlayer {
     private readonly findWay: typeof findWayHome = findWayHome,
     private readonly loadsAtOnce = Infinity,
     private readonly keepsWholeFiles = false,
+    private readonly streamsOnDemand = false,
   ) {
+    this.fetchesLater = keepsWholeFiles || streamsOnDemand;
     this.sources = listSources(manifest);
     for (const file of new Set(this.sources.flatMap(({ files }) => files))) {
       const video = createElement("video", { muted: true, playsInline: true, preload: "auto", tabIndex: -1 });
@@ -226,6 +252,7 @@ export class ClipPlayer {
       video.addEventListener("progress", () => {
         if (this.startup?.video === video) this.startup.progressedAt = performance.now();
       });
+      if (streamsOnDemand) for (const type of STREAM_EVENTS) video.addEventListener(type, () => this.streamMoved(video));
       const url = typeof address === "string" ? new URL(file, address).href : address(file);
       this.supplies.set(video, this.supply(video, file, url));
       this.videos.set(file, video);
@@ -234,6 +261,7 @@ export class ClipPlayer {
     }
     for (const [clip, { lines }] of manifest.clips) if (lines && (events.isExpected?.(clip) ?? true)) this.expected.add(clip);
     document.addEventListener("visibilitychange", () => { this.startup = null; }, { signal: this.lifetime.signal });
+    if (this.fetchesLater) this.watchConnection();
     this.queueLoads();
     this.watchPulse();
     const playedOnce = bridge && !keepsWholeFiles ? [...manifest.clips.values()].filter(({ loop, lines }) => !loop && !lines) : [];
@@ -257,8 +285,16 @@ export class ClipPlayer {
       const sources = this.sources.filter((source) => source.clip === clip);
       return sources.length > 0 && sources.every(({ files }) => files.some((file) => this.hasWhole(file)));
     }
+    if (this.streamsOnDemand) {
+      const sources = this.partsOf(clip).filter(({ files }) => files.length > 0);
+      return sources.length > 0 && sources.every(({ files }) => files.some((file) => this.isPlayable(file)));
+    }
     const videos = this.videosOf(clip);
     return videos.length > 0 && videos.every(canPlayThrough);
+  }
+
+  isOutOfReach(clip: string): boolean {
+    return this.partsOf(clip).some(({ files }) => files.length > 0 && files.every((file) => this.isStranded(file)));
   }
 
   msUntilReady(clip: string): number | null {
@@ -278,6 +314,23 @@ export class ClipPlayer {
     return shown != null && currentTime - shown > PICTURE_LAG_SECONDS ? shown : currentTime;
   }
 
+  receivedShare(clip: string): number | null {
+    if (!this.keepsWholeFiles) return null;
+    let received = 0;
+    let total = 0;
+    for (const video of this.videosOf(clip)) {
+      const { size, bytesLeft } = this.supplies.get(video)!;
+      if (size === null) return null;
+      total += size;
+      received += bytesLeft === null ? 0 : size - bytesLeft;
+    }
+    return total === 0 ? null : received / total;
+  }
+
+  isArriving(clip: string): boolean {
+    return this.videosOf(clip).some((video) => this.loadingWhole.has(video));
+  }
+
   get vitals(): ClipVitals {
     const { front } = this;
     const pulse = front && this.pulses.get(front);
@@ -295,23 +348,38 @@ export class ClipPlayer {
   }
 
   ask(clip: string, urgent: boolean): void {
-    if (!this.keepsWholeFiles || this.hasEveryPart(clip) || this.videosOf(clip).length === 0) return;
+    if (!this.fetchesLater || this.hasEveryPart(clip) || this.videosOf(clip).length === 0) return;
     const hurry = urgent || this.asked.get(clip) === true;
     this.asked.delete(clip);
     this.asked.set(clip, hurry);
     if (hurry) this.clearTheLine();
+    if (this.streamsOnDemand) this.wakeStopped(clip);
     this.loadNext();
   }
 
   forgo(clip: string): void {
-    if (!this.keepsWholeFiles) return;
+    if (!this.fetchesLater) return;
     this.expected.delete(clip);
     if (this.hurried === clip) this.hurried = null;
-    this.tidy();
+    if (this.keepsWholeFiles) return this.tidy();
+    if (this.requested.has(clip)) return this.ask(clip, false);
+    for (const video of this.videosOf(clip)) if (this.loadingWhole.has(video) && !this.isKept(video)) this.putDown(video);
+    this.loadNext();
+  }
+
+  postpone(clip: string): void {
+    if (!this.keepsWholeFiles) return this.forgo(clip);
+    this.expected.delete(clip);
+    if (this.hurried === clip) this.hurried = null;
+    if (this.videosOf(clip).some((video) => this.supplies.get(video)?.begun)) this.postponed.add(clip);
+    this.loadNext();
   }
 
   warm(clip: string): void {
-    if (this.keepsWholeFiles) {
+    this.postponed.delete(clip);
+    for (const video of this.videosOf(clip)) this.stranded.delete(video);
+    if (this.fetchesLater) {
+      if (!this.expected.has(clip)) this.requested.add(clip);
       this.expected.add(clip);
       this.hurried = clip;
       return this.loadNext();
@@ -324,6 +392,7 @@ export class ClipPlayer {
   }
 
   resume(): void {
+    this.reviveStranded();
     for (const pulse of this.pulses.values()) pulse.aliveAt = performance.now();
     const video = this.front;
     if (!video || !video.paused || video !== this.wanted || video === this.headingHome) return;
@@ -340,6 +409,7 @@ export class ClipPlayer {
     this.gesture?.abort();
     window.clearTimeout(this.retryTimer);
     window.clearTimeout(this.pulseTimer);
+    window.clearTimeout(this.revivalTimer);
     this.pulses.clear();
     this.study?.abort();
     this.study = null;
@@ -350,9 +420,15 @@ export class ClipPlayer {
     this.unstarted.length = 0;
     this.loadingWhole.clear();
     this.expected.clear();
+    this.postponed.clear();
     this.asked.clear();
     this.leavers.clear();
     this.usedAt.clear();
+    this.stranded.clear();
+    this.revivals.clear();
+    this.failingSince.clear();
+    this.requested.clear();
+    this.shownClips.clear();
     this.bridge?.dispose();
     for (const way of this.waysHome.values()) forgetWay(way);
     this.waysHome.clear();
@@ -374,6 +450,7 @@ export class ClipPlayer {
     this.wanted = video;
     this.gesture?.abort();
     this.finishFades();
+    if (this.stranded.has(video)) return this.standStill();
 
     video.loop = !step.once;
     const leaving = this.front;
@@ -388,7 +465,8 @@ export class ClipPlayer {
     if (this.keepsWholeFiles) {
       this.begin(video);
       await supply.connect();
-    } else supply.start();
+    } else if (this.streamsOnDemand) this.begin(video);
+    else supply.start();
     if (turn !== this.turn) return;
     if (video !== leaving || replays) await rewind(video, signal);
     if (turn !== this.turn) return;
@@ -412,23 +490,47 @@ export class ClipPlayer {
     if (video !== leaving) this.bringForward(video, leaving, continues, leavesOwnLines);
     this.frontClip = step.clip;
     this.expected.delete(step.clip);
+    this.postponed.delete(step.clip);
     this.awaitEnding(step, video);
     this.moving = true;
     this.events.onShown(step, video);
-    if (step.clip !== TALK_CLIP && !this.isScripted(step.clip)) void this.studyWaysHome();
+    if (this.mayStudy(step)) void this.studyWaysHome();
+    if (!this.streamsOnDemand) return;
+    this.shownClips.add(step.clip);
+    this.loadNext();
+  }
+
+  private mayStudy({ clip }: ClipStep): boolean {
+    return clip !== TALK_CLIP && !this.isScripted(clip);
+  }
+
+  private standStill(): void {
+    this.startup = null;
+    this.stayAway();
+    const { front } = this;
+    if (!front) return;
+    front.pause();
+    front.style.opacity = "0";
+    this.front = null;
+    this.endedVideo = null;
+    this.bridge?.release();
   }
 
   private supply(video: HTMLVideoElement, file: string, url: string): ClipSupply {
     return new ClipSupply(video, url, {
       signal: this.lifetime.signal,
       inTurn: (work) => void (this.downloads = this.downloads.then(work)),
-      onRetrying: () => this.events.onRetrying?.(),
+      onRetrying: () => {
+        if (!this.failingSince.has(video)) this.failingSince.set(video, this.comebacks);
+        this.events.onRetrying?.();
+      },
       onReloaded: (substitute) => {
         if (this.startup?.video === video) this.startup = null;
         if (substitute) this.events.onSubstituted?.(substitute);
+        if (this.loadingWhole.has(video)) this.watchSilence(video);
         if (this.wanted === video && this.step) void this.play(this.step, file);
       },
-      onGaveUp: (failure) => this.fail(file, failure),
+      onGaveUp: (failure, lostConnection) => (lostConnection && this.fetchesLater ? this.strand(video, failure) : this.fail(file, failure)),
     }, this.keepsWholeFiles ? { meter: this.meter, onSettled: () => this.wholeFileSettled(video), onSized: () => this.wholeFileSized(video) } : null);
   }
 
@@ -439,13 +541,26 @@ export class ClipPlayer {
     return supply.arrived || (supply.readsDirectly && hasWholeBuffer(video));
   }
 
+  private isPlayable(file: string): boolean {
+    const video = this.videos.get(file);
+    return video !== undefined && this.playable.has(video);
+  }
+
+  private isStranded(file: string): boolean {
+    const video = this.videos.get(file);
+    return video !== undefined && this.stranded.has(video);
+  }
+
   private choicesOf({ files }: ClipSource): string[] {
-    if (!this.keepsWholeFiles) return files;
-    const whole = files.filter((file) => this.hasWhole(file));
-    return whole.length > 0 ? whole : files;
+    if (!this.fetchesLater) return files;
+    const here = files.filter((file) => (this.keepsWholeFiles ? this.hasWhole(file) : this.isPlayable(file)));
+    if (here.length > 0) return here;
+    const reachable = files.filter((file) => !this.isStranded(file));
+    return reachable.length > 0 ? reachable : files;
   }
 
   private hasEveryPart(clip: string): boolean {
+    if (this.streamsOnDemand) return this.isReady(clip);
     const sources = this.sources.filter((source) => source.clip === clip && source.files.length > 0);
     return sources.length > 0 && sources.every(({ files }) => files.some((file) => this.supplyOf(file)?.arrived || this.supplyOf(file)?.readsDirectly));
   }
@@ -456,7 +571,7 @@ export class ClipPlayer {
   }
 
   private neededPartsOf(clip: string): HTMLVideoElement[] {
-    const files = this.partsOf(clip).flatMap(({ files }) => files.find((file) => this.supplyOf(file)?.begun) ?? files[0] ?? []);
+    const files = this.partsOf(clip).flatMap(({ files }) => files.find((file) => this.supplyOf(file)?.begun) ?? files.find((file) => !this.isStranded(file)) ?? files[0] ?? []);
     return this.videosFrom(files);
   }
 
@@ -469,6 +584,7 @@ export class ClipPlayer {
   }
 
   private wholeFileSettled(video: HTMLVideoElement): void {
+    if (this.supplies.get(video)?.arrived) this.noteSuccess(video);
     this.pulseOf(video).aliveAt = performance.now();
     if (this.loadingWhole.delete(video)) this.loading--;
     this.markUsed(video);
@@ -510,6 +626,7 @@ export class ClipPlayer {
   private putDown(video: HTMLVideoElement): void {
     this.supplies.get(video)?.release();
     if (this.loadingWhole.delete(video)) this.loading--;
+    this.forgetStream(video);
     this.pulses.delete(video);
     this.usedAt.delete(video);
     video.style.opacity = "0";
@@ -518,7 +635,7 @@ export class ClipPlayer {
   private tidy(): void {
     if (!this.keepsWholeFiles) return;
     for (const [clip, { lines }] of this.manifest.clips) {
-      if (!lines || this.expected.has(clip)) continue;
+      if (!lines || this.expected.has(clip) || this.postponed.has(clip)) continue;
       for (const video of this.videosOf(clip)) if (this.supplies.get(video)?.begun && !this.isKept(video)) this.putDown(video);
     }
     this.loadNext();
@@ -527,7 +644,7 @@ export class ClipPlayer {
   private clearTheLine(): void {
     const urgent = new Set([...this.asked].filter(([, hurry]) => hurry).flatMap(([clip]) => this.videosOf(clip)));
     for (const video of [...this.loadingWhole]) {
-      const waitsItsTurn = !this.isOnStage(video) && !this.basics.includes(video) && !this.isExpectedVideo(video) && !urgent.has(video);
+      const waitsItsTurn = !this.isOnStage(video) && !this.basics.includes(video) && !this.isExpectedVideo(video) && !urgent.has(video) && !this.playable.has(video);
       if (waitsItsTurn) this.putDown(video);
     }
   }
@@ -564,7 +681,7 @@ export class ClipPlayer {
   }
 
   private get basics(): HTMLVideoElement[] {
-    return [REST_CLIP, TALK_CLIP].flatMap((clip) => this.videosOf(clip).slice(0, 1));
+    return [REST_CLIP, TALK_CLIP].flatMap((clip) => this.videosOf(clip).filter((video) => !this.stranded.has(video)).slice(0, 1));
   }
 
   private begin(video: HTMLVideoElement): void {
@@ -572,6 +689,10 @@ export class ClipPlayer {
     if (supply.begun) return;
     this.loading++;
     this.loadingWhole.add(video);
+    if (this.streamsOnDemand) {
+      this.watchSilence(video);
+      return supply.start();
+    }
     if (this.basics.includes(video) || this.isExpectedVideo(video) || this.isBasicVariant(video)) void supply.connect();
     else supply.start();
   }
@@ -613,11 +734,169 @@ export class ClipPlayer {
   }
 
   private hasBegun(video: HTMLVideoElement): boolean {
-    return this.supplies.get(video)?.begun ?? true;
+    return this.stranded.has(video) || (this.supplies.get(video)?.begun ?? true);
+  }
+
+  private get restMayStart(): boolean {
+    const { files = [] } = this.partsOf(REST_CLIP)[0] ?? {};
+    return files.length === 0 || files.some((file) => this.isPlayable(file)) || files.every((file) => this.isStranded(file));
+  }
+
+  private takeHurried(): HTMLVideoElement[] {
+    const asked = [...this.asked].reverse().filter(([, hurry]) => hurry).map(([clip]) => clip);
+    const clips = [...(this.hurried === null ? [] : [this.hurried]), ...asked];
+    this.hurried = null;
+    return clips.flatMap((clip) => this.neededPartsOf(clip));
+  }
+
+  private streamsInOrder(): HTMLVideoElement[] {
+    const needed = [...this.expected, ...[...this.asked.keys()].reverse(), ...STREAMED_AHEAD_CLIPS].flatMap((clip) => this.neededPartsOf(clip));
+    const otherTakes = [...this.shownClips].flatMap((clip) => this.videosOf(clip));
+    return [...this.basics, ...needed, ...otherTakes];
+  }
+
+  private loadNextStream(): void {
+    if (this.restMayStart) for (const video of this.takeHurried()) if (!this.hasBegun(video)) this.begin(video);
+    while (this.loading < this.loadsAtOnce) {
+      const next = this.streamsInOrder().find((video) => !this.hasBegun(video));
+      if (!next) return;
+      this.begin(next);
+    }
+  }
+
+  private streamMoved(video: HTMLVideoElement): void {
+    if (!this.supplies.get(video)?.begun) return;
+    const arrives = !this.playable.has(video) && canStart(video);
+    if (arrives) {
+      this.playable.add(video);
+      this.noteSuccess(video);
+      for (const clip of [...this.asked.keys()]) if (this.isReady(clip)) this.asked.delete(clip);
+    }
+    if (hasWholeBuffer(video) || stoppedLoading(video)) this.settleStream(video);
+    else if (this.silences.has(video)) this.watchSilence(video);
+    if (!arrives) return;
+    this.events.onArrived?.();
+    this.loadNext();
+  }
+
+  private settleStream(video: HTMLVideoElement): void {
+    this.stopWatchingSilence(video);
+    if (this.loadingWhole.delete(video)) this.loading--;
+    this.wakeIfNeeded(video);
+    this.loadNext();
+    if (this.study === null && this.step && this.front === this.wanted && this.front && this.mayStudy(this.step)) void this.studyWaysHome();
+  }
+
+  private wakeStopped(clip: string): void {
+    for (const video of this.neededPartsOf(clip)) if (!this.loadingWhole.has(video)) this.wakeIfNeeded(video);
+  }
+
+  private wakeIfNeeded(video: HTMLVideoElement): void {
+    const wanted = [...this.expected, ...this.asked.keys()].some((clip) => this.neededPartsOf(clip).includes(video));
+    if (!wanted || this.playable.has(video) || !this.supplies.get(video)?.begun || !stoppedLoading(video)) return;
+    this.watchSilence(video);
+    void this.fillDirectly(video);
+  }
+
+  private watchSilence(video: HTMLVideoElement): void {
+    if (!this.streamsOnDemand) return;
+    window.clearTimeout(this.silences.get(video));
+    this.silences.set(video, window.setTimeout(() => this.fellSilent(video), SILENT_DOWNLOAD_MS));
+  }
+
+  private stopWatchingSilence(video: HTMLVideoElement): void {
+    window.clearTimeout(this.silences.get(video));
+    this.silences.delete(video);
+  }
+
+  private fellSilent(video: HTMLVideoElement): void {
+    if (document.hidden) return this.watchSilence(video);
+    if (this.playable.has(video)) return this.settleStream(video);
+    this.stopWatchingSilence(video);
+    this.trouble(video.dataset.file!, "timeout");
+  }
+
+  private forgetStream(video: HTMLVideoElement): void {
+    this.stopWatchingSilence(video);
+    this.playable.delete(video);
+  }
+
+  private noteSuccess(video: HTMLVideoElement): void {
+    this.failingSince.delete(video);
+    this.revivals.clear();
+  }
+
+  private watchConnection(): void {
+    const { signal } = this.lifetime;
+    const comeBack = () => {
+      if (document.hidden) return;
+      this.comebacks++;
+      for (const video of this.silences.keys()) this.watchSilence(video);
+      this.reviveStranded();
+    };
+    window.addEventListener("online", comeBack, { signal });
+    document.addEventListener("visibilitychange", comeBack, { signal });
+  }
+
+  private reviveStranded(): void {
+    window.clearTimeout(this.revivalTimer);
+    if (document.hidden || navigator.onLine === false) return;
+    this.setCutOffAside();
+    const now = performance.now();
+    const revived: HTMLVideoElement[] = [];
+    let soonest = Infinity;
+    for (const [video, strandedAt] of [...this.stranded]) {
+      const tries = this.revivals.get(video) ?? 0;
+      if (tries >= REVIVAL_GAPS_MS.length) continue;
+      const wait = strandedAt + REVIVAL_GAPS_MS[tries] - now;
+      if (wait > 0) {
+        soonest = Math.min(soonest, wait);
+        continue;
+      }
+      this.stranded.delete(video);
+      this.revivals.set(video, tries + 1);
+      revived.push(video);
+    }
+    if (soonest < Infinity) this.revivalTimer = window.setTimeout(() => this.reviveStranded(), soonest);
+    if (revived.length === 0) return;
+    this.events.onRevived?.();
+    const { step, wanted } = this;
+    if (step && wanted && revived.includes(wanted)) void this.play(step, wanted.dataset.file!);
+    this.loadNext();
+  }
+
+  private setCutOffAside(): void {
+    for (const [video, supply] of this.supplies) {
+      if (!supply.isCutOff || this.isOnStage(video) || video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) continue;
+      this.putDown(video);
+      this.stranded.set(video, performance.now());
+    }
+  }
+
+  private strand(video: HTMLVideoElement, failure: ReadFailure): void {
+    const cameBackMeanwhile = (this.failingSince.get(video) ?? this.comebacks) < this.comebacks;
+    this.failingSince.delete(video);
+    this.stranded.set(video, performance.now());
+    if (this.front === video) this.front = null;
+    if (this.headingHome === video) {
+      this.headingHome = null;
+      this.bridge?.release();
+    }
+    const wasWanted = this.wanted === video;
+    if (wasWanted) {
+      this.turn++;
+      this.playAttempt.abort();
+    }
+    this.putDown(video);
+    const clips = new Set(this.sources.filter(({ files }) => files.includes(video.dataset.file!)).map(({ clip }) => clip));
+    for (const clip of clips) if (this.isOutOfReach(clip)) this.events.onStranded?.(clip, failure);
+    if (wasWanted && this.wanted === video && this.step) void this.show(this.step);
+    if (cameBackMeanwhile) this.reviveStranded();
+    this.loadNext();
   }
 
   private queueLoads(): void {
-    if (this.keepsWholeFiles) return this.loadNext();
+    if (this.fetchesLater) return this.loadNext();
     const videos = [...this.videos.values()];
     if (this.loadsAtOnce >= videos.length) {
       for (const video of videos) this.supplies.get(video)!.start();
@@ -631,6 +910,7 @@ export class ClipPlayer {
   private loadNext(): void {
     if (this.lifetime.signal.aborted) return;
     if (this.keepsWholeFiles) return this.loadNextWhole();
+    if (this.streamsOnDemand) return this.loadNextStream();
     while (this.loading < this.loadsAtOnce && this.unstarted.length > 0) {
       const video = this.unstarted.shift()!;
       const supply = this.supplies.get(video);
@@ -652,22 +932,28 @@ export class ClipPlayer {
 
   private async studyWaysHome(): Promise<void> {
     const { signal } = (this.study = new AbortController());
-    while (this.unstudied.length > 0 && [...this.videos.values()].some(({ readyState }) => readyState < HTMLMediaElement.HAVE_ENOUGH_DATA)) {
+    while (!this.streamsOnDemand && this.unstudied.length > 0 && [...this.videos.values()].some(({ readyState }) => readyState < HTMLMediaElement.HAVE_ENOUGH_DATA)) {
       await waitMs(LOADED_CHECK_MS, signal);
       if (signal.aborted) return;
     }
     const { fps, hitAreas } = this.manifest;
     const face = hitAreas.find(({ id }) => id === "face");
-    while (this.unstudied.length > 0) {
-      const video = this.videos.get(this.unstudied[0]);
+    for (let file = this.nextToStudy(); file !== undefined; file = this.nextToStudy()) {
+      const video = this.videos.get(file);
       const way = video ? await this.findWay({ url: video.src, fps, face, signal }) : null;
       if (signal.aborted) {
         if (way) forgetWay(way);
         return;
       }
-      this.unstudied.shift();
+      this.unstudied.splice(this.unstudied.indexOf(file), 1);
       if (video && way) this.waysHome.set(video, way);
     }
+    this.study = null;
+  }
+
+  private nextToStudy(): string | undefined {
+    if (!this.streamsOnDemand) return this.unstudied[0];
+    return this.loading > 0 ? undefined : this.unstudied.find((file) => !this.videos.has(file) || this.isPlayable(file));
   }
 
   private headHome(leaving: HTMLVideoElement): void {
@@ -924,7 +1210,9 @@ export class ClipPlayer {
 
   private trouble(file: string, code: string): void {
     const video = this.videos.get(file);
-    if (video) this.supplies.get(video)?.failed(code);
+    if (!video) return;
+    this.playable.delete(video);
+    this.supplies.get(video)?.failed(code);
   }
 
   private fail(file: string, failure: ReadFailure): void {
@@ -950,7 +1238,7 @@ export class ClipPlayer {
       if (source.files.length === 0) this.events.onLost(source.clip, source.part, failure);
     }
     if (wasWanted && this.wanted === video && this.step && this.sourceOf(this.step)) void this.show(this.step);
-    if (this.keepsWholeFiles) this.loadNext();
+    if (this.fetchesLater) this.loadNext();
   }
 
   private sourceOf({ clip, part }: ClipStep): ClipSource | undefined {
@@ -962,6 +1250,8 @@ export class ClipPlayer {
     this.supplies.delete(video);
     this.leavers.delete(video);
     this.usedAt.delete(video);
+    this.forgetStream(video);
+    this.stranded.delete(video);
     if (this.loadingWhole.delete(video)) this.loading--;
     for (const fade of video.getAnimations()) fade.cancel();
     video.pause();

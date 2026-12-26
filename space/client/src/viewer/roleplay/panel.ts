@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { createElement } from "../desktop/dom";
+import { getTextSize } from "../home/text-size";
 import { createRoleplayArt, type RoleplayArt } from "./art";
 import type { RoleplayApi, Segment, SessionSummary, SessionView, Stat, Turn, WorldSummary } from "./contract";
 import { RoleplayController, type RoleplaySnapshot, segmentKey } from "./controller";
@@ -7,6 +8,7 @@ import { extractCardCoverArt, resolveWorldCover, type WorldCoverArt } from "./co
 import { formatChangeText } from "./format-value";
 import { createIcon } from "./icons";
 import { prepareImport } from "./import-file";
+import { createPageRuler, type PageLayout } from "./page-ruler";
 import { plainText, renderBlocks, renderMarkdown } from "./markdown";
 import {
   formatRelativeTime,
@@ -17,8 +19,10 @@ import {
 } from "./security";
 import { type BackdropSource, createBackdrop, createFigure, type StageTools } from "./stage-view";
 import { renderStatusPanel, summarizeStats } from "./stats-view";
+import { fitChoices, fitPills } from "./story-fit";
+import { createTextSizeControl } from "./text-size-control";
 import { TypewriterManager } from "./typewriter";
-import { buildScenePages, pageLimitForWidth, type ScenePage, SceneReader } from "./vn";
+import { buildScenePages, pageLimitForWidth, paginate, type ScenePage, SceneReader } from "./vn";
 import "./roleplay.css";
 
 export interface RoleplayPanelOptions {
@@ -27,6 +31,7 @@ export interface RoleplayPanelOptions {
   onSegment?(session: SessionView, turn: Turn, segment: Segment): void | Promise<void>;
   onInterrupt?(): void;
   onExit?(): void;
+  createHeaderAccessory?(): HTMLElement;
   art?: RoleplayArt;
   stage?: StageTools;
   onImmersiveChange?(immersive: boolean): void;
@@ -127,11 +132,15 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   let lastRenderedTurnCount = 0;
   let composing = false;
   let composeOpen = false;
+  let restoreActionFocus = false;
   let lastChoiceTurnKey = "";
   let activeVoiceKey: string | null = null;
   let closedVoiceKey: string | null = null;
   let opened = false;
-  let lastPageLimit = pageLimitForWidth(0);
+  let disposed = false;
+  let lastLayoutKey = "";
+  let shownPage: { turnId: number; seq: number | null; layoutKey: string } | null = null;
+  let choicesStride: number | null = null;
   const playableTurns = new Set<string>();
   const importedCoverArt = new Map<string, WorldCoverArt>();
 
@@ -144,6 +153,13 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     return [button];
   }
 
+  function headerAccessory(): HTMLElement[] {
+    if (!options.createHeaderAccessory) return [];
+    const slot = createElement("div", { className: "rp-header-accessory" });
+    slot.append(options.createHeaderAccessory());
+    return [slot];
+  }
+
   const fileInput = createElement("input", {
     type: "file",
     accept: ".json,.png,application/json,image/png",
@@ -151,13 +167,14 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     ariaLabel: "세계 파일 선택",
   });
 
-  const lobbyScreen = createElement("section", { className: "rp-screen rp-lobby" });
+  const lobbyScreen = createElement("section", { className: "rp-screen rp-lobby", tabIndex: -1 });
   const lobbyHeader = createElement("header", { className: "rp-header" });
   const lobbyTitle = createElement("h2", { className: "rp-title", textContent: "롤플레잉" });
   const importButton = createElement("button", { type: "button", className: "rp-btn rp-btn-secondary" });
+  if (options.createHeaderAccessory) importButton.ariaLabel = "세계 파일 가져오기";
   importButton.append(createIcon("upload"), createElement("span", { textContent: "세계 파일 가져오기" }));
   const lobbyActions = createElement("div", { className: "rp-header-actions" });
-  lobbyActions.append(importButton, ...exitButtons());
+  lobbyActions.append(importButton, ...headerAccessory(), ...exitButtons());
   lobbyHeader.append(lobbyTitle, lobbyActions, fileInput);
 
   const lobbyNotice = createElement("p", { className: "rp-banner rp-banner-notice", hidden: true });
@@ -180,12 +197,12 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   lobbyScroll.append(lobbyNotice, lobbyWarnings, lobbyError, sessionsSection, worldsSection);
   lobbyScreen.append(lobbyHeader, lobbyScroll);
 
-  const startScreen = createElement("section", { className: "rp-screen rp-start", hidden: true });
+  const startScreen = createElement("section", { className: "rp-screen rp-start", hidden: true, tabIndex: -1 });
   const startHeader = createElement("header", { className: "rp-header" });
   const startBackBtn = createElement("button", { type: "button", className: "rp-icon-btn", ariaLabel: "목록으로" });
   startBackBtn.append(createIcon("back"), createElement("span", { textContent: "목록으로" }));
   const startHeaderTitle = createElement("h2", { className: "rp-title", textContent: "이야기 시작" });
-  startHeader.append(startBackBtn, startHeaderTitle, ...exitButtons());
+  startHeader.append(startBackBtn, startHeaderTitle, ...headerAccessory(), ...exitButtons());
 
   const startScroll = createElement("div", { className: "rp-scroll rp-start-body" });
   const startHero = createElement("div", { className: "rp-start-hero" });
@@ -216,7 +233,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   startScroll.append(startHero, startForm);
   startScreen.append(startHeader, startScroll);
 
-  const storyScreen = createElement("section", { className: "rp-screen rp-story", hidden: true });
+  const storyScreen = createElement("section", { className: "rp-screen rp-story", hidden: true, tabIndex: -1 });
   const backdropHost = createElement("div", { className: "rp-backdrop" });
   backdropHost.setAttribute("aria-hidden", "true");
   const backdrop = createBackdrop(backdropHost, options.stage);
@@ -230,7 +247,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   storyTitleGroup.append(storyTitle, storyMeta);
   const logButton = createElement("button", { type: "button", className: "rp-icon-btn rp-sheet-toggle rp-log-toggle", textContent: "기록" });
   const statusButton = createElement("button", { type: "button", className: "rp-icon-btn rp-sheet-toggle rp-status-toggle", textContent: "상태창" });
-  storyHeader.append(storyBackBtn, storyTitleGroup, logButton, statusButton, ...exitButtons());
+  storyHeader.append(storyBackBtn, storyTitleGroup, logButton, statusButton, ...headerAccessory(), ...exitButtons());
 
   const hud = createElement("button", { type: "button", className: "rp-hud", ariaLabel: "상태창 열기" });
 
@@ -313,11 +330,20 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   const statsPlayerBadge = createElement("span", { className: "rp-player-badge" });
   statusHeader.append(createElement("h3", { textContent: "상태창" }), statsPlayerBadge, createCloseButton("상태창 닫기", () => showSheet(null)));
   const statsBody = createElement("div", { className: "rp-stats-body" });
-  statusSheet.append(statusHeader, statsBody);
+  const textSizeControl = createTextSizeControl();
+  statusSheet.append(statusHeader, textSizeControl.element, statsBody);
 
   storyScreen.append(backdropHost, storyHeader, hud, stageArea, talk, logSheet, statusSheet);
 
   root.append(lobbyScreen, startScreen, storyScreen);
+  const ruler = createPageRuler(talk);
+
+  function pageLayout(): PageLayout {
+    const measured = ruler.layout();
+    if (measured) return measured;
+    const limit = pageLimitForWidth(root.clientWidth || 0, getTextSize() / 100);
+    return { key: String(limit), split: (text) => paginate(text, limit) };
+  }
 
   function stopVoice(): void {
     activeVoiceKey = null;
@@ -327,7 +353,20 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   function syncChoicesMore(): void {
     const more = !choicesBar.hidden && choicesBar.scrollHeight - choicesBar.scrollTop - choicesBar.clientHeight > 2;
     choicesBar.dataset.moreBelow = String(more);
-    choicesMore.hidden = !more;
+    choicesMore.hidden = !more && choicesStride === null;
+    choicesMore.dataset.idle = String(!more);
+  }
+
+  function fitStory(scrolledTo = choicesBar.scrollTop): void {
+    if (storyScreen.hidden) return;
+    storyScreen.dataset.choicesFit = "roomy";
+    fitPills(hud);
+    fitPills(changesRow);
+    choicesStride = fitChoices({ story: storyScreen, bar: choicesBar, more: choicesMore });
+    choicesBar.scrollTop = scrolledTo;
+    fitPills(hud);
+    fitPills(changesRow);
+    syncChoicesMore();
   }
 
   const controller = new RoleplayController({
@@ -398,7 +437,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   statusButton.addEventListener("click", () => showSheet(openSheet === "status" ? null : "status"));
   hud.addEventListener("click", () => showSheet(openSheet === "status" ? null : "status"));
   storyScreen.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || openSheet === null) return;
+    if (event.key !== "Escape" || event.isComposing || openSheet === null) return;
     event.stopPropagation();
     showSheet(null);
   });
@@ -435,7 +474,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   });
   choicesBar.addEventListener("scroll", () => syncChoicesMore());
   choicesMore.addEventListener("click", () => {
-    choicesBar.scrollTop += 84;
+    choicesBar.scrollTop += choicesStride ?? choicesBar.clientHeight;
     syncChoicesMore();
   });
   composeToggle.addEventListener("click", () => {
@@ -456,6 +495,9 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   });
   actionInput.addEventListener("input", () => {
     controller.setDraft(actionInput.value);
+  });
+  sendButton.addEventListener("mousedown", (event) => {
+    if (document.activeElement === actionInput) event.preventDefault();
   });
   actionInput.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
@@ -868,14 +910,17 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       : undefined;
     figureReplyKey = replyKey;
     figurePageKey = pageKey;
-    void figure.show(candidates, {
+    const shown = figure.show(candidates, {
       speaker: page?.portraitSpeaker ?? null,
       hideOnSpeakerChange: page?.kind === "speech",
       preload,
     });
+    void shown.then(() => {
+      if (opened && !disposed) fitStory();
+    });
   }
 
-  function renderPage(snapshot: RoleplaySnapshot, session: SessionView): void {
+  function renderPage(snapshot: RoleplaySnapshot, session: SessionView, layoutKey: string): void {
     const page = reader.page;
     pageCounter.textContent = reader.count > 1 ? `${reader.index + 1} / ${reader.count}` : "";
     previousButton.hidden = reader.atStart;
@@ -884,6 +929,9 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     const key = page ? JSON.stringify([session.id, page.turnId, page.seq, reader.index, page.blocks]) : "";
     if (key === shownPageKey) return;
     shownPageKey = key;
+    const relaidOut =
+      page !== null && shownPage?.turnId === page.turnId && shownPage.seq === page.seq && shownPage.layoutKey !== layoutKey;
+    shownPage = page && { turnId: page.turnId, seq: page.seq, layoutKey };
     dialogue.dataset.kind = page?.kind ?? "empty";
     nameplate.hidden = !page?.speaker;
     nameplate.replaceChildren();
@@ -900,6 +948,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       }
     }
     const fresh =
+      !relaidOut &&
       page.kind === "speech" &&
       page.seq !== null &&
       (session.turns.at(-1)?.playerText ?? null) !== null &&
@@ -964,6 +1013,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       backdrop.clear();
       clearFigure();
       shownPageKey = null;
+      shownPage = null;
       lastRenderedTurnCount = 0;
       openSheet = null;
       detailStatsOpen = false;
@@ -1009,15 +1059,15 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     const pendingText = rawPending && !alreadyShownInTurns ? rawPending : null;
     const statKinds = new Map<string, Stat["kind"]>(session.stats.map((stat) => [stat.id, stat.kind]));
 
-    const pageLimit = pageLimitForWidth(root.clientWidth || 0);
-    lastPageLimit = pageLimit;
-    const pages = buildScenePages(session, pendingText, pageLimit);
+    const layout = pageLayout();
+    lastLayoutKey = layout.key;
+    const pages = buildScenePages(session, pendingText, layout.split);
     const unread = lastTurn?.segments.some((segment) => snapshot.freshSegmentKeys.has(segmentKey(lastTurn.id, segment.seq))) ?? false;
     if (lastTurn && unread) playableTurns.add(`${session.id}:${lastTurn.id}`);
     reader.sync(session, pages, unread);
     renderScene(session);
     renderFigure(pages);
-    renderPage(snapshot, session);
+    renderPage(snapshot, session, layout.key);
     syncPageVoice(session);
     syncSheets();
     if (openSheet === "log") renderLog(snapshot, session, pendingText, statKinds);
@@ -1047,14 +1097,28 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     if (choiceTurnKey !== lastChoiceTurnKey) {
       lastChoiceTurnKey = choiceTurnKey;
       composeOpen = false;
+      choicesBar.scrollTop = 0;
     }
+    const choicesScrolledTo = choicesBar.scrollTop;
+
+    const busy = snapshot.sending || session.state === "waiting" || snapshot.rewindingTurnId !== null;
+    const activeElement = document.activeElement;
+    if (opened && busy && activeElement === actionInput) {
+      restoreActionFocus = true;
+      storyScreen.focus({ preventScroll: true });
+    } else if (activeElement !== storyScreen && activeElement !== document.body && activeElement !== actionInput) {
+      restoreActionFocus = false;
+    }
+    const focusAction = opened && !busy && restoreActionFocus &&
+      !(typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches);
+    if (!busy) restoreActionFocus = false;
+    if (focusAction) composeOpen = true;
 
     const hasChoices = session.choices.length > 0;
     const composeExpanded = !hasChoices || composeOpen || snapshot.draft.trim().length > 0;
     talk.dataset.compose = composeExpanded ? "open" : "collapsed";
     talk.dataset.hasChoices = String(hasChoices);
 
-    const busy = snapshot.sending || session.state === "waiting" || snapshot.rewindingTurnId !== null;
     if (settled && session.choices.length > 0 && session.state === "idle") {
       choicesBar.hidden = false;
       choicesBar.replaceChildren(
@@ -1075,20 +1139,20 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       choicesBar.hidden = true;
       choicesBar.replaceChildren();
     }
-    syncChoicesMore();
-    if (typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(() => syncChoicesMore());
-    }
+    fitStory(choicesScrolledTo);
 
     if (actionInput.value !== snapshot.draft) {
       actionInput.value = snapshot.draft;
     }
     actionInput.disabled = busy;
+    if (focusAction) actionInput.focus({ preventScroll: true });
     sendButton.disabled = busy;
     sendButton.textContent = busy && !session.overdue ? "전송 중…" : "보내기";
   }
 
   function render(snapshot: RoleplaySnapshot): void {
+    const screenChanged = root.dataset.screen !== snapshot.screen;
+    if (screenChanged) restoreActionFocus = false;
     root.dataset.screen = snapshot.screen;
     lobbyScreen.hidden = snapshot.screen !== "lobby";
     startScreen.hidden = snapshot.screen !== "start";
@@ -1103,6 +1167,10 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       renderStory(snapshot);
     }
     setImmersive(snapshot.screen === "story" && snapshot.session !== null);
+    if (opened && screenChanged) {
+      const screen = snapshot.screen === "lobby" ? lobbyScreen : snapshot.screen === "start" ? startScreen : storyScreen;
+      screen.focus({ preventScroll: true });
+    }
   }
 
   function setImmersive(next: boolean): void {
@@ -1114,17 +1182,23 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   let resizeObserver: ResizeObserver | null = null;
   if (typeof ResizeObserver === "function") {
     resizeObserver = new ResizeObserver(() => {
-      const nextLimit = pageLimitForWidth(root.clientWidth || 0);
-      if (nextLimit !== lastPageLimit && controller.getSnapshot().screen === "story") {
+      if (controller.getSnapshot().screen !== "story") return;
+      if (pageLayout().key !== lastLayoutKey) {
         render(controller.getSnapshot());
       } else {
-        syncChoicesMore();
+        fitStory();
       }
     });
     resizeObserver.observe(root);
-    resizeObserver.observe(choicesBar);
   }
-  const onVisualViewportResize = () => syncChoicesMore();
+  const onVisualViewportResize = () => fitStory();
+  const renderStoryAgain = () => {
+    if (!disposed && controller.getSnapshot().screen === "story") render(controller.getSnapshot());
+  };
+  void document.fonts?.ready.then(() => {
+    ruler.forget();
+    renderStoryAgain();
+  });
   const visualViewport = typeof window !== "undefined" ? window.visualViewport : null;
   visualViewport?.addEventListener("resize", onVisualViewportResize);
 
@@ -1134,17 +1208,22 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     element: root,
     open(): void {
       opened = true;
+      textSizeControl.connect(renderStoryAgain);
       controller.open();
     },
     close(): void {
       if (opened) closedVoiceKey = activeVoiceKey;
       opened = false;
+      textSizeControl.disconnect();
+      restoreActionFocus = false;
       clearFigure();
       typewriter.revealAll();
       controller.close();
     },
     dispose(): void {
       opened = false;
+      disposed = true;
+      textSizeControl.disconnect();
       clearFigure();
       resizeObserver?.disconnect();
       visualViewport?.removeEventListener("resize", onVisualViewportResize);

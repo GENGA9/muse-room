@@ -1,5 +1,5 @@
 import { defineAction, z, type ActionsModule, type Ctx } from "@hatch/space-sdk";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { contracts } from "@space/privileged";
 import { roleplayActions } from "./roleplay-actions";
 import * as schema from "./schema";
@@ -15,7 +15,17 @@ import {
 const HISTORY_TURNS = 10;
 const STATE_TURN_LIMIT = 40;
 const WARM_AFTER_MS = 10 * 60_000;
+const VOICE_READY_TRUST_MS = 6 * 60 * 60_000;
+const VOICE_STARTING_TRUST_MS = 5 * 60_000;
+const VOICE_WAKE_RETRY_MS = 30_000;
+const VOICE_WAKE_TRIES = 3;
+const VOICE_WAKE_KEY = "voiceWake";
+const VOICE_CONFIRMED_KEY = "voiceConfirmedAt";
 const DEDUPE_WINDOW_MS = 15_000;
+const TURN_WAKE_LEASE_MS = 30_000;
+const NOT_SENT = 0;
+const SENT = 1;
+const SEEN_SAVE_TRIES = 20;
 
 const segmentInputSchema = z.object({
   seq: z.number().int().min(1).max(32).optional(),
@@ -153,6 +163,23 @@ type TurnRow = typeof schema.roomTurns.$inferSelect;
 type SegmentRow = typeof schema.roomTurnSegments.$inferSelect;
 type SettingRow = typeof schema.roomSettings.$inferSelect;
 
+interface Sentence {
+  text: string;
+  display: string;
+  expression: string;
+  motion: string | null;
+}
+
+interface VoiceWake {
+  nextAt: number;
+  failures: number;
+}
+
+const voiceWakeSchema = z.object({
+  nextAt: z.number(),
+  failures: z.number().int(),
+});
+
 function toSegment(row: SegmentRow) {
   return {
     seq: row.seq,
@@ -163,13 +190,18 @@ function toSegment(row: SegmentRow) {
   };
 }
 
+function isBeingSent(row: TurnRow): boolean {
+  const remaining = row.dispatched - Date.now();
+  return row.dispatched !== SENT && remaining > 0 && remaining <= TURN_WAKE_LEASE_MS;
+}
+
 function toTurn(row: TurnRow, segments: readonly SegmentRow[]) {
   const ordered = [...segments].sort((a, b) => a.seq - b.seq).map(toSegment);
   return {
     id: row.id,
     userText: row.userText,
     createdAt: row.createdAt.toISOString(),
-    dispatched: row.dispatched === 1,
+    dispatched: row.dispatched === SENT || isBeingSent(row),
     done: row.done === 1,
     repliedAt: row.repliedAt ? row.repliedAt.toISOString() : null,
     error: row.error,
@@ -190,6 +222,8 @@ const SETTING_KEYS = [
   "windows:mobile",
   "dialogue-tucked:desktop",
   "dialogue-tucked:mobile",
+  "text-size:desktop",
+  "text-size:mobile",
 ] as const;
 
 type SettingKey = (typeof SETTING_KEYS)[number];
@@ -207,6 +241,8 @@ const SETTING_MAX_LENGTH: Readonly<Record<SettingKey, number>> = {
   "windows:mobile": 4_096,
   "dialogue-tucked:desktop": 16,
   "dialogue-tucked:mobile": 16,
+  "text-size:desktop": 16,
+  "text-size:mobile": 16,
 };
 
 const MAX_SETTING_VALUE_LENGTH = Math.max(...Object.values(SETTING_MAX_LENGTH));
@@ -315,6 +351,263 @@ async function groupSegmentsByTurn(
   return grouped;
 }
 
+async function readTurn(ctx: Ctx, turnId: number): Promise<TurnRow | undefined> {
+  const db = ctx.db<typeof schema>();
+  const [turn] = await db.select().from(schema.roomTurns).where(eq(schema.roomTurns.id, turnId)).limit(1);
+  return turn;
+}
+
+async function readTurnOfMessage(ctx: Ctx, clientMessageId: string): Promise<TurnRow | undefined> {
+  const db = ctx.db<typeof schema>();
+  const [turn] = await db
+    .select()
+    .from(schema.roomTurns)
+    .where(eq(schema.roomTurns.clientMessageId, clientMessageId))
+    .limit(1);
+  return turn;
+}
+
+async function readSegments(ctx: Ctx, turnId: number): Promise<SegmentRow[]> {
+  const db = ctx.db<typeof schema>();
+  return db
+    .select()
+    .from(schema.roomTurnSegments)
+    .where(eq(schema.roomTurnSegments.turnId, turnId))
+    .orderBy(asc(schema.roomTurnSegments.seq));
+}
+
+async function readSetting(ctx: Ctx, key: string): Promise<string | undefined> {
+  const db = ctx.db<typeof schema>();
+  const [row] = await db.select().from(schema.roomSettings).where(eq(schema.roomSettings.key, key)).limit(1);
+  return row?.value;
+}
+
+async function writeSetting(ctx: Ctx, key: string, value: string): Promise<void> {
+  const db = ctx.db<typeof schema>();
+  await db
+    .insert(schema.roomSettings)
+    .values({ key, value })
+    .onConflictDoUpdate({
+      target: schema.roomSettings.key,
+      set: { value },
+    });
+}
+
+async function replaceSetting(ctx: Ctx, key: string, before: string | undefined, value: string): Promise<boolean> {
+  const db = ctx.db<typeof schema>();
+  if (before !== undefined) {
+    const changed = await db
+      .update(schema.roomSettings)
+      .set({ value })
+      .where(and(eq(schema.roomSettings.key, key), eq(schema.roomSettings.value, before)))
+      .returning();
+    return changed.length === 1;
+  }
+  try {
+    await db.insert(schema.roomSettings).values({ key, value });
+    return true;
+  } catch (error) {
+    if ((await readSetting(ctx, key)) === undefined) throw error;
+    return false;
+  }
+}
+
+async function moveSeenForward(ctx: Ctx, value: string): Promise<void> {
+  const seen = Number(value);
+  if (!value.trim() || !Number.isFinite(seen)) throw new Error("읽음 위치는 숫자여야 합니다.");
+  for (let attempt = 0; attempt < SEEN_SAVE_TRIES; attempt++) {
+    const before = await readSetting(ctx, "chat-seen");
+    if (before !== undefined && Number(before) >= seen) return;
+    if (await replaceSetting(ctx, "chat-seen", before, value)) return;
+  }
+  throw new Error("읽음 위치를 저장하지 못했습니다.");
+}
+
+async function storeMessage(
+  ctx: Ctx,
+  text: string,
+  clientMessageId: string | undefined,
+): Promise<{ turn: TurnRow; created: boolean }> {
+  const db = ctx.db<typeof schema>();
+  try {
+    const [turn] = await db
+      .insert(schema.roomTurns)
+      .values({
+        clientMessageId: clientMessageId ?? null,
+        userText: text,
+        createdAt: new Date(),
+        dispatched: NOT_SENT,
+        done: 0,
+      })
+      .returning();
+    if (!turn) throw new Error("말을 저장하지 못했습니다.");
+    return { turn, created: true };
+  } catch (error) {
+    const turn = clientMessageId ? await readTurnOfMessage(ctx, clientMessageId) : undefined;
+    if (!turn) throw error;
+    return { turn, created: false };
+  }
+}
+
+async function replyPromptFor(ctx: Ctx, turn: TurnRow): Promise<string> {
+  const recent: TurnRow[] = await ctx
+    .db<typeof schema>()
+    .select()
+    .from(schema.roomTurns)
+    .orderBy(desc(schema.roomTurns.id))
+    .limit(STATE_TURN_LIMIT);
+  const history = recent.filter(({ id }) => id < turn.id).slice(0, HISTORY_TURNS).reverse();
+  const segments = await groupSegmentsByTurn(
+    ctx,
+    history.map(({ id }) => id),
+  );
+  return buildReplyPrompt({
+    turnId: turn.id,
+    userText: turn.userText,
+    history: history.map(({ id, userText }) => ({
+      userText,
+      segments: (segments.get(id) ?? []).map(({ seq, display, text }) => ({ seq, display, text })),
+    })),
+  });
+}
+
+function needsWake(turn: TurnRow): boolean {
+  return turn.dispatched !== SENT && !isBeingSent(turn) && turn.done === 0 && turn.repliedAt === null && turn.error === null;
+}
+
+async function wakeForTurn(ctx: Ctx, turn: TurnRow): Promise<TurnRow> {
+  const db = ctx.db<typeof schema>();
+  const prompt = await replyPromptFor(ctx, turn);
+  const leaseUntil = Date.now() + TURN_WAKE_LEASE_MS;
+  const claimed = await db
+    .update(schema.roomTurns)
+    .set({ dispatched: leaseUntil })
+    .where(and(eq(schema.roomTurns.id, turn.id), eq(schema.roomTurns.dispatched, turn.dispatched)))
+    .returning();
+  if (claimed.length === 1) {
+    let error: string | null = null;
+    try {
+      const result = await ctx.agent.spawnTask(prompt, {
+        expectsAction: "saveReply",
+        allowParallel: true,
+        dedupeKey: `muse-room-turn-${turn.id}`,
+      });
+      if (!result.ok) error = result.error ?? "뮤즈를 깨우지 못했습니다.";
+    } catch (err) {
+      error = errorMessage(err);
+    }
+    await db
+      .update(schema.roomTurns)
+      .set({ dispatched: error === null ? SENT : NOT_SENT, error })
+      .where(and(eq(schema.roomTurns.id, turn.id), eq(schema.roomTurns.dispatched, leaseUntil)));
+  }
+  return (await readTurn(ctx, turn.id)) ?? turn;
+}
+
+async function deliverTurn(ctx: Ctx, stored: TurnRow) {
+  const turn = needsWake(stored) ? await wakeForTurn(ctx, stored) : stored;
+  return toTurn(turn, await readSegments(ctx, turn.id));
+}
+
+function sameSentence(row: SegmentRow, sentence: Sentence | undefined): boolean {
+  return sentence !== undefined && row.text === sentence.text && row.display === sentence.display;
+}
+
+function numberToContinueFrom(stored: readonly SegmentRow[], sentences: readonly Sentence[], nextNumber: number): number {
+  const resent = stored.find((_row, start) => {
+    const tail = stored.slice(start);
+    return tail.length <= sentences.length && tail.every((row, offset) => sameSentence(row, sentences[offset]));
+  });
+  return resent?.seq ?? nextNumber;
+}
+
+async function readSentence(ctx: Ctx, turnId: number, seq: number): Promise<SegmentRow | undefined> {
+  const db = ctx.db<typeof schema>();
+  const [row] = await db
+    .select()
+    .from(schema.roomTurnSegments)
+    .where(and(eq(schema.roomTurnSegments.turnId, turnId), eq(schema.roomTurnSegments.seq, seq)))
+    .limit(1);
+  return row;
+}
+
+async function storeAtFreeNumber(
+  ctx: Ctx,
+  turnId: number,
+  sentence: Sentence,
+  from: number,
+  reserved: ReadonlySet<number>,
+): Promise<number> {
+  const db = ctx.db<typeof schema>();
+  for (let seq = from; ; seq++) {
+    if (reserved.has(seq)) continue;
+    let occupant = await readSentence(ctx, turnId, seq);
+    if (!occupant) {
+      try {
+        await db.insert(schema.roomTurnSegments).values({ turnId, seq, ...sentence, createdAt: new Date() });
+        return seq;
+      } catch (error) {
+        occupant = await readSentence(ctx, turnId, seq);
+        if (!occupant) throw error;
+      }
+    }
+    if (sameSentence(occupant, sentence)) return seq;
+  }
+}
+
+function parseVoiceWake(raw: string | undefined, now: number): VoiceWake {
+  const neverTried = { nextAt: 0, failures: 0 };
+  try {
+    const parsed = voiceWakeSchema.safeParse(JSON.parse(raw ?? ""));
+    return parsed.success && parsed.data.nextAt <= now + WARM_AFTER_MS ? parsed.data : neverTried;
+  } catch {
+    return neverTried;
+  }
+}
+
+function isVoiceUnderway(json: string | null, confirmedAt: number, now: number): boolean {
+  if (json === null) return false;
+  try {
+    const { state, at } = JSON.parse(json) as { state?: unknown; at?: unknown };
+    const within = (moment: number, trustMs: number) => moment <= now && now - moment < trustMs;
+    const statedAt = Date.parse(String(at));
+    if (state === "starting") return within(statedAt, VOICE_STARTING_TRUST_MS);
+    return state === "ready" && [statedAt, confirmedAt].some((moment) => within(moment, VOICE_READY_TRUST_MS));
+  } catch {
+    return false;
+  }
+}
+
+async function readVoiceStatus(ctx: Ctx): Promise<string | null> {
+  try {
+    return (await ctx.executePrivileged(contracts.readVoiceStatus, {})).json;
+  } catch {
+    return null;
+  }
+}
+
+async function wakeForVoice(ctx: Ctx, before: string | undefined, now: number): Promise<boolean> {
+  const { nextAt, failures } = parseVoiceWake(before, now);
+  if (now < nextAt) return false;
+  const claim = JSON.stringify({ nextAt: now + WARM_AFTER_MS, failures: 0 });
+  if (!(await replaceSetting(ctx, VOICE_WAKE_KEY, before, claim))) return false;
+  let started = false;
+  try {
+    const result = await ctx.agent.spawnTask(buildWarmVoicePrompt(), {
+      expectsAction: "voiceReady",
+      allowParallel: true,
+      dedupeKey: `muse-room-warm-${now}`,
+    });
+    started = result.ok;
+  } finally {
+    if (!started && failures + 1 < VOICE_WAKE_TRIES) {
+      const retry = JSON.stringify({ nextAt: now + VOICE_WAKE_RETRY_MS, failures: failures + 1 });
+      await replaceSetting(ctx, VOICE_WAKE_KEY, claim, retry);
+    }
+  }
+  return started;
+}
+
 export const Actions = {
   ...roleplayActions,
 
@@ -358,96 +651,22 @@ export const Actions = {
     }),
     async handler(ctx, args) {
       const db = ctx.db<typeof schema>();
-      if (args.clientMessageId && !args.force) {
-        const [existing] = await db
-          .select()
-          .from(schema.roomTurns)
-          .where(eq(schema.roomTurns.clientMessageId, args.clientMessageId))
-          .limit(1);
-        if (existing) {
-          const segments = await db
-            .select()
-            .from(schema.roomTurnSegments)
-            .where(eq(schema.roomTurnSegments.turnId, existing.id))
-            .orderBy(asc(schema.roomTurnSegments.seq));
-          return { turn: toTurn(existing, segments), deduped: true };
+      if (!args.force) {
+        const known = args.clientMessageId ? await readTurnOfMessage(ctx, args.clientMessageId) : undefined;
+        if (known) return { turn: await deliverTurn(ctx, known), deduped: true };
+        const [latest] = await db.select().from(schema.roomTurns).orderBy(desc(schema.roomTurns.id)).limit(1);
+        if (
+          latest &&
+          latest.userText === args.text &&
+          latest.error === null &&
+          Date.now() - latest.createdAt.getTime() < DEDUPE_WINDOW_MS &&
+          latest.done === 0
+        ) {
+          return { turn: await deliverTurn(ctx, latest), deduped: true };
         }
       }
-
-      const recent = await db
-        .select()
-        .from(schema.roomTurns)
-        .orderBy(desc(schema.roomTurns.id))
-        .limit(HISTORY_TURNS);
-      const latest = recent[0];
-      const nowMs = Date.now();
-      if (
-        !args.force &&
-        latest &&
-        latest.userText === args.text &&
-        latest.error === null &&
-        nowMs - latest.createdAt.getTime() < DEDUPE_WINDOW_MS &&
-        latest.done === 0
-      ) {
-        const segments = await db
-          .select()
-          .from(schema.roomTurnSegments)
-          .where(eq(schema.roomTurnSegments.turnId, latest.id))
-          .orderBy(asc(schema.roomTurnSegments.seq));
-        return { turn: toTurn(latest, segments), deduped: true };
-      }
-
-      const historyTurns = recent.reverse();
-      const historySegments = await groupSegmentsByTurn(
-        ctx,
-        historyTurns.map((turn: TurnRow) => turn.id),
-      );
-      const [inserted] = await db
-        .insert(schema.roomTurns)
-        .values({
-          clientMessageId: args.clientMessageId ?? null,
-          userText: args.text,
-          createdAt: new Date(nowMs),
-          dispatched: 0,
-          done: 0,
-        })
-        .returning();
-      if (!inserted) throw new Error("말을 저장하지 못했습니다.");
-
-      const prompt = buildReplyPrompt({
-        turnId: inserted.id,
-        userText: args.text,
-        history: historyTurns.map((turn: TurnRow) => ({
-          userText: turn.userText,
-          segments: (historySegments.get(turn.id) ?? []).map((seg: SegmentRow) => ({
-            seq: seg.seq,
-            display: seg.display,
-            text: seg.text,
-          })),
-        })),
-      });
-
-      let dispatched = false;
-      let error: string | null = null;
-      try {
-        const result = await ctx.agent.spawnTask(prompt, {
-          expectsAction: "saveReply",
-          allowParallel: true,
-          dedupeKey: `muse-room-turn-${inserted.id}`,
-        });
-        dispatched = result.ok;
-        if (!result.ok) error = result.error ?? "뮤즈를 깨우지 못했습니다.";
-      } catch (err) {
-        error = errorMessage(err);
-      }
-
-      const [updated] = await db
-        .update(schema.roomTurns)
-        .set({ dispatched: dispatched ? 1 : 0, error })
-        .where(eq(schema.roomTurns.id, inserted.id))
-        .returning();
-
-      return { turn: toTurn(updated ?? inserted, []), deduped: false };
+      const { turn, created } = await storeMessage(ctx, args.text, args.clientMessageId);
+      return { turn: await deliverTurn(ctx, turn), deduped: !created };
     },
   }),
 
@@ -465,61 +684,57 @@ export const Actions = {
     }),
     async handler(ctx, args) {
       const db = ctx.db<typeof schema>();
-      const [turn] = await db
-        .select()
-        .from(schema.roomTurns)
-        .where(eq(schema.roomTurns.id, args.turnId))
-        .limit(1);
+      const turn = await readTurn(ctx, args.turnId);
       if (!turn) throw new Error(`대화 턴을 찾을 수 없습니다: ${args.turnId}`);
 
-      const existing = await db
-        .select()
-        .from(schema.roomTurnSegments)
-        .where(eq(schema.roomTurnSegments.turnId, args.turnId))
-        .orderBy(asc(schema.roomTurnSegments.seq));
-      let maxSeq = existing.reduce((max: number, row: SegmentRow) => Math.max(max, row.seq), 0);
-      const now = new Date();
-      let savedCount = 0;
+      const stored = await readSegments(ctx, args.turnId);
+      const requested = args.segments.map(({ seq, text, display, expression, motion }) => ({
+        seq,
+        sentence: { text, display, expression: normalizeExpression(expression), motion: normalizeMotion(motion) },
+      }));
+      const numbered = new Set(requested.flatMap(({ seq }) => seq ?? []));
+      let unclaimed = stored.filter((row) => !numbered.has(row.seq));
+      let highest = stored.reduce((max, row) => Math.max(max, row.seq), 0);
+      let next: number | null = null;
 
-      for (const raw of args.segments) {
-        const text = raw.text.trim();
-        const display = raw.display.trim();
-        if (!text || !display) continue;
-        const seq = raw.seq ?? ++maxSeq;
-        if (seq > maxSeq) maxSeq = seq;
-        const expression = normalizeExpression(raw.expression);
-        const motion = normalizeMotion(raw.motion);
-        await db
-          .insert(schema.roomTurnSegments)
-          .values({
-            turnId: args.turnId,
-            seq,
-            text,
-            display,
-            expression,
-            motion,
-            createdAt: now,
-          })
-          .onConflictDoUpdate({
-            target: [schema.roomTurnSegments.turnId, schema.roomTurnSegments.seq],
-            set: { text, display, expression, motion },
-          });
-        savedCount++;
+      for (const [index, { seq, sentence }] of requested.entries()) {
+        if (seq !== undefined) {
+          await db
+            .insert(schema.roomTurnSegments)
+            .values({ turnId: args.turnId, seq, ...sentence, createdAt: new Date() })
+            .onConflictDoUpdate({
+              target: [schema.roomTurnSegments.turnId, schema.roomTurnSegments.seq],
+              set: sentence,
+            });
+          highest = Math.max(highest, seq);
+          next = null;
+          continue;
+        }
+        if (next === null) {
+          const following = requested.slice(index);
+          const runEnd = following.findIndex((item) => item.seq !== undefined);
+          const run = (runEnd < 0 ? following : following.slice(0, runEnd)).map((item) => item.sentence);
+          next = numberToContinueFrom(unclaimed, run, highest + 1);
+        }
+        const savedAt = await storeAtFreeNumber(ctx, args.turnId, sentence, next, numbered);
+        unclaimed = unclaimed.filter((row) => row.seq !== savedAt);
+        highest = Math.max(highest, savedAt);
+        next = savedAt + 1;
       }
 
-      if (savedCount === 0) throw new Error("저장할 문장이 없습니다.");
-
-      const markDone = turn.done === 1 || args.done !== false;
-      await db
+      const firstSavedAt = Math.min(...(await readSegments(ctx, args.turnId)).map((row) => row.createdAt.getTime()));
+      const [saved] = await db
         .update(schema.roomTurns)
         .set({
-          repliedAt: turn.repliedAt ?? now,
-          done: markDone ? 1 : 0,
+          repliedAt: turn.repliedAt ?? new Date(firstSavedAt),
+          dispatched: SENT,
           error: null,
+          ...(args.done === false ? {} : { done: 1 }),
         })
-        .where(eq(schema.roomTurns.id, args.turnId));
-
-      return { ok: true, savedCount, done: markDone };
+        .where(eq(schema.roomTurns.id, args.turnId))
+        .returning();
+      if (!saved) throw new Error(`대화 턴을 찾을 수 없습니다: ${args.turnId}`);
+      return { ok: true, savedCount: requested.length, done: saved.done === 1 };
     },
   }),
 
@@ -532,19 +747,8 @@ export const Actions = {
       turn: turnOutputSchema.nullable(),
     }),
     async handler(ctx, args) {
-      const db = ctx.db<typeof schema>();
-      const [turn] = await db
-        .select()
-        .from(schema.roomTurns)
-        .where(eq(schema.roomTurns.id, args.turnId))
-        .limit(1);
-      if (!turn) return { turn: null };
-      const segments = await db
-        .select()
-        .from(schema.roomTurnSegments)
-        .where(eq(schema.roomTurnSegments.turnId, turn.id))
-        .orderBy(asc(schema.roomTurnSegments.seq));
-      return { turn: toTurn(turn, segments) };
+      const turn = await readTurn(ctx, args.turnId);
+      return { turn: turn ? toTurn(turn, await readSegments(ctx, turn.id)) : null };
     },
   }),
 
@@ -591,31 +795,18 @@ export const Actions = {
     response: z.object({
       started: z.boolean(),
     }),
+    privileged: [contracts.readVoiceStatus],
     async handler(ctx) {
       const db = ctx.db<typeof schema>();
       const settingRows = await db.select().from(schema.roomSettings);
       const settings = new Map<string, string>(settingRows.map((row: SettingRow) => [row.key, row.value]));
       if (isVoiceOff(settings.get("voice"))) return { started: false };
+      const now = Date.now();
       const [latest] = await db.select().from(schema.roomTurns).orderBy(desc(schema.roomTurns.id)).limit(1);
-      const nowMs = Date.now();
-      const lastActive = Math.max(latest ? latest.createdAt.getTime() : 0, Number(settings.get("voiceWarmedAt") ?? 0));
-      if (nowMs - lastActive < WARM_AFTER_MS) return { started: false };
-
-      await db
-        .insert(schema.roomSettings)
-        .values({ key: "voiceWarmedAt", value: String(nowMs) })
-        .onConflictDoUpdate({
-          target: schema.roomSettings.key,
-          set: { value: String(nowMs) },
-        });
-
-      const bucket = Math.floor(nowMs / WARM_AFTER_MS);
-      const result = await ctx.agent.spawnTask(buildWarmVoicePrompt(), {
-        expectsAction: "voiceReady",
-        allowParallel: true,
-        dedupeKey: `muse-room-warm-${bucket}`,
-      });
-      return { started: result.ok };
+      if (latest && latest.dispatched === SENT && now - latest.createdAt.getTime() < WARM_AFTER_MS) return { started: false };
+      const confirmedAt = Number(settings.get(VOICE_CONFIRMED_KEY) ?? Number.NaN);
+      if (isVoiceUnderway(await readVoiceStatus(ctx), confirmedAt, now)) return { started: false };
+      return { started: await wakeForVoice(ctx, settings.get(VOICE_WAKE_KEY), now) };
     },
   }),
 
@@ -628,7 +819,8 @@ export const Actions = {
     response: z.object({
       ok: z.boolean(),
     }),
-    async handler() {
+    async handler(ctx, args) {
+      if (args.ok) await writeSetting(ctx, VOICE_CONFIRMED_KEY, String(Date.now()));
       return { ok: true };
     },
   }),
@@ -718,14 +910,8 @@ export const Actions = {
       if (args.value.length > limit) {
         throw new Error(`설정 값이 허용 크기(${limit}자)를 넘었습니다: ${args.key}`);
       }
-      const db = ctx.db<typeof schema>();
-      await db
-        .insert(schema.roomSettings)
-        .values({ key: args.key, value: args.value })
-        .onConflictDoUpdate({
-          target: schema.roomSettings.key,
-          set: { value: args.value },
-        });
+      if (args.key === "chat-seen") await moveSeenForward(ctx, args.value);
+      else await writeSetting(ctx, args.key, args.value);
       return { ok: true };
     },
   }),

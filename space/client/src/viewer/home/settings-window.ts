@@ -9,6 +9,7 @@ import type { MaidBoard } from "./maid-wardrobe";
 import type { SceneCatalog } from "./scene-choice";
 import { describeStage, type StageStatus } from "./stage-status";
 import { isRecord, readStored, writeStored } from "./storage";
+import { getTextSize, onTextSizeChange, setTextSize, TEXT_SIZES } from "./text-size";
 import { formatMoment } from "./time-format";
 import { parsePercent, parseUsage, type UsageNote } from "./usage";
 import { latestAutoUsage, latestServerTime } from "./usage-reading";
@@ -122,6 +123,7 @@ export class SettingsWindow {
   private voice = recallVoice();
   private reactions = parseReactionSettings(readStored(REACTIONS_KEY));
   private readonly syncControls: Array<() => void> = [];
+  private stopWatchingTextSize: (() => void) | undefined;
   private usage = parseUsage(readStored(USAGE_KEY));
 
   constructor(private readonly host: SettingsHost, scenes: readonly HomeScene[] = VISIBLE_HOME_SCENES) {
@@ -134,6 +136,7 @@ export class SettingsWindow {
     this.clipDetail.addEventListener("toggle", () => this.followVitals());
     this.previewNote.setAttribute("role", "status");
     this.element.append(
+      this.createTextSizeGroup(),
       createGroup("실행 위치", ...createRunPlaces(host)),
       ...(this.maids ? [createGroup("메이드", ...this.maids.content)] : []),
       ...(modeGroup ? [modeGroup] : []),
@@ -145,6 +148,26 @@ export class SettingsWindow {
     this.applyVoice(false);
     this.applyReactions(false);
     this.applyUsage();
+  }
+
+  private createTextSizeGroup(): HTMLFieldSetElement {
+    const options = createElement("div", { className: "text-size-options" });
+    const radios = TEXT_SIZES.map(({ scale, label }) => {
+      const option = createPlace(label, null, { name: "text-size", value: String(scale) });
+      const input = option.querySelector("input")!;
+      input.addEventListener("change", () => {
+        if (input.checked) setTextSize(scale);
+      });
+      options.append(option);
+      return { scale, input };
+    });
+    const refresh = () => {
+      const size = getTextSize();
+      for (const { scale, input } of radios) input.checked = scale === size;
+    };
+    refresh();
+    this.stopWatchingTextSize = onTextSizeChange(refresh);
+    return createGroup("글자 크기", options);
   }
 
   reload(): void {
@@ -213,6 +236,7 @@ export class SettingsWindow {
   }
 
   dispose(): void {
+    this.stopWatchingTextSize?.();
     this.closed();
   }
 

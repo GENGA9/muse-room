@@ -8,8 +8,8 @@ export interface ReplyBannerHandle {
   dispose(): void;
 }
 
-export function mountReplyBanner(container: HTMLElement): ReplyBannerHandle {
-  const banner = createElement("div", { id: "reply-banner", className: "reply-banner", hidden: true });
+export function mountReplyBanner(container: HTMLElement, id = "reply-banner"): ReplyBannerHandle {
+  const banner = createElement("div", { id, className: "reply-banner", hidden: true });
   banner.setAttribute("role", "status");
   const text = createElement("span", { className: "reply-banner-text" });
   const retryButton = createElement("button", {

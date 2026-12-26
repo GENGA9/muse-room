@@ -1,5 +1,27 @@
 import { makeEntry, validateWorld } from '../core/world';
 
+function harborPortraits(person: 'muse' | 'suan') {
+  const prefix = `harbor-${person}`;
+  return {
+    portrait: `${prefix}-normal`,
+    expressions: {
+      normal: `${prefix}-normal`,
+      smile: `${prefix}-smile`,
+      laugh: `${prefix}-smile`,
+      angry: `${prefix}-angry`,
+      sad: `${prefix}-sad`,
+      surprised: `${prefix}-surprised`,
+      shy: `${prefix}-shy`,
+      nervous: `${prefix}-sad`,
+      relieved: `${prefix}-smile`,
+      tsun: `${prefix}-shy`,
+      wink: `${prefix}-smile`,
+      sleep: `${prefix}-normal`,
+    },
+    fallbackExpression: 'normal',
+  };
+}
+
 export const fogHarbor = validateWorld({
   id: 'fog-harbor',
   version: '21.0',
@@ -15,6 +37,8 @@ export const fogHarbor = validateWorld({
     { id: 'quest', name: '의뢰 진행', type: 'string', defaultValue: '의뢰 전', options: ['의뢰 전', '수색 중', '전달 완료'], setId: 'journey' },
     { id: 'affinity', name: '동료 호감도', type: 'number', defaultValue: 10, min: 0, max: 100, setId: 'journey' },
     { id: 'scene', name: '현재 장소', type: 'string', defaultValue: '부두', aiAccess: 'read' },
+    { id: 'period', name: '시간대', type: 'string', defaultValue: '낮', options: ['낮', '밤'], aiAccess: 'write',
+      updateHints: '이야기에서 낮과 밤이 바뀔 때 갱신한다.' },
   ],
   entries: [
     makeEntry('scout', '길잡이 뮤즈', 'character',
@@ -29,7 +53,7 @@ export const fogHarbor = validateWorld({
       { alwaysSend: false, keywords: ['밧줄', '매듭', '지름길'] }),
     makeEntry('pier', '부두의 봉인 상자', 'greeting', '부둣가에서 뮤즈가 납 봉인이 찍힌 상자를 기울여 보인다.'),
     makeEntry('inn', '등대가 보이는 여관', 'greeting', '여관의 물기 어린 창 너머에 불 꺼진 등대가 보인다.',
-      { position: 1, initialVariables: { scene: '여관' } }),
+      { position: 1, initialVariables: { scene: '여관', period: '밤' } }),
   ],
   rules: [
     {
@@ -72,19 +96,28 @@ export const fogHarbor = validateWorld({
           background: 'harbor-lighthouse-steps',
           variants: { day: 'harbor-lighthouse-steps', night: 'harbor-lighthouse-steps-night' },
         },
+        {
+          id: 'harbor-lighthouse-lamp',
+          name: '등대 등실',
+          background: 'harbor-lighthouse-lamp',
+          variants: { day: 'harbor-lighthouse-lamp', night: 'harbor-lighthouse-lamp-night' },
+        },
       ],
       variable: 'scene',
+      timeVariable: 'period',
+      timeMap: { 낮: 'day', 밤: 'night' },
       valueMap: {
         부두: 'harbor-pier',
         여관: 'harbor-inn',
         '항구 진료소': 'harbor-clinic',
         '등대 계단': 'harbor-lighthouse-steps',
+        '등대 등실': 'harbor-lighthouse-lamp',
       },
       defaultLocation: 'harbor-pier',
     },
     characters: [
-      { id: 'muse', name: '뮤즈', aliases: ['길잡이 뮤즈'], portrait: null },
-      { id: 'suan', name: '수안', aliases: ['등대지기 수안'], portrait: null },
+      { id: 'muse', name: '뮤즈', aliases: ['길잡이 뮤즈'], ...harborPortraits('muse') },
+      { id: 'suan', name: '수안', aliases: ['등대지기 수안'], ...harborPortraits('suan') },
     ],
     stats: {
       health: { tier: 'primary', display: 'bar' },

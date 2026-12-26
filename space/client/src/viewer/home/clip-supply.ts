@@ -9,6 +9,8 @@ const WHOLE_FILE_DELAYS_MS = [500, 2000, 5000];
 const SPEED_WINDOW_MS = 3000;
 const SHORTEST_SPEED_WINDOW_MS = 250;
 const FOLD_BYTES = 1_000_000;
+const NETWORK_ERROR_CODE = "2";
+const PASSING_STATUSES: ReadonlySet<number> = new Set([408, 429]);
 
 export interface ReadFailure {
   code: string;
@@ -20,7 +22,7 @@ export interface SupplyHost {
   inTurn(work: () => Promise<void>): void;
   onRetrying(): void;
   onReloaded(substitute: ReadFailure | null): void;
-  onGaveUp(failure: ReadFailure): void;
+  onGaveUp(failure: ReadFailure, lostConnection: boolean): void;
 }
 
 export interface WholeFileHost {
@@ -61,6 +63,8 @@ export function relabelInBandH264(bytes: Uint8Array): string | null {
   return null;
 }
 
+const mayPass = (status: number): boolean => status >= 500 || PASSING_STATUSES.has(status);
+
 function isBundledAsset(url: string): boolean {
   if (typeof location === "undefined") return false;
   const { protocol, origin } = new URL(url, location.href);
@@ -87,6 +91,7 @@ export class ClipSupply {
   private keptBytes = 0;
   private whole = false;
   private direct = false;
+  private cutOff = false;
   private wantsSource = false;
   private reconnects = 0;
   private sourceReady!: Promise<void>;
@@ -112,6 +117,10 @@ export class ClipSupply {
 
   get readsDirectly(): boolean {
     return this.direct;
+  }
+
+  get isCutOff(): boolean {
+    return this.cutOff;
   }
 
   get bytesLeft(): number | null {
@@ -154,7 +163,7 @@ export class ClipSupply {
 
   failed(code: string): void {
     if (!this.started || this.waiting || this.lifetime.signal.aborted) return;
-    if (this.fellBack) return this.host.onGaveUp(this.failure);
+    if (this.fellBack) return this.host.onGaveUp(this.failure, false);
     this.waiting = true;
     this.failure = { code, tag: null };
     this.host.onRetrying();
@@ -165,7 +174,7 @@ export class ClipSupply {
     } else if (code !== "timeout" && isBundledAsset(this.url)) {
       this.host.inTurn(() => this.fallBack());
     } else {
-      this.giveUp();
+      this.giveUp(code === "timeout" || code === NETWORK_ERROR_CODE);
     }
   }
 
@@ -179,6 +188,7 @@ export class ClipSupply {
     this.waiting = false;
     this.whole = false;
     this.direct = false;
+    this.cutOff = false;
     this.fellBack = false;
     this.wantsSource = false;
     this.reloads = 0;
@@ -265,6 +275,7 @@ export class ClipSupply {
       this.keep(new Blob(this.folded, { type: "video/mp4" }));
     }
     this.forgetBytes();
+    this.cutOff = !this.whole;
     if (!this.whole) this.readDirectly();
     else if (this.wantsSource) this.useSource(this.objectUrl!);
     onSettled();
@@ -325,7 +336,7 @@ export class ClipSupply {
     try {
       const response = await fetch(this.url, { signal });
       if (dropped()) return;
-      if (!response.ok) return this.giveUp();
+      if (!response.ok) return this.giveUp(mayPass(response.status));
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (dropped()) return;
       this.failure = { ...this.failure, tag: relabelInBandH264(bytes) };
@@ -333,13 +344,13 @@ export class ClipSupply {
       this.fellBack = true;
       this.load(this.objectUrl!, this.failure);
     } catch {
-      if (!dropped()) this.giveUp();
+      if (!dropped()) this.giveUp(true);
     }
   }
 
-  private giveUp(): void {
+  private giveUp(lostConnection: boolean): void {
     this.waiting = false;
     this.fellBack = true;
-    this.host.onGaveUp(this.failure);
+    this.host.onGaveUp(this.failure, lostConnection);
   }
 }

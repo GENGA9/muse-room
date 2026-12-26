@@ -369,7 +369,39 @@ function lookupLocationByValue(locations: PresentationLocations, rawValue: Engin
   const key = String(rawValue).trim();
   if (!key) return null;
   const mapped = locations.valueMap?.[key] ?? key;
-  return locations.items.some(item => item.id === mapped) ? mapped : null;
+  if (locations.items.some(item => item.id === mapped)) return mapped;
+  if (typeof rawValue !== 'string') return null;
+  const normalized = placeKey(rawValue);
+  return locations.items.find(item => placeKey(item.id) === normalized || placeKey(item.name) === normalized)?.id
+    ?? Object.entries(locations.valueMap ?? {}).find(([spoken]) => placeKey(spoken) === normalized)?.[1]
+    ?? null;
+}
+
+function placeKey(text: string): string {
+  return text.normalize('NFKC').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+}
+
+export function placeNameOf(
+  presentation: WorldPresentation | undefined,
+  variableId: string,
+  value: unknown,
+): string | undefined {
+  const locations = presentation?.locations;
+  if (!locations || locations.variable !== variableId || typeof value !== 'string' || !value.trim()) return undefined;
+  const placeId = lookupLocationByValue(locations, value);
+  return locations.items.find(item => item.id === placeId)?.name;
+}
+
+export function presentSavedChanges(
+  presentation: WorldPresentation | undefined,
+  changes: readonly StatChange[],
+): StatChange[] {
+  return changes.flatMap(change => {
+    if (change.id !== presentation?.locations?.variable) return [{ ...change }];
+    const from = placeNameOf(presentation, change.id, change.from) ?? change.from;
+    const to = placeNameOf(presentation, change.id, change.to) ?? change.to;
+    return from === to ? [] : [{ ...change, from, to }];
+  });
 }
 
 export function resolveInitialLocation(
@@ -467,12 +499,12 @@ function isEmptyValue(value: EngineValue): boolean {
   return false;
 }
 
-function mapDisplayValue(value: EngineValue, rule: PresentationStatRule | undefined): string | undefined {
-  if (!rule?.valueMap) return undefined;
+function mapDisplayValue(value: EngineValue, variableId: string, presentation: WorldPresentation): string | undefined {
+  const valueMap = presentation.stats?.[variableId]?.valueMap;
   const key = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
     ? String(value) : null;
-  if (key === null) return undefined;
-  return rule.valueMap[key];
+  const declared = key !== null ? valueMap?.[key] : undefined;
+  return declared ?? placeNameOf(presentation, variableId, value);
 }
 
 function extractListItems(value: EngineValue, schema: PresentationListSchema): StatItem[] {
@@ -554,7 +586,7 @@ export function buildPresentedStats(
     const display: StatDisplay = rule?.display ?? defaultDisplay(kind);
     const stat: Stat = { id, name, kind, value: baseValue, min, max, group, tier, display };
 
-    const mapped = mapDisplayValue(value, rule);
+    const mapped = mapDisplayValue(value, variable.id, presentation);
     if (mapped !== undefined) stat.displayValue = mapped;
 
     if ((display === 'checklist' || display === 'log') && rule?.list) {
@@ -680,7 +712,7 @@ export function formatPresentedChange(
     return { id: variable.id, name: variable.name, ...summarizeObjectDiff(before, after) };
   }
   const formatScalar = (val: EngineValue): string => {
-    const mapped = mapDisplayValue(val, rule);
+    const mapped = mapDisplayValue(val, variable.id, presentation);
     if (mapped !== undefined) return mapped;
     if (typeof val === 'string') return shortText(val, 40);
     if (typeof val === 'number' || typeof val === 'boolean') return String(val);

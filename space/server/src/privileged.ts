@@ -15,6 +15,13 @@ export const contracts = definePrivilegedContracts({
     }),
     timeoutMs: 20_000,
   },
+  readVoiceStatus: {
+    request: z.object({}),
+    response: z.object({
+      json: z.string().nullable(),
+    }),
+    timeoutMs: 10_000,
+  },
   readUsage: {
     request: z.object({}),
     response: z.object({
@@ -177,6 +184,10 @@ export const handlers = definePrivilegedHandlers(contracts, {
         ? VOICE_FAILED
         : currentStatus(join(voiceDirectory, "status.json"), since),
     };
+  },
+
+  async readVoiceStatus() {
+    return { json: readOptionalText(join(process.cwd(), "shared", "voice", "status.json")) };
   },
 
   async readUsage() {

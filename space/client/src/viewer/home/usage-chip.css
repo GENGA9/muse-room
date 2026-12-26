@@ -1,0 +1,50 @@
+.usage-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 32px;
+  padding: 0 5px;
+  border: 1px solid var(--line, #d9dfeb);
+  border-radius: var(--radius-control, 0.5rem);
+  background: var(--tint, #eef2f8);
+  color: var(--ink, #333d56);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.usage-chip:hover {
+  background: var(--rp-accent-soft, #e4ecf8);
+}
+
+.usage-chip .battery {
+  --battery-gap: 1px;
+  --battery-frame: 1px;
+  flex: none;
+  width: 29px;
+  height: 11px;
+}
+
+.usage-chip .battery-nub {
+  width: 3px;
+}
+
+.usage-chip[data-reading="stale"] .battery {
+  opacity: 0.65;
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+  .usage-chip {
+    min-height: 44px;
+  }
+}
+
+@container (max-width: 23rem) {
+  .usage-chip {
+    flex-direction: column;
+    gap: 1px;
+  }
+}

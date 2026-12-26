@@ -1,12 +1,13 @@
 import type { SessionSummary, SessionView, Stat, StatChange } from '../contract';
 import type { EngineValue, GameState, RuleState } from '../vendor/yumina-engine/engine.js';
 import { GameStateManager, isAiReadable } from '../vendor/yumina-engine/engine.js';
+import { withCheckpointChanges, withWholeCheckpoints } from './checkpoint-changes';
 import { copy, MAX_TEXT, parseJson, record } from './data';
 import { runEngine } from './engine';
 import type { RejectedDirective } from './engine';
 import {
   buildPresentedStats, formatPresentedChange, resolveInitialLocation, resolveNextLocation,
-  resolveSegmentPortraits, resolveSessionLocation,
+  placeNameOf, presentSavedChanges, resolveSegmentPortraits, resolveSessionLocation,
 } from './presentation';
 import { parseActorReply, parseChoices, parseSegments } from './reply';
 import type { ActorSegment } from './reply';
@@ -15,6 +16,8 @@ import { summarizeWorld, validValue, validateWorld } from './world';
 import type { RoleplayWorld } from './world';
 
 export const RECENT_TURNS = 4;
+
+const WHOLE_CHECKPOINTS_MAX_CHARS = 1_000_000;
 
 export interface TurnInputs {
   now: number;
@@ -286,12 +289,14 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & { 
 }
 
 export function serializeSession(session: RoleplaySession): string {
-  return JSON.stringify(session);
+  const whole = JSON.stringify(session);
+  if (whole.length <= WHOLE_CHECKPOINTS_MAX_CHARS) return whole;
+  return JSON.stringify({ ...session, version: 2, turns: withCheckpointChanges(session.turns) });
 }
 
 export function restoreSession(json: string): RoleplaySession {
   const data = parseJson(json, 48);
-  if (!record(data) || data['version'] !== 1 || typeof data['id'] !== 'string' ||
+  if (!record(data) || (data['version'] !== 1 && data['version'] !== 2) || typeof data['id'] !== 'string' ||
       !Number.isSafeInteger(data['revision']) || !Number.isSafeInteger(data['nextTurnId']) ||
       !Number.isFinite(data['updatedAt']) || typeof data['playerName'] !== 'string' ||
       typeof data['greetingId'] !== 'string' || !record(data['world']) || !Array.isArray(data['world']['openings']) ||
@@ -302,7 +307,8 @@ export function restoreSession(json: string): RoleplaySession {
       (data['world']['cover'] !== null && typeof data['world']['cover'] !== 'string') ||
       !Array.isArray(data['seen']) || !data['seen'].every(item => typeof item === 'string') ||
       !Array.isArray(data['turns']) || data['turns'].length === 0) throw new Error('지원하는 세션 저장 형식이 아닙니다.');
-  const saved = data as unknown as RoleplaySession;
+  const turns = data['version'] === 2 ? withWholeCheckpoints(data['turns']) : data['turns'];
+  const saved = { ...data, version: 1, turns } as unknown as RoleplaySession;
   const world = validateWorld(saved.world.definition, saved.world);
   const ids = new Set<number>();
   for (const [index, turn] of saved.turns.entries()) {
@@ -365,7 +371,11 @@ function sessionStats(session: RoleplaySession): Stat[] {
     }
     const kind = typeof value === 'number' ? min !== null && max !== null ? 'bar' : 'number'
       : typeof value === 'boolean' ? 'flag' : 'text';
-    return [{ ...base, kind, value: typeof value === 'object' ? shown(value) : value }];
+    const placeName = placeNameOf(presentation, id, value);
+    return [{
+      ...base, kind, value: typeof value === 'object' ? shown(value) : value,
+      ...(placeName !== undefined ? { displayValue: placeName } : {}),
+    }];
   });
 }
 
@@ -387,7 +397,7 @@ export function viewSession(session: RoleplaySession): SessionView {
     stats: sessionStats(session),
     choices: [...checkpoint.choices],
     turns: session.turns.map(turn => ({
-      id: turn.id, playerText: turn.playerText, createdAt: turn.createdAt, changes: copy(turn.changes),
+      id: turn.id, playerText: turn.playerText, createdAt: turn.createdAt, changes: presentSavedChanges(presentation, turn.changes),
       voiceKey: turn.revision === undefined ? null : `${session.id}-${turn.revision}`,
       segments: turn.segments.map((segment, seq) => ({
         seq, kind: segment.kind, speaker: segment.speaker, text: segment.display,

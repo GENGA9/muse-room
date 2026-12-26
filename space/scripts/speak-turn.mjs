@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadVoiceModules } from "./lib-paths.mjs";
 import { writeFileAtomically, writeFileIfChanged, writeVoiceStatus } from "./space-files.mjs";
+import { runUsageSync } from "./sync-usage.mjs";
 import { openVoiceBackend, SecondEngineRefused } from "./voice-backend.mjs";
 
 const DEFAULT_PORT = 47134;
@@ -146,6 +147,18 @@ async function main() {
   const voiceDir = join(spaceDir, "shared", "voice");
   const prefix = options.setup ? "" : voiceFilePrefix(options);
   const segments = options.setup ? [] : parseTurnInput(await readStandardInput());
+  try {
+    await speak(options, { spaceDir, homeDir, voiceDir, prefix, segments });
+  } finally {
+    if (!options.setup) {
+      try {
+        await runUsageSync({ spaceDir, homeDir, ifStale: true, report: () => {} });
+      } catch {}
+    }
+  }
+}
+
+async function speak(options, { spaceDir, homeDir, voiceDir, prefix, segments }) {
   mkdirSync(voiceDir, { recursive: true });
 
   if (options.install) {

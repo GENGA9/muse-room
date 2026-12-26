@@ -95,6 +95,9 @@ export class RoleplayController {
   private notice: string | null = null;
   private importWarnings: readonly string[] = [];
   private error: string | null = null;
+  private pollError: string | null = null;
+  private navigation = 0;
+  private lobbyRequest = 0;
 
   private opened = false;
   private disposed = false;
@@ -132,7 +135,7 @@ export class RoleplayController {
       draft: this.draft,
       notice: this.notice,
       importWarnings: this.importWarnings,
-      error: this.error,
+      error: this.error ?? this.pollError,
       freshSegmentKeys: this.freshSegmentKeys,
     };
   }
@@ -142,7 +145,7 @@ export class RoleplayController {
     this.opened = true;
     if (this.screen === "lobby") {
       void this.refreshLobby();
-    } else if (this.screen === "story" && this.session?.state === "waiting") {
+    } else if (this.screen === "story" && this.session?.state === "waiting" && this.rewindingTurnId === null) {
       this.schedulePoll();
     }
     this.emit();
@@ -151,6 +154,7 @@ export class RoleplayController {
   close(): void {
     if (this.disposed) return;
     this.opened = false;
+    if (this.screen !== "story") this.navigation += 1;
     this.stopPolling();
     this.interruptPlayback();
   }
@@ -167,20 +171,25 @@ export class RoleplayController {
   }
 
   clearMessages(): void {
-    if (this.notice === null && this.error === null) return;
+    if (this.notice === null && this.error === null && this.pollError === null) return;
     this.notice = null;
     this.importWarnings = [];
     this.error = null;
+    this.pollError = null;
     this.emit();
   }
 
   showLobby(): void {
+    this.navigation += 1;
     this.stopPolling();
     this.interruptPlayback();
     this.screen = "lobby";
     this.selectedWorld = null;
+    this.sending = false;
+    this.rewindingTurnId = null;
     this.pendingActionText = null;
     this.error = null;
+    this.pollError = null;
     this.notice = null;
     this.importWarnings = [];
     this.emit();
@@ -190,6 +199,7 @@ export class RoleplayController {
   }
 
   selectWorld(world: WorldSummary): void {
+    this.navigation += 1;
     this.selectedWorld = world;
     this.screen = "start";
     this.error = null;
@@ -199,27 +209,31 @@ export class RoleplayController {
 
   async refreshLobby(): Promise<void> {
     if (this.disposed) return;
+    const request = ++this.lobbyRequest;
+    const navigation = this.navigation;
     this.loadingLobby = true;
     this.error = null;
     this.emit();
     try {
       const [worlds, sessions] = await Promise.all([this.api.listWorlds(), this.api.listSessions()]);
-      if (this.disposed) return;
+      if (this.disposed || request !== this.lobbyRequest) return;
       this.worlds = worlds;
       this.sessions = sessions;
     } catch (err) {
-      if (this.disposed) return;
-      this.error = errorMessage(err, "목록을 불러오지 못했어요.");
+      if (!this.disposed && request === this.lobbyRequest && navigation === this.navigation) {
+        this.error = errorMessage(err, "목록을 불러오지 못했어요.");
+      }
     } finally {
-      if (!this.disposed) {
+      if (!this.disposed && request === this.lobbyRequest) {
         this.loadingLobby = false;
-        this.emit();
+        if (this.screen === "lobby") this.emit();
       }
     }
   }
 
   async startWorld(input: { worldId: string; greetingId?: string; playerName?: string }): Promise<void> {
     if (this.disposed || this.starting) return;
+    const navigation = this.navigation;
     this.starting = true;
     this.error = null;
     this.notice = null;
@@ -227,6 +241,10 @@ export class RoleplayController {
     try {
       const session = await this.api.start(input);
       if (this.disposed) return;
+      if (navigation !== this.navigation) {
+        if (this.opened && this.screen === "lobby") await this.refreshLobby();
+        return;
+      }
       this.interruptPlayback();
       this.seenSegments = new Set<string>();
       this.freshSegmentKeys = new Set<string>();
@@ -236,7 +254,7 @@ export class RoleplayController {
       this.selectedWorld = null;
       this.applySession(session, true);
     } catch (err) {
-      if (this.disposed) return;
+      if (this.disposed || navigation !== this.navigation) return;
       this.error = errorMessage(err, "이야기를 시작하지 못했어요.");
     } finally {
       if (!this.disposed) {
@@ -248,13 +266,18 @@ export class RoleplayController {
 
   async openSession(sessionId: string): Promise<void> {
     if (this.disposed || this.starting) return;
+    const navigation = this.navigation;
     this.starting = true;
     this.error = null;
     this.notice = null;
     this.emit();
     try {
       const session = await this.api.open(sessionId);
-      if (this.disposed) return;
+      if (this.disposed || navigation !== this.navigation) return;
+      this.navigation += 1;
+      this.sending = false;
+      this.rewindingTurnId = null;
+      this.pollError = null;
       this.interruptPlayback();
       this.seenSegments = collectSegmentKeys(session);
       this.freshSegmentKeys = new Set<string>();
@@ -264,7 +287,7 @@ export class RoleplayController {
       this.selectedWorld = null;
       this.applySession(session, false);
     } catch (err) {
-      if (this.disposed) return;
+      if (this.disposed || navigation !== this.navigation) return;
       this.error = errorMessage(err, "이야기를 열지 못했어요.");
     } finally {
       if (!this.disposed) {
@@ -275,12 +298,13 @@ export class RoleplayController {
   }
 
   async sendAction(rawText: string, fromDraft: boolean): Promise<boolean> {
-    if (this.disposed || !this.session) return false;
+    if (this.disposed || this.screen !== "story" || !this.session) return false;
     const text = rawText.trim();
     if (!text) return false;
     if (this.sending || this.session.state === "waiting") return false;
 
     const targetSessionId = this.session.id;
+    const navigation = this.navigation;
     const sentDraft = this.draft;
     this.interruptPlayback();
     this.sending = true;
@@ -297,23 +321,24 @@ export class RoleplayController {
         text,
         clientMessageId: makeClientMessageId(this.messageCounter),
       });
-      if (this.disposed || this.session?.id !== targetSessionId) return false;
+      if (!this.isCurrentStory(targetSessionId, navigation)) return false;
       this.pendingActionText = null;
       const recordedInTurn = updated.turns.some((turn) => turn.playerText === text);
       const recordedPending = Boolean(updated.pendingText);
-      if (fromDraft && this.draft === "" && updated.state === "failed" && !recordedInTurn && !recordedPending) {
+      if (this.opened && fromDraft && this.draft === "" && updated.state === "failed" && !recordedInTurn && !recordedPending) {
         this.draft = sentDraft;
       }
       this.applySession(updated, true);
       return true;
     } catch (err) {
-      if (this.disposed) return false;
+      if (!this.isCurrentStory(targetSessionId, navigation)) return false;
       this.pendingActionText = null;
+      if (!this.opened) return false;
       if (fromDraft && this.draft === "") this.draft = sentDraft;
       this.error = errorMessage(err, "보내지 못했어요. 다시 시도해 주세요.");
       return false;
     } finally {
-      if (!this.disposed) {
+      if (this.isCurrentStory(targetSessionId, navigation)) {
         this.sending = false;
         this.emit();
       }
@@ -321,22 +346,23 @@ export class RoleplayController {
   }
 
   async retrySession(): Promise<void> {
-    if (this.disposed || !this.session || this.sending) return;
+    if (this.disposed || this.screen !== "story" || !this.session || this.sending) return;
     if (this.session.state === "waiting" && !this.session.overdue) return;
     const targetSessionId = this.session.id;
+    const navigation = this.navigation;
     this.interruptPlayback();
     this.sending = true;
     this.error = null;
     this.emit();
     try {
       const updated = await this.api.retry({ sessionId: targetSessionId });
-      if (this.disposed || this.session?.id !== targetSessionId) return;
+      if (!this.isCurrentStory(targetSessionId, navigation)) return;
       this.applySession(updated, true);
     } catch (err) {
-      if (this.disposed) return;
+      if (!this.opened || !this.isCurrentStory(targetSessionId, navigation)) return;
       this.error = errorMessage(err, "다시 시도하지 못했어요.");
     } finally {
-      if (!this.disposed) {
+      if (this.isCurrentStory(targetSessionId, navigation)) {
         this.sending = false;
         this.emit();
       }
@@ -344,8 +370,9 @@ export class RoleplayController {
   }
 
   async rewindToTurn(turnId: number): Promise<void> {
-    if (this.disposed || !this.session || this.rewindingTurnId !== null) return;
+    if (this.disposed || this.screen !== "story" || !this.session || this.rewindingTurnId !== null) return;
     const targetSessionId = this.session.id;
+    const navigation = this.navigation;
     this.stopPolling();
     this.interruptPlayback();
     this.rewindingTurnId = turnId;
@@ -353,20 +380,25 @@ export class RoleplayController {
     this.emit();
     try {
       const updated = await this.api.rewind({ sessionId: targetSessionId, turnId });
-      if (this.disposed || this.session?.id !== targetSessionId) return;
+      if (!this.isCurrentStory(targetSessionId, navigation)) return;
       this.seenSegments = collectSegmentKeys(updated);
       this.freshSegmentKeys = new Set<string>();
       this.pendingActionText = null;
       this.applySession(updated, false);
     } catch (err) {
-      if (this.disposed) return;
+      if (!this.opened || !this.isCurrentStory(targetSessionId, navigation)) return;
       this.error = errorMessage(err, "되돌리지 못했어요.");
+      this.schedulePoll();
     } finally {
-      if (!this.disposed) {
+      if (this.isCurrentStory(targetSessionId, navigation)) {
         this.rewindingTurnId = null;
         this.emit();
       }
     }
+  }
+
+  private isCurrentStory(sessionId: string, navigation: number): boolean {
+    return !this.disposed && navigation === this.navigation && this.screen === "story" && this.session?.id === sessionId;
   }
 
   async removeSession(sessionId: string): Promise<void> {
@@ -493,15 +525,24 @@ export class RoleplayController {
       ) {
         return;
       }
-      if (latest.revision >= this.session.revision) {
+      const clearedError = this.pollError !== null && this.error === null;
+      this.pollError = null;
+      if (
+        latest.revision > this.session.revision ||
+        (latest.revision === this.session.revision &&
+          (latest.state !== this.session.state || Boolean(latest.overdue) !== Boolean(this.session.overdue)))
+      ) {
         this.applySession(latest, true);
-      } else if (this.session.state === "waiting") {
+      } else {
+        if (clearedError) this.emit();
         this.schedulePoll();
       }
     } catch (err) {
       if (this.disposed || !this.opened || generation !== this.pollGeneration) return;
-      this.error = errorMessage(err, "상태를 확인하지 못했어요.");
-      this.emit();
+      const message = errorMessage(err, "상태를 확인하지 못했어요.");
+      const changed = this.error === null && this.pollError !== message;
+      this.pollError = message;
+      if (changed) this.emit();
       if (this.session?.id === sessionId && this.session.state === "waiting") {
         this.schedulePoll();
       }

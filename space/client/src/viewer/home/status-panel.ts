@@ -58,6 +58,7 @@ export class StatusPanel {
     editUsage: () => void,
     openUsage: () => void,
     private readonly connectionText: Record<ConnectionState, string> = CONNECTION_TEXT,
+    private readonly showGlance?: (glance: UsageGlance) => void,
   ) {
     this.showName(characterName);
     const heading = createElement("span", { textContent: "남은 사용량" });
@@ -110,5 +111,6 @@ export class StatusPanel {
       this.usageNote.textContent = manual ? `${formatMoment(manual.at)}에 직접 적음` : "눌러서 직접 적기";
     }
     this.usageButton.setAttribute("aria-label", usageSpokenName(glance, this.usageNote.textContent));
+    this.showGlance?.(glance);
   }
 }
