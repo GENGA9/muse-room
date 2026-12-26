@@ -9,6 +9,7 @@ export type DeviceKind = "desktop" | "mobile";
 export const SPACE_SETTING_MAX_LENGTH: Readonly<Record<string, number>> = {
   voice: 120,
   scene: 40,
+  maid: 160,
   usage: 120,
   reactions: 160,
   "chat-seen": 40,
@@ -22,6 +23,7 @@ export const SPACE_SETTING_MAX_LENGTH: Readonly<Record<string, number>> = {
 
 const SHARED_LOCAL_TO_SERVER: Readonly<Record<string, string>> = {
   "muse.home.scene": "scene",
+  "muse.home.maid": "maid",
   "muse.home.voice": "voice",
   "muse.home.usage": "usage",
   "muse.home.reactions": "reactions",

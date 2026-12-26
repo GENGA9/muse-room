@@ -47,7 +47,7 @@ function createIconButton(className: string, label: string, iconName: IconName, 
   return button;
 }
 
-const createFace = () => createElement("img", { className: "chat-face", src: portrait, alt: "" });
+const createFace = (src: string) => createElement("img", { className: "chat-face", src, alt: "" });
 
 const signatureOf = (row: ChatRow): string =>
   row.kind === "day" ? row.key : [row.first, row.last, row.receipt, row.line.text, row.line.at].join("\u0000");
@@ -69,6 +69,9 @@ export class ChatWindow implements ReceiptLog {
   private below = 0;
   private readonly shown = new Map<string, ShownRow>();
   private following = true;
+  private face: string = portrait;
+  private readonly headFace = createFace(portrait);
+  private readonly headName = createElement("b");
   private lines = parseStoredChat(readRawStored(STORAGE_KEY));
   private seenAt = Number(readRawStored(SEEN_KEY)) || 0;
   private readonly sendMessage: ChatSender;
@@ -79,7 +82,7 @@ export class ChatWindow implements ReceiptLog {
 
   constructor(
     inbox: string | ChatSender,
-    private readonly speakerName: string,
+    private speakerName: string,
     private readonly host: ChatHost,
   ) {
     this.sendMessage = typeof inbox === "string" ? (text) => postToInbox(inbox, text) : inbox;
@@ -89,9 +92,10 @@ export class ChatWindow implements ReceiptLog {
     const head = createElement("header", { className: "chat-head" });
     head.append(
       createIconButton("chat-back", "뒤로", "back", () => host.onBack()),
-      createFace(),
-      createElement("b", { textContent: speakerName }),
+      this.headFace,
+      this.headName,
     );
+    this.headName.textContent = speakerName;
     const feed = createElement("div", { className: "chat-feed" });
     this.latest.hidden = true;
     this.latest.append(this.belowBadge);
@@ -119,6 +123,17 @@ export class ChatWindow implements ReceiptLog {
     new ResizeObserver(() => {
       if (this.following) this.scrollToLatest();
     }).observe(this.list);
+    this.render(false);
+  }
+
+  showSpeaker(name: string, face: string = portrait): void {
+    if (name === this.speakerName && face === this.face) return;
+    this.speakerName = name;
+    this.face = face;
+    this.headName.textContent = name;
+    this.headFace.src = face;
+    this.input.placeholder = this.input.ariaLabel = `${name}에게 보낼 말`;
+    this.shown.clear();
     this.render(false);
   }
 
@@ -285,7 +300,7 @@ export class ChatWindow implements ReceiptLog {
       said.append(createElement("b", { className: "chat-name", textContent: this.speakerName }));
     }
     said.append(row);
-    element.replaceChildren(...(line.role === "muse" && first ? [createFace(), said] : [said]));
+    element.replaceChildren(...(line.role === "muse" && first ? [createFace(this.face), said] : [said]));
   }
 
   private setFollowing(following: boolean): void {

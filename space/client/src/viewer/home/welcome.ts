@@ -25,6 +25,8 @@ export interface WelcomeHost {
   readyToTalk?(): boolean;
   greetedElsewhere?(): boolean;
   settled?(): void;
+  begin?(): void;
+  previewBlock?(): string | null;
 }
 
 export interface WelcomePatience {
@@ -44,6 +46,8 @@ export class Welcome {
   private warmed = false;
   private attempt = 0;
   private begun = 0;
+  private previewing = false;
+  private previewProblem: string | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -52,7 +56,7 @@ export class Welcome {
   ) {}
 
   get underway(): boolean {
-    return this.state === "waiting" || (this.state === "started" && this.host.performing());
+    return this.state === "waiting" || (this.state === "started" && (this.timer !== undefined || this.host.performing()));
   }
 
   get awaited(): boolean {
@@ -63,19 +67,42 @@ export class Welcome {
     return this.begun;
   }
 
+  get previewIssue(): string | null {
+    return this.previewProblem;
+  }
+
   appeared(): void {
     if (this.state === "started") this.clearTimer();
   }
 
   request(): void {
     if (this.underway) return;
+    this.wait(false);
+    this.poke();
+  }
+
+  preview(activate: () => void): string | null {
+    const problem = this.awaited && !this.previewing
+      ? "입장 인사를 기다리는 중입니다."
+      : this.underway
+        ? "이미 인사 중입니다."
+        : this.host.previewBlock?.() ?? null;
+    this.previewProblem = problem;
+    if (problem) return problem;
+    this.wait(true);
+    activate();
+    this.poke();
+    return null;
+  }
+
+  private wait(previewing: boolean): void {
     this.clearTimer();
     this.state = "waiting";
+    this.previewing = previewing;
     this.deadline = null;
     this.voices = "unloaded";
     this.warmed = false;
     this.attempt++;
-    this.poke();
   }
 
   poke(): void {
@@ -83,7 +110,11 @@ export class Welcome {
     this.clearTimer();
     const { host } = this;
     if (host.hidden()) return;
-    if (host.greetedElsewhere?.()) return this.skip();
+    if (!this.previewing && host.greetedElsewhere?.()) return this.skip();
+    if (this.previewing) {
+      const problem = host.previewBlock?.();
+      if (problem) return this.skip(problem);
+    }
     if (!host.sceneReady()) return this.retry();
     if (host.busy()) return this.skip();
     if (host.talking?.()) return this.retry();
@@ -114,9 +145,9 @@ export class Welcome {
   reply(): void {
     if (this.state === "waiting") {
       this.clearTimer();
-      return this.skip();
+      return this.skip("답변이 시작되어 인사를 멈췄습니다.");
     }
-    if (this.state === "started" && this.host.speechPending()) this.abandon();
+    if (this.state === "started" && (this.timer !== undefined || this.host.speechPending())) this.abandon();
   }
 
   interrupt(): void {
@@ -148,9 +179,10 @@ export class Welcome {
     this.host.dropClip();
   }
 
-  private skip(): void {
+  private skip(previewProblem?: string): void {
     this.state = "idle";
-    this.host.settled?.();
+    if (this.previewing) this.previewProblem = previewProblem ?? null;
+    else this.host.settled?.();
     this.host.forgoVideo?.();
   }
 
@@ -169,23 +201,25 @@ export class Welcome {
   private start(): void {
     this.state = "started";
     this.begun++;
+    this.host.begin?.();
   }
 
   private curtsy(): void {
     this.start();
-    this.host.settled?.();
-    this.host.playClip(WELCOME_CLIP);
+    if (!this.previewing) this.host.settled?.();
     this.timer = setTimeout(() => {
+      this.timer = undefined;
       if (this.host.clipShown() || this.host.speechPending() || this.host.busy()) return;
       this.host.dropClip();
       this.host.speakSeated(true);
       this.host.forgoVideo?.();
     }, this.patience.appearLimitMs);
+    this.host.playClip(WELCOME_CLIP);
   }
 
   private speakSitting(voiced: boolean): void {
     this.start();
-    if (voiced) this.host.settled?.();
+    if (voiced && !this.previewing) this.host.settled?.();
     this.host.speakSeated(voiced);
     this.host.forgoVideo?.();
   }

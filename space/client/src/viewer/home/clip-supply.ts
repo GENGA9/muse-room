@@ -2,10 +2,10 @@
 import { byteText } from "./byte-text";
 
 export const RELOAD_DELAYS_MS = [500, 2000];
+export const SILENT_DOWNLOAD_MS = 10_000;
 
 const SAMPLE_ENTRY_OFFSET = 16;
 const WHOLE_FILE_DELAYS_MS = [500, 2000, 5000];
-const SILENT_DOWNLOAD_MS = 10_000;
 const SPEED_WINDOW_MS = 3000;
 const SHORTEST_SPEED_WINDOW_MS = 250;
 const FOLD_BYTES = 1_000_000;
@@ -162,7 +162,7 @@ export class ClipSupply {
     if (delay !== undefined) {
       this.reloads++;
       this.later(delay, () => this.load(this.url, null));
-    } else if (isBundledAsset(this.url)) {
+    } else if (code !== "timeout" && isBundledAsset(this.url)) {
       this.host.inTurn(() => this.fallBack());
     } else {
       this.giveUp();

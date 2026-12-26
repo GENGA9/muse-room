@@ -12,7 +12,8 @@ import type { RoleplayArtFiles } from "../roleplay/art";
 import type { SceneCatalog, SceneSource } from "./scene-choice";
 import { EMOTION_FOLDER, EMOTION_KINDS } from "./emotion-sounds";
 import { VOICE_FOLDER } from "./home-lines";
-import { frameScene } from "./space-framing";
+import type { MaidList, MaidScene, MaidSource } from "./maid-set";
+import { frameMaid, frameScene } from "./space-framing";
 import { createSpaceRoleplay, type SpaceRoleplayActions, type SceneVoiceResult } from "./space-roleplay";
 import { currentDeviceKind, readUntilAnswered, SpaceSettingsSync, type DeviceKind } from "./space-settings";
 import { applyRemoteEntries, isRecord, revealRemoteStorage, useRemoteStorage } from "./storage";
@@ -59,6 +60,13 @@ export interface SpaceActionApi extends Partial<SpaceRoleplayActions> {
   prepareVoice(args: Record<string, never>): Promise<{ started: boolean }>;
   getUsage(args: { refresh?: boolean }): Promise<UsageState>;
   setSetting?(args: { key: string; value: string }): Promise<{ ok: boolean }>;
+  listMaids?(args: Record<string, never>): Promise<MaidList>;
+  readMaidPicture?(args: { id: string; revision: string; scene: MaidScene }): Promise<{
+    found: boolean;
+    type: string;
+    data: string;
+    problem: string | null;
+  }>;
 }
 
 export type LineVoiceFiles = Readonly<Record<string, () => Promise<{ default: string }>>>;
@@ -261,6 +269,18 @@ function decodeDataUrl(dataUrl: string): ArrayBuffer {
   return decodeBase64Bytes(dataUrl.slice(dataUrl.indexOf(",") + 1)).buffer as ArrayBuffer;
 }
 
+export function createMaidSource({ listMaids, readMaidPicture }: Pick<SpaceActionApi, "listMaids" | "readMaidPicture">): MaidSource | null {
+  if (!listMaids || !readMaidPicture) return null;
+  return {
+    list: () => listMaids({}),
+    async picture({ id, revision }, scene) {
+      const { found, type, data, problem } = await readMaidPicture({ id, revision, scene });
+      if (!found || !data) throw new Error(`메이드 그림을 읽지 못했습니다: ${scene} ${problem ?? ""}`.trim());
+      return `data:${type};base64,${data}`;
+    },
+  };
+}
+
 export function createSpaceTransport(api: SpaceActionApi, options: SpaceTransportOptions = {}): RoomTransport {
   const replyTimeoutMs = options.replyTimeoutMs ?? DEFAULT_REPLY_TIMEOUT_MS;
   const pollIntervalMs = options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS;
@@ -276,6 +296,10 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
   const now = options.now ?? Date.now;
   const sleep = options.sleep ?? defaultSleep;
 
+  const maids = createMaidSource({
+    ...(api.listMaids ? { listMaids: (args) => api.listMaids!(args) } : {}),
+    ...(api.readMaidPicture ? { readMaidPicture: (args) => api.readMaidPicture!(args) } : {}),
+  });
   const settingsSync = new SpaceSettingsSync({
     ...(api.setSetting ? { setSetting: (args) => api.setSetting!(args) } : {}),
     getDeviceKind,
@@ -630,8 +654,11 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     ...(roleplay ? { roleplay } : {}),
     registerDynamicApps: false,
     showFullscreenButton: true,
-    framePicture: (scene, placed, view) =>
-      frameScene(scene, placed, view, parseFloat(getComputedStyle(document.documentElement).fontSize)),
+    ...(maids ? { maids } : {}),
+    framePicture: (scene, placed, view, maidFace) => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return maidFace ? frameMaid(maidFace, placed, view, rem) : frameScene(scene, placed, view, rem);
+    },
     labels: SPACE_LABELS,
     async loadConfig() {
       return {

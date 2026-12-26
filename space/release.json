@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "ff5c9df",
- "builtAt": "2026-12-25T13:53:48.256Z",
+ "source": "8101ac7",
+ "builtAt": "2026-12-26T01:45:09.836Z",
  "generated": [
   ".gitattributes",
   "client/src/App.tsx",
@@ -189,6 +189,12 @@
   "client/src/viewer/home/icons.ts",
   "client/src/viewer/home/lean.ts",
   "client/src/viewer/home/line-book.ts",
+  "client/src/viewer/home/maid-actor.ts",
+  "client/src/viewer/home/maid-picker.ts",
+  "client/src/viewer/home/maid-picture.ts",
+  "client/src/viewer/home/maid-set.ts",
+  "client/src/viewer/home/maid-silhouette.svg",
+  "client/src/viewer/home/maid-wardrobe.ts",
   "client/src/viewer/home/main.ts",
   "client/src/viewer/home/menu.ts",
   "client/src/viewer/home/motion-clips.ts",
@@ -196,6 +202,7 @@
   "client/src/viewer/home/muse-zones.ts",
   "client/src/viewer/home/notice-log.ts",
   "client/src/viewer/home/notice-window.ts",
+  "client/src/viewer/home/opening-posters.ts",
   "client/src/viewer/home/page-lifecycle.ts",
   "client/src/viewer/home/phone-screen.ts",
   "client/src/viewer/home/pose-bridge.ts",
@@ -277,8 +284,10 @@
   "drizzle/0002_muse_room.sql",
   "drizzle/0003_muse_roleplay.sql",
   "INSTALL-PROMPT.txt",
+  "MAID-PROMPT.md",
   "NOTICE.md",
   "package.json",
+  "reference/seated-room.png",
   "scripts/lib/irodori.js",
   "scripts/lib/usage/command.js",
   "scripts/lib/usage/history.js",
@@ -289,6 +298,8 @@
   "scripts/lib/voice/release.js",
   "scripts/lib/voice/wav.js",
   "scripts/lib-paths.mjs",
+  "scripts/picture-header.mjs",
+  "scripts/register-maid.mjs",
   "scripts/space-files.mjs",
   "scripts/speak-turn.mjs",
   "scripts/stage-videos.mjs",
@@ -1079,8 +1090,8 @@
   },
   {
    "path": "client/src/viewer/home/character-stage.ts",
-   "size": 16316,
-   "sha256": "770c7d24044868b7aaf5ed16feb249e5aaef88ed1ff77ada5b555c9dc3b17f7d"
+   "size": 20454,
+   "sha256": "b1e512d5e7c621043554137cf9fe70923c754ecc7a17b8f7e83f169bb51752be"
   },
   {
    "path": "client/src/viewer/home/chat-dock.ts",
@@ -1099,8 +1110,8 @@
   },
   {
    "path": "client/src/viewer/home/chat-window.ts",
-   "size": 11737,
-   "sha256": "08f6a528500dad7153f8a50fe45a604aaad7723f086c9ccbd9a742f0a64828e0"
+   "size": 12264,
+   "sha256": "9002133d15472eb2364785f0c9860a4e4e3c6d0619b69e7130f89a531578cebe"
   },
   {
    "path": "client/src/viewer/home/clip-choice.ts",
@@ -1124,8 +1135,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-player.ts",
-   "size": 37380,
-   "sha256": "8e3ba68817ec520d8579a51149fbe9616832f1635d55e3bfc4fa387625c37595"
+   "size": 39043,
+   "sha256": "dec32a2d319f9df9ae0b7b904f8d1b1e14a30f68b6d40d241821917b0b230cfb"
   },
   {
    "path": "client/src/viewer/home/clip-rotation.ts",
@@ -1144,8 +1155,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-supply.ts",
-   "size": 11016,
-   "sha256": "4215b9e8cb8f213f40fd99a7f25571bb9216b8a817a2f0e8be97625d5bc06883"
+   "size": 11045,
+   "sha256": "1f5a836c4427b67ebce87a3a5c4e00b03ea38390c53bc072767a4b575e0e47a7"
   },
   {
    "path": "client/src/viewer/home/clock.ts",
@@ -1189,8 +1200,8 @@
   },
   {
    "path": "client/src/viewer/home/dialogue.ts",
-   "size": 10655,
-   "sha256": "bfbdbac922f0feb51e55dd2b5f3c857612fbe4b8d23aa7d63624450ca053c6b4"
+   "size": 11009,
+   "sha256": "0912d0bff7407e35f4fd65b4e6667f3a641e986473b27447e54538f089ff75f7"
   },
   {
    "path": "client/src/viewer/home/draft-send.ts",
@@ -1244,8 +1255,8 @@
   },
   {
    "path": "client/src/viewer/home/home.css",
-   "size": 33213,
-   "sha256": "80102db0392965ce51a79e00332ad593f6ae26d83f3e70528064ea2b3e9a8855"
+   "size": 33913,
+   "sha256": "012e9dd3d8057d403286462bebf8ba0bd5c58e598b2481803443631eb6864178"
   },
   {
    "path": "client/src/viewer/home/icons.ts",
@@ -1263,9 +1274,39 @@
    "sha256": "1217edc7da9aa5ba5ea0aef194b74d79351d1916bc3c3355a75b5cc8f1e22ac1"
   },
   {
+   "path": "client/src/viewer/home/maid-actor.ts",
+   "size": 7474,
+   "sha256": "7e0e5efbb128663d9238f3e5922b1159e31920453412eeceb8e27e5ec016c38c"
+  },
+  {
+   "path": "client/src/viewer/home/maid-picker.ts",
+   "size": 4101,
+   "sha256": "e6da97c2f700a75fa7ad17c79eff8d2a9531e443b54deb33866e588ed7a86b8f"
+  },
+  {
+   "path": "client/src/viewer/home/maid-picture.ts",
+   "size": 6632,
+   "sha256": "d8201d631441c82bc40aefeeaf37ee7b393c70af571bfd9a888797c2cf2c73db"
+  },
+  {
+   "path": "client/src/viewer/home/maid-set.ts",
+   "size": 3623,
+   "sha256": "cd05754b2cf8df7e4d07e39832c66380adaa152c1735850ed598f0a60cc137c7"
+  },
+  {
+   "path": "client/src/viewer/home/maid-silhouette.svg",
+   "size": 300,
+   "sha256": "2d1496f194561af80742d0af94c05ad2b4028ee7da221a93bd3fc64272895bd5"
+  },
+  {
+   "path": "client/src/viewer/home/maid-wardrobe.ts",
+   "size": 12585,
+   "sha256": "b636b98f76a6d418d32d256cc8f8f67725af5c2e89110d17fba188c26be2827d"
+  },
+  {
    "path": "client/src/viewer/home/main.ts",
-   "size": 30004,
-   "sha256": "fd033d6f63f899ee7ff0bd4ed2e545460e1e1e8cfcff04cf954735b96eb7831d"
+   "size": 33707,
+   "sha256": "bb8cc77983e412b9584cb2c33c4cc1c14e714d37666eeb47a28cb6a0bcfad84e"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -1296,6 +1337,11 @@
    "path": "client/src/viewer/home/notice-window.ts",
    "size": 2739,
    "sha256": "3d7ad474419ecb9ae097ffed997839d1ef5bd2bf3c1af0efc6d4553003843ac1"
+  },
+  {
+   "path": "client/src/viewer/home/opening-posters.ts",
+   "size": 3338,
+   "sha256": "14ea483a5ad712c08f55a4b9ee09ca6ff0e45f27448a41786d061473246a3b54"
   },
   {
    "path": "client/src/viewer/home/page-lifecycle.ts",
@@ -1354,8 +1400,8 @@
   },
   {
    "path": "client/src/viewer/home/room-transport.ts",
-   "size": 3202,
-   "sha256": "c84a361be11ef01be299f432bd40181d35191a0fd04491fcaf20d24af3052875"
+   "size": 3355,
+   "sha256": "10db68d804e06fccadfd04100222ccb558fc55e3af1f5f8b77a40d558ed11f3a"
   },
   {
    "path": "client/src/viewer/home/room-visits.ts",
@@ -1384,8 +1430,8 @@
   },
   {
    "path": "client/src/viewer/home/settings-window.ts",
-   "size": 13667,
-   "sha256": "d1090b9a6f83265235e23c61afc7db11468b749dff91670ba24b6cc33dc0cb0e"
+   "size": 15147,
+   "sha256": "713df28e520067bc51966dbeca4aa6ee3224bb2a2b48ce58e38b8ba53860c6b8"
   },
   {
    "path": "client/src/viewer/home/situations.ts",
@@ -1394,8 +1440,8 @@
   },
   {
    "path": "client/src/viewer/home/space-framing.ts",
-   "size": 3711,
-   "sha256": "82d4cae6af2fd46920c4a86504be173b018197395fcd1e0a5e6981bd4d54cd5e"
+   "size": 4205,
+   "sha256": "7d6b5b18108ba94ebe5d6a85b0c5de9722faf864ea536aa47bd7ace594da7b9d"
   },
   {
    "path": "client/src/viewer/home/space-roleplay.ts",
@@ -1404,23 +1450,23 @@
   },
   {
    "path": "client/src/viewer/home/space-settings.ts",
-   "size": 14366,
-   "sha256": "2675e894e3d14605601d2c69be9364b799c02d7a46536ddcf71d0a50b935a361"
+   "size": 14407,
+   "sha256": "22700b36de57ae69734003e095bc160ef4754a57e5d4660f766d02a58cb10441"
   },
   {
    "path": "client/src/viewer/home/space-transport.ts",
-   "size": 28768,
-   "sha256": "ceff2bfa69faec86672681228a44f48b5b8112bd674f04e961e14ceab0e0ddb2"
+   "size": 29988,
+   "sha256": "a430f946c13b3e73fd93277e061f854c2b1fd0066de69d15cb16e93ce8303924"
   },
   {
    "path": "client/src/viewer/home/stage-status.ts",
-   "size": 3178,
-   "sha256": "e4d9749cb74f0fa41c1ff8c3e46399e09fb9238ee498481b3d8ca6f1bb840737"
+   "size": 3455,
+   "sha256": "8ef0a8e26179d950a4ab75ada439d9fc479f55133110b0ac2be5d795de5b1fc7"
   },
   {
    "path": "client/src/viewer/home/status-panel.ts",
-   "size": 4458,
-   "sha256": "6191a4a1b5356b948f544dbdecd58c1c24fa163a176259d8d88b8aaeb5864e11"
+   "size": 4565,
+   "sha256": "3bf5c8d9d5b0d1bdb91a74154a3c19b09b17c101e71148a223955fe490441454"
   },
   {
    "path": "client/src/viewer/home/steady-timer.ts",
@@ -1534,8 +1580,8 @@
   },
   {
    "path": "client/src/viewer/home/welcome.ts",
-   "size": 5415,
-   "sha256": "8253585b25c152a15681b392096ae66447e6abcb70d1436fd0c55e6231291823"
+   "size": 6584,
+   "sha256": "1de0f140dff5744fe001c8630f5196c58fb73719250d61b0cdbe25e9f16ed5d6"
   },
   {
    "path": "client/src/viewer/home/window-cues.ts",
@@ -1544,8 +1590,8 @@
   },
   {
    "path": "client/src/viewer/home/window-desk.ts",
-   "size": 14303,
-   "sha256": "f38cf65467d464107ba2459af9e046ef10a8bd98d3214b628b2069c94eac262b"
+   "size": 14583,
+   "sha256": "585d36bc7e46c25c3f5ffc953faf009532b657a4f0241b0ee9a617b779bea9b8"
   },
   {
    "path": "client/src/viewer/home/window-layout.ts",
@@ -1699,13 +1745,18 @@
   },
   {
    "path": "INSTALL-PROMPT.txt",
-   "size": 3403,
-   "sha256": "f335e67203bba88aecb3ee41b0db964d7780741ef5d92dec91e91d1477d86c71"
+   "size": 4200,
+   "sha256": "1e050cd63d89e57037bbaa62a181edadad8572e162ec0c7425a345ece46e075f"
   },
   {
    "path": "package.json",
    "size": 132,
    "sha256": "79e6b15cb261f14baaa58d9365154d4e8d148c3667b30a5e4f21b1f39cd56caa"
+  },
+  {
+   "path": "reference/seated-room.png",
+   "size": 5807790,
+   "sha256": "6db4223f45a1bab09f8e15ecbd9671adf4c966b1a2df59f3818fb2340fcba223"
   },
   {
    "path": "scripts/lib/irodori.js",
@@ -1758,9 +1809,19 @@
    "sha256": "03faed8f28dee10a289a7c968ef501d817b9057b31cab4d67352ce541b87d7cf"
   },
   {
+   "path": "scripts/picture-header.mjs",
+   "size": 3461,
+   "sha256": "44c6871d7f13d43be96dda79bdb9e3eb378d4431e269f5a801fabbfb9dd9d911"
+  },
+  {
+   "path": "scripts/register-maid.mjs",
+   "size": 10887,
+   "sha256": "4f2209eeb2fb313c120c13ede156cf283fd285d920d0f1a146c32db5215d4b92"
+  },
+  {
    "path": "scripts/space-files.mjs",
-   "size": 2405,
-   "sha256": "f9fec2ff6e0a403767e12d5abfb5a171efc990e81804a7d2affd9ea9ee188d75"
+   "size": 2412,
+   "sha256": "42f6a0b08fdfb9f1e372fde93845dbfb6d0ed72cb910a3fc974daa80fd97f512"
   },
   {
    "path": "scripts/speak-turn.mjs",
@@ -1789,8 +1850,8 @@
   },
   {
    "path": "server/src/actions.ts",
-   "size": 17355,
-   "sha256": "e7cdf7102ae6f937931c5433c17f3d7738ec0c1af4e5062de4d76cdbc30e57e2"
+   "size": 21105,
+   "sha256": "99ddf46519b441f0861cbd975f00291b5211a49bc18f543630c5a6a06378ceec"
   },
   {
    "path": "server/src/config.json",
@@ -1799,8 +1860,8 @@
   },
   {
    "path": "server/src/privileged.ts",
-   "size": 2212,
-   "sha256": "9479849bf6ab183b2fb5082776c129a603d076a3e298408c04817c9e59dadd97"
+   "size": 5729,
+   "sha256": "210567e71dbbe7e8185e1632c2018445519d80f10b7301807806aeb2de7c2cb2"
   },
   {
    "path": "server/src/prompt.ts",
@@ -1954,8 +2015,8 @@
   },
   {
    "path": "UPDATE-PROMPT.txt",
-   "size": 6431,
-   "sha256": "3dbf2ab3b596c6c3983f317b764c57f9236a8f72d978e32b74b17a7aa63c6e77"
+   "size": 7490,
+   "sha256": "3cb59ab847a416310a87aad4bb8e21430aec84f4d7a40f119d8b2873db5b64f6"
   }
  ]
 }

@@ -1,16 +1,22 @@
 // @ts-nocheck
+import { HOME_SCENES } from "../home-scenes.mjs";
 import { createElement } from "../desktop/dom";
-import type { ClipManifest, Scenery } from "./clip-manifest";
+import type { ClipManifest, PictureRect, Scenery } from "./clip-manifest";
 import { ClipPlayer, type ClipPlayerEvents, type ClipVitals } from "./clip-player";
 import { ClipScene, type ClipStep } from "./clip-scene";
 import type { ReadFailure } from "./clip-supply";
 import { chooseClip, REST_CLIP, TALK_CLIP } from "./clip-choice";
-import { coverPlacement, includeHair, moveFaceClear, type Placement, projectHitArea } from "./cover-geometry";
+import { coverPlacement, includeHair, moveFaceClear, type Placement, projectHitArea, type Size } from "./cover-geometry";
 import fallbackRoom from "./fallback-room.svg";
 import { describesBody, museZones, type MuseZones } from "./muse-zones";
 import { leanTransform } from "./lean";
+import { OPENING_PICTURE_SIZE, openingPosters, type OpeningPoster } from "./opening-posters";
 import { createPoseBridge } from "./pose-bridge";
 import type { GazeSide, Wish } from "./reactions";
+import type { ExpressionName } from "../expressions";
+import { MaidActor } from "./maid-actor";
+import type { MaidFigure } from "./maid-picture";
+import { clipOnMaid, maidManifest } from "./maid-set";
 import { isPhoneViewport } from "./phone-screen";
 import { SceneryLayer } from "./scenery-layer";
 import { sceneFileAddress, type FileAddress, type SceneSource } from "./scene-choice";
@@ -31,7 +37,7 @@ export interface StageEvents {
   onReset(): void;
   onLayout(): void;
   faceObstacles(): Placement[];
-  frame?(scene: string, placed: Placement, view: { width: number; height: number }): Placement | null;
+  frame?(scene: string, placed: Placement, view: { width: number; height: number }, maidFace?: PictureRect): Placement | null;
   onSceneryPressed(appId: string): void;
   canOpen(appId: string): boolean;
   mayPlay(clip: string): boolean;
@@ -55,6 +61,12 @@ interface Playback {
   restFailure: ReadFailure | null;
 }
 
+export interface OpeningPicture {
+  size: Size;
+  src: string;
+  face: PictureRect;
+}
+
 const freshPlayback = (): Playback => ({ clip: null, moving: true, blocked: false, retrying: false, substitute: null, restFailure: null });
 
 export class CharacterStage {
@@ -66,6 +78,12 @@ export class CharacterStage {
   private readonly onReducedMotionChange = () => this.updateMotion();
   private readonly scenery: SceneryLayer;
   private active: { manifest: ClipManifest; fileAddress: FileAddress } | null = null;
+  private hasSettledScene = false;
+  private opening: { id: string; poster: OpeningPoster; size: Size; maid: boolean } | null = null;
+  private maid: MaidFigure | null = null;
+  private actor: MaidActor | null = null;
+  private expression: ExpressionName = "normal";
+  private speaking = false;
   private fadingPoster: HTMLImageElement | null = null;
   private manifest: ClipManifest | null = null;
   private scene: ClipScene | null = null;
@@ -83,6 +101,7 @@ export class CharacterStage {
   constructor(
     private readonly element: HTMLElement,
     private readonly events: StageEvents,
+    initialScene = "",
   ) {
     this.faceButton.hidden = true;
     this.faceButton.addEventListener("click", () => {
@@ -95,6 +114,7 @@ export class CharacterStage {
       open: (appId) => this.events.onSceneryPressed(appId),
     });
     this.resizeObserver = new ResizeObserver(() => this.layOut());
+    this.showOpeningScene(initialScene);
     this.resizeObserver.observe(this.element);
     this.reducedMotion.addEventListener("change", this.onReducedMotionChange);
   }
@@ -109,6 +129,10 @@ export class CharacterStage {
 
   get ready(): boolean {
     return this.manifest !== null;
+  }
+
+  get showsMaid(): boolean {
+    return this.maid !== null;
   }
 
   get videoStarted(): boolean {
@@ -165,7 +189,43 @@ export class CharacterStage {
     this.reducedMotion.removeEventListener("change", this.onReducedMotionChange);
   }
 
-  async load(id: string, source: SceneSource | undefined, signal: AbortSignal): Promise<boolean> {
+  showOpeningScene(id: string, folder = HOME_SCENES.find((scene) => scene.id === id)?.folder): void {
+    if (this.hasSettledScene) return;
+    const poster = folder ? openingPosters.get(folder) : undefined;
+    this.opening = poster ? { id, poster, size: OPENING_PICTURE_SIZE, maid: false } : null;
+    const src = poster?.src ?? fallbackRoom;
+    if (this.poster.getAttribute("src") !== src) this.poster.src = src;
+    this.placeOpening();
+  }
+
+  showOpeningMaid({ src, size, face }: OpeningPicture): void {
+    if (this.hasSettledScene) return;
+    this.opening = { id: "", poster: { src, face }, size, maid: true };
+    this.poster.src = src;
+    this.placeOpening();
+  }
+
+  nameFace(name: string): void {
+    this.faceButton.ariaLabel = `${name} 얼굴`;
+  }
+
+  express(expression: ExpressionName): void {
+    this.expression = expression;
+    this.actor?.express(expression);
+  }
+
+  speak(on: boolean): void {
+    this.speaking = on;
+    this.actor?.speak(on);
+  }
+
+  async load(id: string, source: SceneSource | undefined, signal: AbortSignal, maid: MaidFigure | null = null): Promise<boolean> {
+    if (signal.aborted) return false;
+    if (maid) {
+      this.wear(id, maid);
+      return true;
+    }
+    this.showOpeningScene(id, source?.folder ?? "");
     const fileAddress = source && sceneFileAddress(source, location.href);
     const next = new Image();
     if (source && fileAddress) {
@@ -174,19 +234,45 @@ export class CharacterStage {
       signal.addEventListener("abort", stop, { once: true });
       const ready = await next.decode().then(() => true, () => false);
       signal.removeEventListener("abort", stop);
-      if (!ready || signal.aborted) return false;
+      if (signal.aborted) return false;
+      if (!ready) {
+        this.showOpeningScene(id, "");
+        return false;
+      }
     }
     if (signal.aborted) return false;
-    this.fadeFromPrevious(id);
+    if (this.maid) {
+      this.poster.src = source && fileAddress ? next.src : fallbackRoom;
+      await this.poster.decode().catch(() => {});
+      if (signal.aborted) return false;
+      delete this.element.dataset.maid;
+      this.maid = null;
+    } else this.fadeFromPrevious(id);
     this.active = source && fileAddress ? { manifest: source.manifest, fileAddress } : null;
+    this.opening = null;
+    this.hasSettledScene = true;
     this.element.dataset.scene = id;
     this.poster.src = this.active ? next.src : fallbackRoom;
     this.updateMotion();
     return true;
   }
 
+  private wear(id: string, maid: MaidFigure): void {
+    this.clearFade();
+    this.maid = maid;
+    this.active = { manifest: maidManifest(maid.entry), fileAddress: () => maid.room.src };
+    this.opening = null;
+    this.hasSettledScene = true;
+    this.element.dataset.scene = id;
+    this.element.dataset.maid = maid.entry.id;
+    this.updateMotion();
+    this.poster.src = fallbackRoom;
+  }
+
   private clearPlayer(): void {
     clearTimeout(this.waitTimer);
+    this.actor?.dispose();
+    this.actor = null;
     this.waiting = null;
     this.player?.dispose();
     this.player = null;
@@ -236,7 +322,7 @@ export class CharacterStage {
   }
 
   get still(): boolean {
-    return this.reducedMotion.matches || this.manifest?.clips.size === 0;
+    return this.reducedMotion.matches || (!this.maid && this.manifest?.clips.size === 0);
   }
 
   get gesturing(): boolean {
@@ -250,10 +336,11 @@ export class CharacterStage {
   }
 
   resolve(clip: string): string | null {
-    return this.scene?.resolve(clip) ?? null;
+    return this.maid ? REST_CLIP : (this.scene?.resolve(clip) ?? null);
   }
 
   offers(clip: string): string | null {
+    if (this.maid) return clipOnMaid(clip);
     const { scene } = this;
     if (!scene || !this.fetchesClips) return this.resolve(clip);
     return chooseClip(clip, (name) => scene.has(name) && this.events.mayPlay(name));
@@ -277,7 +364,8 @@ export class CharacterStage {
     this.urgent = urgent;
     this.element.dataset.reaction = wish.clip;
     this.leanTowards(wish);
-    if (this.scene) this.follow(this.scene);
+    if (this.actor) this.actor.react(wish);
+    else if (this.scene) this.follow(this.scene);
     else if (wish.once) this.events.onWishEnded(wish.id);
   }
 
@@ -311,7 +399,7 @@ export class CharacterStage {
 
   private leanTowards({ clip }: Wish): void {
     const side = GAZE_CLIPS[clip];
-    const leans = side !== undefined && !this.still && !this.scene?.canPlay(clip);
+    const leans = side !== undefined && !this.maid && !this.still && !this.scene?.canPlay(clip);
     const view = { width: this.element.clientWidth, height: this.element.clientHeight };
     this.element.style.setProperty("--lean", leanTransform(leans ? side : null, view));
   }
@@ -321,6 +409,7 @@ export class CharacterStage {
     this.touchAreas = listTouchAreas(manifest.hitAreas);
     this.sceneries = manifest.scenery ?? [];
     this.scenery.show(this.sceneries);
+    if (this.maid) return this.stageMaid(this.maid);
     this.layOut();
     if (this.still) {
       return this.events.onStatus({ kind: "still", reducedMotion: this.reducedMotion.matches });
@@ -371,6 +460,17 @@ export class CharacterStage {
     this.reportClips(scene);
   }
 
+  private stageMaid(maid: MaidFigure): void {
+    const { matches: reducedMotion } = this.reducedMotion;
+    this.actor = new MaidActor(this.clipLayer, maid, !reducedMotion, (id) => this.events.onWishEnded(id));
+    this.actor.express(this.expression);
+    this.actor.speak(this.speaking);
+    this.layOut();
+    this.faceButton.hidden = false;
+    this.react(this.wish);
+    this.events.onStatus({ kind: "maid", name: maid.entry.name, reducedMotion });
+  }
+
   private reportClips(scene: ClipScene): void {
     const { clip, moving, blocked, retrying, substitute, restFailure } = this.playback;
     this.faceButton.hidden = !scene.current;
@@ -388,25 +488,41 @@ export class CharacterStage {
     this.events.onLayout();
   }
 
+  private picturePlacement(id: string, size: Size, face: PictureRect | undefined, hasBody: boolean, maid = this.maid !== null): Placement {
+    const focus = face && { x: face.x + face.w / 2, y: face.y + face.h / 2 };
+    const view = { width: this.element.clientWidth, height: this.element.clientHeight };
+    const covered = coverPlacement(size, view, focus);
+    return (maid ? this.events.frame?.(id, covered, view, face) : this.events.frame?.(id, covered, view)) ??
+      (face && view.height > view.width && hasBody
+        ? moveFaceClear(covered, view, includeHair(face), this.events.faceObstacles())
+        : covered);
+  }
+
+  private setCoverPosition({ left, top }: Placement): void {
+    this.element.style.setProperty("--cover-position", `${left}px ${top}px`);
+  }
+
+  private placeOpening(): void {
+    if (this.opening) {
+      const { id, poster, size, maid } = this.opening;
+      this.setCoverPosition(this.picturePlacement(id, size, poster.face, true, maid));
+    } else {
+      this.element.style.removeProperty("--cover-position");
+    }
+  }
+
   private placeScene(): void {
     if (!this.manifest) {
-      this.element.style.removeProperty("--cover-position");
+      this.placeOpening();
       return;
     }
     this.leanTowards(this.wish);
     const face = this.manifest.hitAreas.find(({ id }) => id === FACE_AREA);
-    const focus = face && { x: face.x + face.w / 2, y: face.y + face.h / 2 };
-    const view = { width: this.element.clientWidth, height: this.element.clientHeight };
-    const covered = coverPlacement(this.manifest, view, focus);
-    const portrait = view.height > view.width;
-    const placed =
-      this.events.frame?.(this.element.dataset.scene ?? "", covered, view) ??
-      (face && portrait && describesBody(this.manifest)
-        ? moveFaceClear(covered, view, includeHair(face), this.events.faceObstacles())
-        : covered);
+    const placed = this.picturePlacement(this.sceneId, this.manifest, face, describesBody(this.manifest));
     this.placed = placed;
+    this.actor?.place(placed);
     this.scenery.place(placed);
-    this.element.style.setProperty("--cover-position", `${placed.left}px ${placed.top}px`);
+    this.setCoverPosition(placed);
     this.faceButton.toggleAttribute("data-placed", face !== undefined);
     if (!face) return;
     const { left, top, width, height } = projectHitArea(includeHair(face), placed);

@@ -135,6 +135,14 @@ export class WindowDesk {
     return this.frames.has(id);
   }
 
+  retitle(id: string, title: string): void {
+    const element = this.frames.get(id)?.element;
+    if (!element) return;
+    element.querySelector("h2")!.textContent = title;
+    const close = element.querySelector(".window-close")!;
+    close.ariaLabel = `${title} 닫기`;
+  }
+
   rearrange(): void {
     this.arrangements.clear();
     this.placeAll();

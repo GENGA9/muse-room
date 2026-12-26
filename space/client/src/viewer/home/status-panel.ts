@@ -50,6 +50,7 @@ export class StatusPanel {
   private manual: UsageNote | null = null;
   private auto: AutoUsage | null = null;
   readonly usageButton = createElement("button", { id: "usage", type: "button" });
+  private readonly nameplate = createElement("h1");
 
   constructor(
     element: HTMLElement,
@@ -58,15 +59,18 @@ export class StatusPanel {
     openUsage: () => void,
     private readonly connectionText: Record<ConnectionState, string> = CONNECTION_TEXT,
   ) {
-    const name = createElement("h1");
-    name.innerHTML = icon("ribbon");
-    name.append(characterName);
+    this.showName(characterName);
     const heading = createElement("span", { textContent: "남은 사용량" });
     this.usageButton.append(heading, this.usageValue, this.battery.element, this.usageNote, this.usageWarning);
     this.usageButton.addEventListener("click", () => (this.auto ? openUsage : editUsage)());
-    element.append(name, this.connection, this.usageButton);
+    element.append(this.nameplate, this.connection, this.usageButton);
     this.showConnection("checking");
     this.render();
+  }
+
+  showName(name: string): void {
+    this.nameplate.innerHTML = icon("ribbon");
+    this.nameplate.append(name);
   }
 
   showConnection(state: ConnectionState): void {

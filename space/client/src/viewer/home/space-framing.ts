@@ -1,7 +1,8 @@
 // @ts-nocheck
 import { clamp } from "../math";
 import type { PictureRect } from "./clip-manifest";
-import type { Placement, Size } from "./cover-geometry";
+import { includeHair, type Placement, type Size } from "./cover-geometry";
+import { figureAround } from "./maid-set";
 import { isPhoneViewport } from "./phone-screen";
 
 interface HorizontalSpan {
@@ -60,7 +61,15 @@ function framePhoneScene({ figure, greeting, overflow }: PhoneFrame, placed: Pla
 
 export function frameScene(scene: string, placed: Placement, view: Size, rem: number, phone = isPhoneViewport()): Placement | null {
   const frame = SPACE_SCENE_FRAMES[scene];
-  if (!frame) return null;
+  return frame ? placeFrame(frame, placed, view, rem, phone) : null;
+}
+
+export function frameMaid(face: PictureRect, placed: Placement, view: Size, rem: number, phone = isPhoneViewport()): Placement {
+  const { x, w } = figureAround(face);
+  return placeFrame({ head: includeHair(face), phone: { figure: { x, w } } }, placed, view, rem, phone);
+}
+
+function placeFrame(frame: SceneFrame, placed: Placement, view: Size, rem: number, phone: boolean): Placement {
   if (phone && frame.phone) return framePhoneScene(frame.phone, placed, view);
   const tallFace = view.height > view.width ? frame.faceInTallView : undefined;
   const head = tallFace ?? frame.head;

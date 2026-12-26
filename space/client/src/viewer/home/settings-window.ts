@@ -4,6 +4,8 @@ import { createElement } from "../desktop/dom";
 import { VISIBLE_HOME_SCENES, type HomeScene } from "../home-scenes.mjs";
 import { type AutonomyLevel } from "./autonomy";
 import { parseReactionSettings, type ReactionSettings } from "./reaction-settings";
+import { MaidPicker } from "./maid-picker";
+import type { MaidBoard } from "./maid-wardrobe";
 import type { SceneCatalog } from "./scene-choice";
 import { describeStage, type StageStatus } from "./stage-status";
 import { isRecord, readStored, writeStored } from "./storage";
@@ -32,7 +34,10 @@ export interface SettingsHost {
   onReactions(reactions: ReactionSettings): void;
   onUsage(usage: UsageNote | null): void;
   chooseScene(id: string): void;
+  chooseMaid?(id: string | null): void;
+  watchMaids?(on: boolean): void;
   reloadClips(): void;
+  previewWelcome(): string | null;
   describeVitals?(): string | null;
 }
 
@@ -104,6 +109,7 @@ export class SettingsWindow {
   private usageForm!: HTMLFormElement;
   private autoUsage = false;
   private readonly clipNote = createElement("p", { className: "hint" });
+  private readonly previewNote = createElement("p", { className: "hint" });
   private readonly clipDetail = createElement("details", { className: "clip-detail", hidden: true });
   private readonly clipDetailText = createElement("p", { className: "hint" });
   private readonly vitalsText = createElement("p", { className: "hint", hidden: true });
@@ -111,6 +117,8 @@ export class SettingsWindow {
   private shown = false;
   private readonly scenes = new Map<string, { label: HTMLElement; input: HTMLInputElement }>();
   private modeGroup: HTMLFieldSetElement | null = null;
+  private readonly modeNote = createElement("p", { className: "hint", hidden: true, textContent: "교체한 메이드는 앉은 자세로만 보입니다." });
+  private readonly maids: MaidPicker | null;
   private voice = recallVoice();
   private reactions = parseReactionSettings(readStored(REACTIONS_KEY));
   private readonly syncControls: Array<() => void> = [];
@@ -119,16 +127,20 @@ export class SettingsWindow {
   constructor(private readonly host: SettingsHost, scenes: readonly HomeScene[] = VISIBLE_HOME_SCENES) {
     const modeGroup = this.createModeGroup(scenes);
     this.modeGroup = modeGroup;
+    this.maids = host.chooseMaid ? new MaidPicker((id) => host.chooseMaid?.(id)) : null;
+    if (this.maids) modeGroup?.append(this.modeNote);
     this.clipDetail.append(createElement("summary", { textContent: "자세히" }), this.clipDetailText);
     if (host.describeVitals) this.clipDetail.append(this.vitalsText);
     this.clipDetail.addEventListener("toggle", () => this.followVitals());
+    this.previewNote.setAttribute("role", "status");
     this.element.append(
       createGroup("실행 위치", ...createRunPlaces(host)),
+      ...(this.maids ? [createGroup("메이드", ...this.maids.content)] : []),
       ...(modeGroup ? [modeGroup] : []),
       createGroup("목소리", ...this.createVoiceControls()),
       createGroup("반응", ...this.createReactionControls()),
       createGroup("뮤즈 남은 사용량", this.usageForm = this.createUsageForm(), this.usageNote),
-      createGroup("캐릭터 영상", this.clipNote, this.clipDetail, this.createReloadButton()),
+      createGroup("캐릭터 영상", this.clipNote, this.createPreviewButton(), this.previewNote, this.clipDetail, this.createReloadButton()),
     );
     this.applyVoice(false);
     this.applyReactions(false);
@@ -182,12 +194,20 @@ export class SettingsWindow {
     this.showVitals();
   }
 
+  showMaids(board: MaidBoard): void {
+    this.maids?.show(board);
+    this.modeNote.hidden = !board.worn;
+    for (const { input } of this.scenes.values()) input.disabled = board.worn;
+  }
+
   opened(): void {
+    if (!this.shown) this.host.watchMaids?.(true);
     this.shown = true;
     this.followVitals();
   }
 
   closed(): void {
+    if (this.shown) this.host.watchMaids?.(false);
     this.shown = false;
     this.followVitals();
   }
@@ -298,6 +318,16 @@ export class SettingsWindow {
   private createReloadButton(): HTMLButtonElement {
     const button = createElement("button", { type: "button", className: "secondary", textContent: "영상 다시 불러오기" });
     button.addEventListener("click", () => this.host.reloadClips());
+    return button;
+  }
+
+  private createPreviewButton(): HTMLButtonElement {
+    const button = createElement("button", { type: "button", className: "secondary", textContent: "인사 보기" });
+    button.style.minHeight = "44px";
+    button.addEventListener("click", () => {
+      this.previewNote.textContent = this.host.previewWelcome() ?? "";
+      this.showVitals();
+    });
     return button;
   }
 

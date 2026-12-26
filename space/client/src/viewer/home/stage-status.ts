@@ -6,6 +6,7 @@ export type StageStatus =
   | { kind: "loading"; retrying: boolean }
   | { kind: "playing"; clips: string[]; substitute: ReadFailure | null }
   | { kind: "still"; reducedMotion: boolean }
+  | { kind: "maid"; name: string; reducedMotion: boolean }
   | { kind: "blocked" }
   | { kind: "missing"; failure: ReadFailure | null };
 
@@ -38,6 +39,11 @@ export function describeStage(status: StageStatus): StageDescription {
     }
     case "still":
       return { summary: status.reducedMotion ? "멈춘 그림 (기기의 동작 줄이기가 켜져 있습니다.)" : "멈춘 그림", detail: null };
+    case "maid":
+      return {
+        summary: `‘${status.name}’ 그림을 보여 주는 중${status.reducedMotion ? " (기기의 동작 줄이기가 켜져 있습니다.)" : ""}`,
+        detail: null,
+      };
     case "blocked":
       return { summary: "자동 재생이 막혔습니다. 화면을 한 번 누르면 움직입니다.", detail: null };
     case "missing":

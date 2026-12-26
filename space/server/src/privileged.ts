@@ -1,5 +1,5 @@
 import { definePrivilegedContracts, definePrivilegedHandlers, z } from "@hatch/space-sdk";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 export const contracts = definePrivilegedContracts({
@@ -22,6 +22,33 @@ export const contracts = definePrivilegedContracts({
       json: z.string().nullable(),
     }),
     timeoutMs: 10_000,
+  },
+  listMaids: {
+    request: z.object({}),
+    response: z.object({
+      entries: z.array(
+        z.object({
+          id: z.string(),
+          json: z.string().nullable(),
+          files: z.array(z.string()),
+        }),
+      ),
+    }),
+    timeoutMs: 10_000,
+  },
+  readMaidPicture: {
+    request: z.object({
+      id: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/),
+      revision: z.string().regex(/^[0-9a-f]{16}$/),
+      scene: z.string().regex(/^(?:normal|smile|shy|surprised|sad|angry|talk|blink)$/),
+    }),
+    response: z.object({
+      found: z.boolean(),
+      type: z.string(),
+      data: z.string(),
+      problem: z.string().nullable(),
+    }),
+    timeoutMs: 20_000,
   },
 });
 
@@ -46,6 +73,58 @@ function currentStatus(filePath: string, since: number | undefined): string | nu
     return raw;
   }
 }
+
+const MAID_ID = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
+const MAID_REVISION = /^[0-9a-f]{16}$/;
+const MAID_PICTURE = /^(?:normal|smile|shy|surprised|sad|angry|talk|blink)\.(?:png|jpeg|webp)$/;
+const MAID_PICTURE_TYPES = ["png", "jpeg", "webp"];
+const MAX_MAIDS = 60;
+const MAX_MAID_JSON_BYTES = 16 * 1024;
+const MAX_PICTURE_BYTES = 8 * 1024 * 1024;
+
+const maidsDirectory = () => join(process.cwd(), "shared", "maids");
+
+function namesIn(directory: string, kind: "file" | "directory"): string[] {
+  try {
+    return readdirSync(directory, { withFileTypes: true })
+      .filter((entry) => (kind === "file" ? entry.isFile() : entry.isDirectory()))
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function sizeOf(filePath: string): number {
+  return statSync(filePath, { throwIfNoEntry: false })?.size ?? 0;
+}
+
+function revisionOf(json: string): string | null {
+  try {
+    const { revision } = JSON.parse(json);
+    return typeof revision === "string" && MAID_REVISION.test(revision) ? revision : null;
+  } catch {
+    return null;
+  }
+}
+
+function maidEntry(id: string) {
+  const home = join(maidsDirectory(), id);
+  const manifest = join(home, "maid.json");
+  const json = sizeOf(manifest) <= MAX_MAID_JSON_BYTES ? readOptionalText(manifest) : null;
+  const revision = json === null ? null : revisionOf(json);
+  const files = revision === null ? [] : namesIn(join(home, revision), "file").filter((name) => MAID_PICTURE.test(name));
+  return { id, json, files };
+}
+
+function pictureType(content: Buffer): string | null {
+  if (content.toString("latin1", 0, 8) === "\x89PNG\r\n\x1a\n") return "image/png";
+  if (content.toString("latin1", 0, 3) === "\xff\xd8\xff") return "image/jpeg";
+  if (content.toString("latin1", 0, 4) === "RIFF" && content.toString("latin1", 8, 12) === "WEBP") return "image/webp";
+  return null;
+}
+
+const noPicture = (problem: string) => ({ found: false, type: "", data: "", problem });
 
 export const handlers = definePrivilegedHandlers(contracts, {
   async readVoice({ name, since }) {
@@ -75,5 +154,22 @@ export const handlers = definePrivilegedHandlers(contracts, {
       found: json !== null,
       json,
     };
+  },
+
+  async listMaids() {
+    const ids = namesIn(maidsDirectory(), "directory").filter(
+      (name) => MAID_ID.test(name) && existsSync(join(maidsDirectory(), name, "maid.json")),
+    );
+    return { entries: ids.slice(0, MAX_MAIDS).map(maidEntry) };
+  },
+
+  async readMaidPicture({ id, revision, scene }) {
+    const file = MAID_PICTURE_TYPES.map((type) => join(maidsDirectory(), id, revision, `${scene}.${type}`)).find((path) => lstatSync(path, { throwIfNoEntry: false })?.isFile());
+    if (file === undefined) return noPicture("missing");
+    if (sizeOf(file) > MAX_PICTURE_BYTES) return noPicture("too-large");
+    const content = readFileSync(file);
+    const type = pictureType(content);
+    if (type === null) return noPicture("not-a-picture");
+    return { found: true, type, data: content.toString("base64"), problem: null };
   },
 });

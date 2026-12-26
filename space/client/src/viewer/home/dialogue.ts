@@ -58,6 +58,7 @@ export class Dialogue implements LineBubble {
   private readonly replyButton = createAction("답하기", "reply", () => this.showReply(!this.element.hasAttribute("data-replying")));
   private readonly tuckButton = createAction("접기", "fold", () => this.tuck(true));
   private readonly openButton = createElement("button", { type: "button", className: "talk-open", ariaLabel: "대사창 열기", title: "대사창 열기" });
+  private readonly nameRibbon = createElement("b", { className: "name-ribbon" });
   private readonly reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   private readonly signs: MuseSigns = { clip: REST_CLIP, typing: false, connection: "checking" };
   private readonly flow = new DialogueFlow({
@@ -83,6 +84,14 @@ export class Dialogue implements LineBubble {
     element.hidden = false;
     new ResizeObserver(() => this.flow.relayout()).observe(this.body);
     void document.fonts.ready.then(() => this.flow.relayout());
+  }
+
+  showSpeaker(name: string): void {
+    this.nameRibbon.textContent = name;
+    this.openButton.innerHTML = icon("unfold");
+    this.openButton.append(name);
+    this.replyInput.placeholder = `${name}에게 보낼 말`;
+    this.replyInput.ariaLabel = `${name}에게 답하기`;
   }
 
   reload(): void {
@@ -125,7 +134,8 @@ export class Dialogue implements LineBubble {
     const actions = createElement("div", { className: "talk-actions" });
     actions.append(this.replyButton, createAction("지난 대사", "history", () => this.host.openHistory()), this.tuckButton);
     const head = createElement("div", { className: "talk-head" });
-    head.append(createElement("b", { className: "name-ribbon", textContent: speakerName }), this.status, this.replyForm, actions);
+    this.nameRibbon.textContent = speakerName;
+    head.append(this.nameRibbon, this.status, this.replyForm, actions);
     this.band.append(head, this.body);
     this.openButton.innerHTML = icon("unfold");
     this.openButton.append(speakerName);

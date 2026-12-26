@@ -10,7 +10,7 @@ const BUSY_PAUSE_MS = 25;
 const temporaryName = () => `.muse-room-${randomBytes(6).toString("hex")}.tmp`;
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-function renameWaitingForReaders(from, to, rename) {
+export function renameWaitingForReaders(from, to, rename) {
   for (let attempt = 1; ; attempt++) {
     try {
       return rename(from, to);

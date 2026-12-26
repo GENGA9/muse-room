@@ -11,7 +11,9 @@ import type { RoleplayArt } from "../roleplay/art";
 import type { RoleplayApi, Segment, SessionView, Turn } from "../roleplay/contract";
 import type { AppDataClient } from "./app-data";
 import type { ConnectionState } from "./connection";
+import type { PictureRect } from "./clip-manifest";
 import type { Placement, Size } from "./cover-geometry";
+import type { MaidSource } from "./maid-set";
 import type { SceneCatalog } from "./scene-choice";
 import type { Schedule } from "./steady-timer";
 
@@ -94,6 +96,7 @@ export interface RoomTransport {
   prepareRoom?(): Promise<void>;
   registerDynamicApps?: boolean;
   showFullscreenButton?: boolean;
-  framePicture?(scene: string, placed: Placement, view: Size): Placement | null;
+  framePicture?(scene: string, placed: Placement, view: Size, maidFace?: PictureRect): Placement | null;
+  readonly maids?: MaidSource;
   labels?: RoomLabels;
 }

@@ -27,6 +27,9 @@ import { HomeLines, VOICE_FOLDER } from "./home-lines";
 import lineList from "./home-lines.json";
 import { HomeVoice } from "./home-voice";
 import { LineBook } from "./line-book";
+import { type MaidSource, withJosa } from "./maid-set";
+import maidSilhouette from "./maid-silhouette.svg";
+import { MaidWardrobe } from "./maid-wardrobe";
 import { HomeMenu, type MenuItem } from "./menu";
 import { followMotion } from "./motion-clips";
 import type { NoticeKind } from "./notice-log";
@@ -109,7 +112,18 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   query.delete("model");
   const { cueUrl, runPlace, audio, homeSleepMinutes, modelUrl } = await transport.loadConfig(query);
   const disposeSettings = await transport.loadSettings?.();
+  let activeScene = requestedScene(query, readStored(HOME_SCENE_KEY));
   startClock(byId<HTMLTimeElement>("clock"));
+  let readingScenes = false;
+  const createWardrobe = (source: MaidSource) =>
+    new MaidWardrobe({
+      source,
+      changed: () => {
+        if (!readingScenes) void choice.choose(activeScene, catalog);
+      },
+      report: (board) => queueMicrotask(() => settings.showMaids(board)),
+    });
+  const wardrobe = transport.maids ? createWardrobe(transport.maids) : null;
 
   let desk: WindowDesk;
   const visit = countRoomVisit();
@@ -157,7 +171,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       const { id: wishId } = reactions.current;
       emotions.shown({ scene: stage.sceneId, clip, part, wishId, origin: reactions.origin, speaks: scripted.has(clip) || wishId === voicedActId }, video);
     },
-  });
+  }, wardrobe?.expected ? "" : activeScene);
   const reactions = new ReactionState({
     sleepAfterMs: homeSleepMinutes * 60_000,
     onChange: (wish) => {
@@ -203,6 +217,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       talksBeforeActing: smallDevice && stage.resolve(TALK_CLIP) === TALK_CLIP,
     });
     if (wish !== current) stage.fetchAhead(current.clip, urgent);
+    stage.speak(lines.voicing || reactions.speaking || speaksSeated());
     stage.react(wish, urgent);
   };
 
@@ -235,7 +250,21 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     editManual: editUsage,
   });
   const inbox = transport.createInbox(cueUrl);
-  const chat = new ChatWindow((text) => inbox.send(text), CHARACTER_NAME, {
+  let sendingMessages = 0;
+  let waitingForReplySince = 0;
+  const chat = new ChatWindow(async (text) => {
+    const sentAt = Date.now();
+    sendingMessages++;
+    try {
+      const receipt = await inbox.send(text);
+      if (transport.mode === "http" && chat.lastReplyAt() < sentAt) {
+        waitingForReplySince = Math.max(waitingForReplySince, sentAt);
+      }
+      return receipt;
+    } finally {
+      sendingMessages--;
+    }
+  }, CHARACTER_NAME, {
     isOpen: () => desk.isOpen("chat"),
     onUnseen: (count) => menu.showCount("chat", count),
     onTyping: () => reactions.typed(),
@@ -313,10 +342,11 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     },
     new URL(EMOTION_FOLDER, location.href).href,
   );
+  const welcomeSceneReady = () => stage.sceneId !== "";
   const welcome = new Welcome({
     hidden: () => document.hidden || roomIsCovered,
     busy: () => reactions.speaking,
-    sceneReady: () => stage.ready,
+    sceneReady: welcomeSceneReady,
     voiceOn: spokenAloud,
     unlocked: () => sound.status().unlocked,
     hasWelcomeClip: () => stage.videoStarted && scripted.has(WELCOME_CLIP),
@@ -340,6 +370,16 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     greetedElsewhere: () => presence.greetedElsewhere(),
     settled: () => {
       if (scripted.hasVoices(WELCOME_CLIP)) presence.settle();
+    },
+    begin: () => {
+      if (!scripted.speechPending) scripted.stop();
+    },
+    previewBlock: () => {
+      if (reactions.speaking || lines.voicing || scripted.speechPending || dialogue.speaking) return "말하는 중입니다.";
+      if (sendingMessages > 0 || Date.now() - waitingForReplySince < THINKING_SECONDS * 1000) return "답변을 기다리는 중입니다.";
+      if (!greeted && welcomeDue) return "입장 인사를 기다리는 중입니다.";
+      if (!welcomeSceneReady()) return "방을 준비하는 중입니다.";
+      return null;
     },
   }, smallDevice ? SMALL_DEVICE_PATIENCE : undefined);
   const preloadVoices = () => {
@@ -403,15 +443,34 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     const source = catalog.get(DEFAULT_HOME_SCENE.id);
     return source ? { clips: source.manifest.clips, address: sceneFileAddress(source, location.href) } : null;
   };
-  let activeScene = requestedScene(query, readStored(HOME_SCENE_KEY));
   let rememberChoice = false;
   let sceneChosen = false;
   let requested = activeScene;
   let catalogTurn = 0;
   let noticeTimer: number | undefined;
   const sceneNotice = byId("scene-notice");
+  let shownPortrait: string | undefined;
+  let shownName = CHARACTER_NAME;
+  const introduce = (name: string, portrait?: string) => {
+    if (name === shownName && portrait === shownPortrait) return;
+    shownName = name;
+    shownPortrait = portrait;
+    status.showName(name);
+    dialogue.showSpeaker(name);
+    chat.showSpeaker(name, portrait);
+    desk.retitle("chat", `${withJosa(name, "과", "와")} 대화`);
+    stage.nameFace(name);
+    byId("status-panel").ariaLabel = `${name} 상태`;
+    byId("dialogue").ariaLabel = `${name}의 말`;
+  };
   const choice = new SceneChoice({
-    show: (id, source, signal) => stage.load(id, source, signal),
+    show: async (id, source, signal) => {
+      const figure = wardrobe?.figure ?? null;
+      if (!figure && !stage.showsMaid) introduce(CHARACTER_NAME);
+      const shown = await stage.load(id, source, signal, figure);
+      if (shown) introduce(figure?.entry.name ?? CHARACTER_NAME, figure?.portrait);
+      return shown;
+    },
     unavailable: (id) => catalog.delete(id),
     selected: (id, unavailable) => {
       activeScene = id;
@@ -442,10 +501,16 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     const turn = ++catalogTurn;
     choice.cancel();
     rememberChoice = false;
+    readingScenes = true;
     const next = await transport.loadSceneCatalog();
     if (turn !== catalogTurn) return;
     catalog = new Map(next);
     settings.showScenes(activeScene, catalog);
+    if (wardrobe?.settled) {
+      await wardrobe.settled;
+      if (turn !== catalogTurn) return;
+    }
+    readingScenes = false;
     await choice.choose(activeScene, catalog);
   };
   const settings = new SettingsWindow({
@@ -474,18 +539,28 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     chooseScene: (id) => {
       if (!catalog.has(id)) return;
       catalogTurn++;
+      readingScenes = false;
       rememberChoice = true;
       sceneChosen = true;
       void choice.choose(id, catalog);
     },
+    ...(wardrobe && {
+      chooseMaid: (id: string | null) => wardrobe.choose(id),
+      watchMaids: (on: boolean) => wardrobe.watch(on),
+    }),
     reloadClips: () => {
       void reloadScenes();
       void lines.findVoices();
       void emotions.findSounds();
     },
+    previewWelcome: () => welcome.preview(() => {
+      desk.close("settings");
+      sound.unlock();
+    }),
     describeVitals: () => {
       const { vitals } = stage;
-      return vitals ? describeVitals(vitals, visit, welcome.greetings) : describeGreetings(welcome.greetings);
+      const summary = vitals ? describeVitals(vitals, visit, welcome.greetings) : describeGreetings(welcome.greetings);
+      return welcome.previewIssue ? `${summary} · ${welcome.previewIssue}` : summary;
     },
   });
   desk = new WindowDesk(
@@ -566,7 +641,14 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   );
   chat.reportUnseen();
   notices.reportUnseen();
+  if (wardrobe?.expected) {
+    const { glimpse, expected } = wardrobe;
+    introduce(expected.name, glimpse?.portrait ?? maidSilhouette);
+    sceneNotice.textContent = `‘${expected.name}’ 그림을 불러오는 중입니다.`;
+    if (glimpse) stage.showOpeningMaid({ src: glimpse.opening, size: glimpse, face: glimpse.face });
+  }
   const stopHydration = onStorageHydrated(() => {
+    wardrobe?.restored();
     notices.reload();
     chat.reloadSeen();
     dialogue.reload();
@@ -576,7 +658,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     if (sceneChosen || stored === requested) return;
     requested = activeScene = stored;
     settings.showScenes(activeScene, catalog);
-    if (catalog.size === 0) return;
+    if (catalog.size === 0) {
+      if (!wardrobe?.expected) stage.showOpeningScene(activeScene);
+      return;
+    }
     rememberChoice = false;
     void choice.choose(activeScene, catalog);
   });
@@ -633,6 +718,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
       chat.clearRetry();
       return;
     }
+    waitingForReplySince = 0;
     const retryAction = notice.retryText && inbox.retry
       ? () => {
         const text = notice.retryText!;
@@ -665,7 +751,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   });
   const director = new CueDirector(
     {
-      setExpression: (name) => reactions.express(name),
+      setExpression: (name) => {
+        stage.express(name);
+        reactions.express(name);
+      },
       overrides: { setCue: () => {}, releaseCue: () => {} },
       motions: {
         play: (name) => followMotion(reactions, name),
@@ -682,7 +771,10 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     const saidAt = Date.now() - ageSeconds * 1000;
     reactions.answered(saidAt);
     const text = shownLine(cue);
-    if (!isSnapshot && (text || cue.audio)) welcome.reply();
+    if (!isSnapshot && (text || cue.audio)) {
+      if (saidAt >= waitingForReplySince) waitingForReplySince = 0;
+      welcome.reply();
+    }
     if (text || cue.audio || cue.holdSec === null) lines.giveWay();
     reactions.together(() => dialogue.hear(cue, ageSeconds, director.apply(cue, ageSeconds)));
     if (!text || cue.holdSec === null) return;
@@ -703,6 +795,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
   const stopReceipts = inbox.watchReceipts(chat, (readAt) => {
     const secondsLeft = THINKING_SECONDS - (Date.now() - readAt) / 1000;
     if (secondsLeft <= 0 || chat.lastReplyAt() >= readAt) return;
+    waitingForReplySince = Math.max(waitingForReplySince, readAt);
     reactions.think(readAt, secondsLeft);
   });
 
@@ -745,6 +838,7 @@ export async function bootHomeRoom(transport: RoomTransport): Promise<HomeRoomHa
     dispose() {
       window.clearTimeout(greetingTimer);
       stopPresence?.();
+      wardrobe?.dispose();
       settings.dispose();
       document.removeEventListener("visibilitychange", onVisibility);
       welcome.dispose();

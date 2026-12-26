@@ -183,6 +183,36 @@ button {
   z-index: -1;
 }
 
+#clip-layer > .maid-figure {
+  inset: auto;
+  z-index: 1;
+}
+
+.maid-room,
+.maid-breath,
+.maid-faces,
+.maid-mouth {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#clip-layer .maid-figure canvas {
+  position: absolute;
+  z-index: auto;
+}
+
+.maid-breath[data-moves] {
+  animation: maid-breathe 4.8s ease-in-out infinite;
+}
+
+@keyframes maid-breathe {
+  50% {
+    transform: scale(1.0015, 1.004);
+  }
+}
+
 #stage {
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
@@ -1533,6 +1563,27 @@ button {
 .place small {
   font-size: 0.88rem;
   color: var(--muse-ui-muted);
+}
+
+.maids,
+.maid-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.maid-notes p {
+  margin: 0;
+}
+
+.maid-portrait {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: cover;
+  background: var(--muse-ui-field);
+  border-radius: 34%;
 }
 
 .place:has(:checked) {

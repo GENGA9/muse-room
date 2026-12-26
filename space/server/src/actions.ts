@@ -63,6 +63,66 @@ const usageStateSchema = z.object({
   samples: z.array(usageSampleSchema),
 });
 
+const maidSchema = z.object({
+  id: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/),
+  name: z.string().trim().min(1).max(40),
+  revision: z.string().regex(/^[0-9a-f]{16}$/),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  face: z.object({
+    x: z.number().min(0).max(1),
+    y: z.number().min(0).max(1),
+    w: z.number().min(0).max(1),
+    h: z.number().min(0).max(1),
+  }),
+  credit: z.object({
+    source: z.string().nullable(),
+    author: z.string().nullable(),
+  }),
+});
+
+const listedMaidSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  revision: z.string(),
+  width: z.number(),
+  height: z.number(),
+  face: z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() }),
+  source: z.string().nullable(),
+  author: z.string().nullable(),
+  scenes: z.array(z.string()),
+});
+
+const brokenMaidSchema = z.object({
+  id: z.string(),
+  reason: z.string(),
+});
+
+interface ListedMaid {
+  id: string;
+  name: string;
+  revision: string;
+  width: number;
+  height: number;
+  face: { x: number; y: number; w: number; h: number };
+  source: string | null;
+  author: string | null;
+  scenes: string[];
+}
+
+interface BrokenMaid {
+  id: string;
+  reason: string;
+}
+
+interface MaidFiles {
+  id: string;
+  json: string | null;
+  files: string[];
+}
+
+const REQUIRED_MAID_SCENES = ["normal", "smile", "shy", "surprised", "sad", "angry"] as const;
+
 type TurnRow = typeof schema.roomTurns.$inferSelect;
 type SegmentRow = typeof schema.roomTurnSegments.$inferSelect;
 type SettingRow = typeof schema.roomSettings.$inferSelect;
@@ -94,6 +154,7 @@ function toTurn(row: TurnRow, segments: readonly SegmentRow[]) {
 const SETTING_KEYS = [
   "voice",
   "scene",
+  "maid",
   "usage",
   "reactions",
   "chat-seen",
@@ -110,6 +171,7 @@ type SettingKey = (typeof SETTING_KEYS)[number];
 const SETTING_MAX_LENGTH: Readonly<Record<SettingKey, number>> = {
   voice: 120,
   scene: 40,
+  maid: 160,
   usage: 120,
   reactions: 160,
   "chat-seen": 40,
@@ -171,6 +233,22 @@ function parseUsageJson(raw: string | null, now: number) {
   } catch {
     return emptyUsageState(now);
   }
+}
+
+function parseMaid({ id, json, files }: MaidFiles): { maid: ListedMaid } | { broken: BrokenMaid } {
+  const refuse = (reason: string) => ({ broken: { id, reason } });
+  let parsed;
+  try {
+    parsed = maidSchema.safeParse(JSON.parse(json ?? ""));
+  } catch {
+    return refuse("maid.json을 읽을 수 없습니다.");
+  }
+  if (!parsed.success || parsed.data.id !== id) return refuse("maid.json의 내용이 맞지 않습니다.");
+  const { name, revision, width, height, face, credit } = parsed.data;
+  const scenes = files.map((file) => file.slice(0, file.indexOf(".")));
+  const missing = REQUIRED_MAID_SCENES.filter((scene) => !scenes.includes(scene));
+  if (missing.length > 0) return refuse(`필수 그림이 빠졌습니다: ${missing.join(", ")}`);
+  return { maid: { id, name, revision, width, height, face, source: credit.source, author: credit.author, scenes } };
 }
 
 async function groupSegmentsByTurn(
@@ -522,6 +600,43 @@ export const Actions = {
       const now = Date.now();
       const raw = await ctx.executePrivileged(contracts.readUsage, {});
       return parseUsageJson(raw.found ? raw.json : null, now);
+    },
+  }),
+
+  listMaids: defineAction({
+    description: "VM 스크립트 register-maid.mjs가 shared/maids에 등록한 메이드 표정 그림 세트의 목록을 읽습니다.",
+    request: z.object({}),
+    response: z.object({
+      maids: z.array(listedMaidSchema),
+      broken: z.array(brokenMaidSchema),
+    }),
+    privileged: [contracts.listMaids],
+    async handler(ctx) {
+      const { entries } = await ctx.executePrivileged(contracts.listMaids, {});
+      const parsed = entries.map(parseMaid);
+      return {
+        maids: parsed.flatMap((entry: ReturnType<typeof parseMaid>) => ("maid" in entry ? [entry.maid] : [])),
+        broken: parsed.flatMap((entry: ReturnType<typeof parseMaid>) => ("broken" in entry ? [entry.broken] : [])),
+      };
+    },
+  }),
+
+  readMaidPicture: defineAction({
+    description: "등록된 메이드의 표정 그림 한 장을 읽어 base64로 반환합니다.",
+    request: z.object({
+      id: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/),
+      revision: z.string().regex(/^[0-9a-f]{16}$/),
+      scene: z.string().regex(/^(?:normal|smile|shy|surprised|sad|angry|talk|blink)$/),
+    }),
+    response: z.object({
+      found: z.boolean(),
+      type: z.string(),
+      data: z.string(),
+      problem: z.string().nullable(),
+    }),
+    privileged: [contracts.readMaidPicture],
+    async handler(ctx, args) {
+      return ctx.executePrivileged(contracts.readMaidPicture, args);
     },
   }),
 

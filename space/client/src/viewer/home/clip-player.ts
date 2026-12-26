@@ -5,7 +5,7 @@ import type { ClipManifest } from "./clip-manifest";
 import { ClipRotation } from "./clip-rotation";
 import type { ClipPart, ClipStep } from "./clip-scene";
 import { AHEAD_LIMIT_BYTES, chooseReleases, SHELF_LIMIT_BYTES } from "./clip-shelf";
-import { ClipSupply, DownloadMeter, type ReadFailure } from "./clip-supply";
+import { ClipSupply, DownloadMeter, SILENT_DOWNLOAD_MS, type ReadFailure } from "./clip-supply";
 import type { PoseBridge } from "./pose-bridge";
 import { findWayHome, forgetWay, type WayHome } from "./way-finder";
 
@@ -176,6 +176,7 @@ export class ClipPlayer {
   private depth = 1;
   private turn = 0;
   private readonly lifetime = new AbortController();
+  private playAttempt = new AbortController();
   private readonly supplies = new Map<HTMLVideoElement, ClipSupply>();
   private readonly unstarted: HTMLVideoElement[] = [];
   private loading = 0;
@@ -197,6 +198,7 @@ export class ClipPlayer {
   private study: AbortController | null = null;
   private headingHome: HTMLVideoElement | null = null;
   private frontClip = "";
+  private startup: { video: HTMLVideoElement; progressedAt: number } | null = null;
   private readonly pulses = new Map<HTMLVideoElement, Pulse>();
   private readonly meter = new DownloadMeter();
   private pulseTimer: number | undefined;
@@ -221,6 +223,9 @@ export class ClipPlayer {
       video.disablePictureInPicture = true;
       video.addEventListener("ended", () => this.finish(video));
       video.addEventListener("error", () => this.trouble(file, String(video.error?.code ?? "")));
+      video.addEventListener("progress", () => {
+        if (this.startup?.video === video) this.startup.progressedAt = performance.now();
+      });
       const url = typeof address === "string" ? new URL(file, address).href : address(file);
       this.supplies.set(video, this.supply(video, file, url));
       this.videos.set(file, video);
@@ -228,6 +233,7 @@ export class ClipPlayer {
       this.followPictures(video);
     }
     for (const [clip, { lines }] of manifest.clips) if (lines && (events.isExpected?.(clip) ?? true)) this.expected.add(clip);
+    document.addEventListener("visibilitychange", () => { this.startup = null; }, { signal: this.lifetime.signal });
     this.queueLoads();
     this.watchPulse();
     const playedOnce = bridge && !keepsWholeFiles ? [...manifest.clips.values()].filter(({ loop, lines }) => !loop && !lines) : [];
@@ -239,7 +245,9 @@ export class ClipPlayer {
     const source = step && this.sourceOf(step);
     if (step && source) return this.play(step, source.rotation.next(this.choicesOf(source)));
     this.turn++;
+    this.playAttempt.abort();
     this.wanted = null;
+    this.startup = null;
     window.clearTimeout(this.endingTimer);
     this.stayAway();
   }
@@ -328,6 +336,7 @@ export class ClipPlayer {
   dispose(): void {
     this.turn++;
     this.lifetime.abort();
+    this.playAttempt.abort();
     this.gesture?.abort();
     window.clearTimeout(this.retryTimer);
     window.clearTimeout(this.pulseTimer);
@@ -356,9 +365,12 @@ export class ClipPlayer {
 
   private async play(step: ClipStep, file: string): Promise<void> {
     const turn = ++this.turn;
+    this.playAttempt.abort();
+    const attempt = (this.playAttempt = new AbortController());
     this.study?.abort();
     window.clearTimeout(this.endingTimer);
     const video = this.videos.get(file)!;
+    if (video !== this.wanted) this.startup = null;
     this.wanted = video;
     this.gesture?.abort();
     this.finishFades();
@@ -371,7 +383,7 @@ export class ClipPlayer {
     const leavesOwnLines = leaving !== null && leaving !== this.endedVideo && this.isScripted(this.frontClip);
     const replays = video.ended || video === this.endedVideo;
     this.endedVideo = null;
-    const { signal } = this.lifetime;
+    const { signal } = attempt;
     const supply = this.supplies.get(video)!;
     if (this.keepsWholeFiles) {
       this.begin(video);
@@ -386,14 +398,16 @@ export class ClipPlayer {
     try {
       await video.play();
     } catch (error) {
+      attempt.abort();
       if (turn !== this.turn) return;
       this.noteRefusal(error);
       this.recover(step, file, error);
       return;
     }
-    if (pictured) this.tellsUnseenPictures = await pictured;
-    else if (video !== leaving && !firstFrameReady) await nextFrame(video, signal);
+    const told = pictured ? await pictured : null;
+    if (!pictured && video !== leaving && !firstFrameReady) await nextFrame(video, signal);
     if (turn !== this.turn) return this.restIfUnused(video);
+    if (told !== null) this.tellsUnseenPictures = told;
 
     if (video !== leaving) this.bringForward(video, leaving, continues, leavesOwnLines);
     this.frontClip = step.clip;
@@ -410,6 +424,7 @@ export class ClipPlayer {
       inTurn: (work) => void (this.downloads = this.downloads.then(work)),
       onRetrying: () => this.events.onRetrying?.(),
       onReloaded: (substitute) => {
+        if (this.startup?.video === video) this.startup = null;
         if (substitute) this.events.onSubstituted?.(substitute);
         if (this.wanted === video && this.step) void this.play(this.step, file);
       },
@@ -686,12 +701,15 @@ export class ClipPlayer {
     this.pulseTimer = window.setTimeout(() => {
       this.watchPulse();
       if (document.hidden) {
+        this.startup = null;
         for (const pulse of this.pulses.values()) pulse.aliveAt = performance.now();
         return;
       }
       const awaitsGesture = this.gesture !== null && !this.gesture.signal.aborted;
+      const starting = awaitsGesture ? null : this.watchStartup();
+      if (awaitsGesture) this.startup = null;
       for (const video of new Set([this.front, this.wanted])) {
-        if (!video || !video.src || video.ended || video === this.headingHome) continue;
+        if (!video || !video.src || video.ended || video === this.headingHome || video === starting) continue;
         const pulse = this.pulseOf(video);
         this.followTime(video, pulse);
         const quietMs = performance.now() - pulse.aliveAt;
@@ -703,6 +721,22 @@ export class ClipPlayer {
         if (!awaitsGesture) this.revive(video, quietMs);
       }
     }, PULSE_CHECK_MS);
+  }
+
+  private watchStartup(): HTMLVideoElement | null {
+    const video = this.wanted;
+    if (!video || video === this.front || video.networkState !== HTMLMediaElement.NETWORK_LOADING ||
+        !this.supplies.get(video)?.readsDirectly || video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      this.startup = null;
+      return null;
+    }
+    const now = performance.now();
+    if (this.startup?.video !== video) this.startup = { video, progressedAt: now };
+    if (now - this.startup.progressedAt >= SILENT_DOWNLOAD_MS) {
+      this.startup = null;
+      this.trouble(video.dataset.file!, "timeout");
+    }
+    return video;
   }
 
   private followTime(video: HTMLVideoElement, pulse: Pulse): void {
@@ -906,6 +940,10 @@ export class ClipPlayer {
       this.waysHome.delete(video);
     }
     const wasWanted = this.wanted === video;
+    if (wasWanted) {
+      this.turn++;
+      this.playAttempt.abort();
+    }
     this.discard(video);
     for (const source of this.sources.filter(({ files }) => files.includes(file))) {
       source.files = source.files.filter((other) => other !== file);
