@@ -182,10 +182,12 @@ async function startSpawn(ctx: Ctx, kind: "refresh" | "remove", targetId?: strin
   if (kind === "remove" && !target) return readState(ctx);
   let request: RoutineRequest;
   try {
-    [request] = await db.insert(roomRoutineRequests).values({
+    const [stored] = await db.insert(roomRoutineRequests).values({
       kind, targetId, content: target?.name, status: "running", createdAt: now, updatedAt: now,
       deadlineAt: now + WAIT_MS, baseRevision: state.revision,
     }).returning();
+    if (!stored) throw new Error("루틴 부탁을 저장하지 못했어요. 다시 눌러 주세요.");
+    request = stored;
   } catch (error) {
     if (!hasDbError(error, SLOT_TAKEN)) throw error;
     return readState(ctx);

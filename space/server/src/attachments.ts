@@ -1,5 +1,5 @@
 import { defineAction, z, type ActionsModule, type Ctx } from "@hatch/space-sdk";
-import { asc, eq, inArray, lt } from "drizzle-orm";
+import { asc, eq, inArray, lt, type SQL } from "drizzle-orm";
 import { quotableName } from "./prompt";
 import * as schema from "./schema";
 
@@ -178,7 +178,7 @@ function assertText(base64: string, bytes: number): void {
   if (text.includes("\0")) throw new Error("글 파일이 아닙니다.");
 }
 
-async function deleteUnsent(ctx: Ctx, which: unknown): Promise<void> {
+async function deleteUnsent(ctx: Ctx, which: SQL): Promise<void> {
   const db = ctx.db<typeof schema>();
   const found: { id: string }[] = await db.select({ id: schema.roomAttachments.id }).from(schema.roomAttachments).where(which);
   if (found.length === 0) return;

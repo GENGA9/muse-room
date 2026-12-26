@@ -267,8 +267,8 @@ node "<REPO>/scripts/sync-usage.mjs" --space "<SPACE>" --home "$VOICE_HOME" --on
 
 1. 0번의 'ssh 설정 링크 확인'을 실행한 뒤(`멈춤`이면 여기서 멈추고 보고) `git -C "$REPO_DIR" rev-parse HEAD`로 pull 전 커밋을 적어 두고 저장소를 최신화한다: `git -C "$REPO_DIR" pull --ff-only`
 2. `<REPO>/release.json`의 파일 해시를 확인한다.
-3. **덮어쓰기 전 복구용 백업을 만든다.** 용량 한도나 빌드 오류로 업데이트가 실패해도 쓰던 판을 바로 되돌릴 수 있게 `<SPACE>`의 `client/src`와 `server/src`를 새로 만든 빈 임시 폴더(예: `$HOME/.muse-room/space-backup-<날짜-시각>`)에 복사해 두고, 지금 통과해 있는 영상 단계 번호를 적어 둔다. 새 폴더에 백업하고 이전 백업은 지우지 않는다. 스페이스에 이미 게시돼 쓰던 판은 새 게시가 성공하기 전까지 그대로 남는다. 롤플레잉 이야기 가운데 압축하기 전 저장 내용이 100만 자를 넘는 것은 새 판이 압축해 저장하며, 이전 판으로 되돌리면 열리지 않는다. 지우지 말고 새 판을 다시 올린다. **설치된 판의 커밋**을 백업 폴더에 적는다. 보통은 pull 전 커밋이고, 이전 업데이트를 되돌렸던 설치라면 그때 적어 둔 커밋이다. `<SPACE>/.muse-room-stage`가 남아 있으면 백업 전에 **설치된 판의** `stage-videos.mjs`를 지금 통과해 있는 단계 번호로 다시 실행한다(다른 판의 스크립트를 쓰면 음성 이름표가 화면 코드와 맞지 않는다). 새로 만든 빈 폴더에 `git -C "$REPO_DIR" archive <설치된 판의 커밋> | tar -x -C <빈 폴더>`로 풀어 `<빈 폴더>/space/scripts/stage-videos.mjs`를 쓴다.
-4. 3번 표의 파일 중 `server/src/config.json`, `client/src/scene-media.ts`를 뺀 것(`client/src/line-voice.ts`·`emotion-voice.ts` 포함)과 새로 생긴 `drizzle/*.sql`만 복사한다. `client/src/media/`는 묶음에 없는 생성물이라 복사하지 않는다(6번의 `stage-videos.mjs`가 만든다). 옛 `client/src/line-voice/`·`emotion-voice/`·`scene-voice/` 폴더는 6번의 `stage-videos.mjs`가 걷어 낸다. `<SPACE>/shared/prerecorded-voice/`는 지우지 않는다. `client/src/viewer/`, `server/src/roleplay/`, `client/src/art/`는 묶음에서 온 파일만 있는 폴더이므로 겹쳐 쓰지 말고 `<SPACE>`의 폴더를 지운 뒤 새로 복사한다(겹쳐 쓰면 새 판에서 없어진 파일이 남는다. 예: `client/src/viewer/home/http-transport.ts`). `client/src/roleplay-art.ts`도 함께 복사한다(`<REPO>`에 `art/`가 없으면 그림이 없는 판이므로 `roleplay-art.ts`만 복사한다). 설치할 때 `Duplicate identifier` 때문에 지웠던 `client/src/media-types.d.ts`는 다시 복사되므로, 빌드에서 같은 오류가 나면 다시 지운다. 롤플레잉이 처음 들어가는 업데이트에서는 `drizzle/0003_muse_roleplay.sql`이 새 파일이며, `server/src/roleplay/` 폴더 전체와 `server/src/roleplay-actions.ts`·`roleplay-core.ts`를 빠뜨리지 않는다. `server/src/roleplay-card-pack.ts`는 시나리오 카드 데이터라 업데이트할 때마다 다시 복사한다(빠지면 빌드가 실패한다). 대화 첨부가 처음 들어가는 업데이트에서는 `drizzle/0004_muse_attachments.sql`이 새 파일이며 `server/src/attachments.ts`를 빠뜨리지 않는다. 이미 적용된 `0002`·`0003`은 다시 넣거나 고치지 않는다.
+3. **덮어쓰기 전 복구용 백업을 만든다.** 용량 한도나 빌드 오류로 업데이트가 실패해도 쓰던 판을 바로 되돌릴 수 있게 `<SPACE>`의 `client/src`와 `server/src`를 새로 만든 빈 임시 폴더(예: `$HOME/.muse-room/space-backup-<날짜-시각>`)에 복사해 두고, 지금 통과해 있는 영상 단계 번호를 적어 둔다. 새 폴더에 백업하고 이전 백업은 지우지 않는다. 스페이스에 이미 게시돼 쓰던 판은 새 게시가 성공하기 전까지 그대로 남는다. 롤플레잉 이야기 가운데 압축하기 전 저장 내용이 100만 자를 넘는 것은 새 판이 압축해 저장하며, 이전 판으로 되돌리면 열리지 않는다. 지우지 말고 새 판을 다시 올린다. **설치된 판의 커밋**을 백업 폴더에 적는다. 보통은 pull 전 커밋이고, 이전 업데이트를 되돌렸던 설치라면 그때 적어 둔 커밋이다(저장소는 이미 더 새 판까지 받아져 있을 수 있으므로 pull 전 커밋을 그대로 쓰지 않는다). `<SPACE>/.muse-room-stage`가 남아 있으면 백업 전에 **설치된 판의** `stage-videos.mjs`를 지금 통과해 있는 단계 번호로 다시 실행한다(다른 판의 스크립트를 쓰면 음성 이름표가 화면 코드와 맞지 않는다). 새로 만든 빈 폴더에 `git -C "$REPO_DIR" archive <설치된 판의 커밋> | tar -x -C <빈 폴더>`로 풀어 `<빈 폴더>/space/scripts/stage-videos.mjs`를 쓴다. **백업한 뒤 4번으로 가기 전에 아래 '캐릭터 보존 검사'를 하고, 종료 코드가 0이 아니면 아무것도 덮어쓰지 않는다.**
+4. 3번 표의 파일 중 `server/src/config.json`, `client/src/scene-media.ts`를 뺀 것(`client/src/line-voice.ts`·`emotion-voice.ts` 포함)과 새로 생긴 `drizzle/*.sql`만 복사한다. `client/src/media/`는 묶음에 없는 생성물이라 복사하지 않는다(6번의 `stage-videos.mjs`가 만든다). 옛 `client/src/line-voice/`·`emotion-voice/`·`scene-voice/` 폴더는 6번의 `stage-videos.mjs`가 걷어 낸다. `<SPACE>/shared/prerecorded-voice/`는 지우지 않는다. `client/src/viewer/`, `server/src/roleplay/`, `client/src/art/`는 원래 묶음에서 온 파일만 있는 폴더이므로(직접 고치거나 추가한 파일은 보존 검사가 찾아낸다) 겹쳐 쓰지 말고 `<SPACE>`의 폴더를 지운 뒤 새로 복사한다(겹쳐 쓰면 새 판에서 없어진 파일이 남는다. 예: `client/src/viewer/home/http-transport.ts`). `client/src/roleplay-art.ts`도 함께 복사한다(`<REPO>`에 `art/`가 없으면 그림이 없는 판이므로 `roleplay-art.ts`만 복사한다). 설치할 때 `Duplicate identifier` 때문에 지웠던 `client/src/media-types.d.ts`는 다시 복사되므로, 빌드에서 같은 오류가 나면 다시 지운다. 롤플레잉이 처음 들어가는 업데이트에서는 `drizzle/0003_muse_roleplay.sql`이 새 파일이며, `server/src/roleplay/` 폴더 전체와 `server/src/roleplay-actions.ts`·`roleplay-core.ts`를 빠뜨리지 않는다. `server/src/roleplay-card-pack.ts`는 시나리오 카드 데이터라 업데이트할 때마다 다시 복사한다(빠지면 빌드가 실패한다). 대화 첨부가 처음 들어가는 업데이트에서는 `drizzle/0004_muse_attachments.sql`이 새 파일이며 `server/src/attachments.ts`를 빠뜨리지 않는다. 이미 적용된 `0002`·`0003`은 다시 넣거나 고치지 않는다. 업데이트를 되돌렸던 설치에는 `<SPACE>/drizzle/`에 `0004`·`0005`가 남아 있을 수 있다. 새 판의 파일과 `cmp`로 비교해 같으면 그대로 두고, 적용됐는지는 마이그레이션 기록으로 확인해 이미 적용된 것은 다시 적용하지 않는다. 내용이 다르면 멈추고 보고한다.
 5. **`server/src/config.json`은 8번의 `spaceSlug` 추가 외에 기존 값을 유지한다.** 이미 적용된 `drizzle/*.sql`, 틀 파일, `theme.css`의 스캔 제한, DB의 대화·롤플레잉·첨부·설정 데이터도 유지한다. 이전에 저장된 장면이 가까이(`close`)나 옛 엎드린 자세(`prone`)였더라도 화면은 앉은 자세로 열리며 다른 저장 값은 바뀌지 않는다. 설정에서 '엎드린 자세'를 새로 고르면 `prone-v2`로 저장되어 그때부터 유지된다.
 6. **`stage-videos.mjs`를 반드시 다시 실행하고, 업데이트에서도 0 → 1 → 2 → 3 순서로 단계별로 확인한다.** 4번에서 복사한 `client/src/line-voice.ts`·`emotion-voice.ts`는 빈 표라서 실행하지 않으면 짧은 대사가 자막만 나오고 감정 소리가 나지 않는다. 새 클라이언트·서버를 복사한 뒤 각 단계에서 `stage-videos.mjs`를 실행하면 옛 음성 폴더를 걷어 내고 음성을 `<SPACE>/shared/prerecorded-voice/`에 놓는다. **첫 게시 전에 7번(음성 데몬 다시 켜기)과 8번(`scriptsDir` 확인)을 먼저 한다.** 그다음 단계마다 `stage-videos.mjs` 실행 → 9번대로 빌드·게시 → 화면 재생 확인(0단계는 영상 없이 방이 열리는지)을 하고, 통과한 단계 번호를 적은 뒤 다음 단계로 넘어간다. 목표 단계는 기본 3단계다(앉은 장면만 둘 때는 2단계에서 끝내고, 레거시 가까이 모드를 계속 쓸 때만 4단계까지 간다). 낮은 단계를 게시하는 동안 게시된 화면에는 그 단계의 영상만 나온다. `<REPO>/scripts/`는 저장소에서 바로 쓰므로 복사하지 않는다.
    ```sh
@@ -288,10 +288,52 @@ node "<REPO>/scripts/sync-usage.mjs" --space "<SPACE>" --home "$VOICE_HOME" --on
    ```
    `VOICE_HOME`은 `<SPACE>/server/src/config.json`의 `install.voiceHome` 값이다. 가운데 줄은 옛 데몬이 완전히 끝날 때까지 기다린다(끝나는 중에 `--setup`을 실행하면 실패한다). 다른 포트(`--port`)로 켰다면 그 포트를 쓴다. 데몬이 없어 연결이 거부되면 그대로 다음 명령을 실행한다. `sync-usage.mjs --daemon`을 켜 두었다면 그 프로세스도 끄고 다시 켠다.
 8. 롤플레잉 음성은 새 `speak-turn.mjs`의 `--roleplay` 옵션이 필요하므로 `server/src/config.json`의 `install.scriptsDir`가 1번에서 최신화한 `<REPO>/scripts`를 가리키는지 확인한다. 루틴 창을 처음 넣는 업데이트에서는 `server/src/routines.ts`와 `drizzle/0005_muse_routines.sql`의 복사를 확인하고, 3번의 방법으로 기존 `server/src/config.json`에 `spaceSlug`만 추가한다. 설치 틀에 마이그레이션 목록 파일이 있으면 `0004`와 같은 방식으로 `0005`를 등록한다. `statement-breakpoint` 사이에 있는 트리거 본문은 하나의 SQL 문으로 적용돼야 한다.
-9. 6번의 각 단계에서 빌드·게시한다. 화면 코드(`client/src/viewer/`)의 `.ts` 파일 첫 줄 `// @ts-nocheck`는 묶음을 만들 때 넣은 것이다. 이전 설치에서 손으로 넣은 `// @ts-nocheck`는 새 파일로 덮어쓰면 되고 따로 지우거나 다시 넣을 필요가 없다. 그 밖의 파일에서 타입 오류가 나면 지시문을 넣어 덮지 말고 전문을 보고한다. **빌드가 실패하면**(4번의 `media-types.d.ts` 중복 선언만 난 경우는 제외) 되돌리기 전에 빌드가 쓰는 타입 검사를 서버와 클라이언트 모두 끝까지 돌려 오류를 전부 모아 그대로 보고한다(한 번에 하나씩만 발견해 여러 번 오가지 않게 한다). 이때 파일은 고치지 않는다. 그런 다음 `<SPACE>`의 `client/src`·`server/src`를 지우고 3번에서 백업해 둔 두 폴더를 복사해 되돌린다(용량 때문이면 10번을 따른다). 타입 검사를 돌리는 방법을 모르면 모른다고 적고 타입 검사 없이 되돌린다. 이번 업데이트에서 새 판을 한 번이라도 게시했으면, 되돌린 뒤 다시 빌드·게시해 쓰던 판이 재생되는지 확인한다. **되돌릴 때 새 `stage-videos.mjs`를 실행하지 않는다.** 백업에는 그때의 생성 파일까지 들어 있어 그대로 복사하면 된다. 백업 대신 설치된 판의 커밋에서 클라이언트·서버를 다시 복사해 되돌리는 경우에만 3번의 방법으로 푼 그 판의 `stage-videos.mjs`를 같은 단계로 실행한다. `<SPACE>/shared/prerecorded-voice/`는 그대로 둔다. 백업을 복사한 뒤 `<SPACE>/.muse-room-stage`가 남아 있으면 지우고(남겨 두면 다음 실행이 새 판의 생성 파일을 되살린다), 지금 설치된 판의 커밋을 보고하고 백업 폴더에 남긴다.
-10. **용량 때문에 업데이트 빌드·게시·재생이 1단계 이상에서 실패하면**: 실패한 상태로 다시 게시하지 않는다(마지막으로 성공한 게시가 그대로 남는다). 먼저 6번에서 직전에 통과한 단계 번호로 `stage-videos.mjs`를 다시 실행해 빌드·게시·재생을 확인한다. 통과하면 그 단계에서 멈추고 실패한 단계·`totalBytes`·`largestFile`·오류 문구를 보고한다. 실제 스페이스에서는 3단계까지 확인됐고(2026-12-26, `d3a18b6` 판) 4단계는 확인한 적이 없다. 2단계에서 막혀 1단계에 머물면 앉은 자세 대기 영상만 남으므로, 업데이트 전에 2단계 이상을 쓰고 있었다면 그 사실을 알리고 3번의 백업(이전 판)으로 되돌릴지 사용자에게 묻는다. 백업이 되돌리는 것은 `client/src`·`server/src`뿐이고 DB의 대화와 이야기는 그대로 남는다(새 판에서 시작한 이야기도 이전 판에서 열린다. 다만 압축하기 전 저장 내용이 100만 자를 넘어 새 판이 압축해 저장한 이야기는 이전 판에서 열리지 않으므로, 지우지 말고 새 판을 다시 올린다). 그래도 실패하면 `<SPACE>`의 `client/src`·`server/src`를 지우고 3번에서 백업해 둔 두 폴더를 그 자리에 복사해 로컬 폴더까지 쓰던 판으로 되돌린 뒤(지우지 않고 겹쳐 쓰면 새 판의 파일이 남아 옛 `schema.ts`와 타입이 맞지 않는다), 다시 빌드·게시해 쓰던 판이 재생되는지 확인한 뒤 실패한 단계·`totalBytes`·`largestFile`·오류 문구를 보고한다. 이때도 9번 끝의 되돌린 뒤 처리(새 스크립트 실행 금지, `.muse-room-stage` 지우기, 설치된 판의 커밋 남기기)를 한다.
-11. 목표 단계까지 게시와 재생 확인이 끝나면 이번에 만든 임시 백업을 지우고(낮은 단계에서 멈췄거나 되돌렸으면 지우지 말고 위치를 보고한다) `7. 동작 확인 및 보고 항목`의 `할 일 확인`과 `롤플레잉 확인`을 한 번 한다.
+9. 6번의 각 단계에서 빌드·게시한다. 화면 코드(`client/src/viewer/`)의 `.ts` 파일 첫 줄 `// @ts-nocheck`는 묶음을 만들 때 넣은 것이다. 이전 설치에서 손으로 넣은 `// @ts-nocheck`는 새 파일로 덮어쓰면 되고 따로 지우거나 다시 넣을 필요가 없다. 그 밖의 파일에서 타입 오류가 나면 지시문을 넣어 덮지 말고 전문을 보고한다. **빌드가 실패하면**(4번의 `media-types.d.ts` 중복 선언만 난 경우는 제외) 되돌리기 전에 빌드가 쓰는 타입 검사를 서버와 클라이언트 모두 끝까지 돌려 오류를 전부 모아 그대로 보고한다(한 번에 하나씩만 발견해 여러 번 오가지 않게 한다). 이때 파일은 고치지 않는다. 그런 다음 `<SPACE>`의 `client/src`·`server/src`를 지우고 3번에서 백업해 둔 두 폴더를 복사해 되돌린다(용량 때문이면 10번을 따른다). 타입 검사를 돌리는 방법을 모르면 모른다고 적고 타입 검사 없이 되돌린다. **되돌리기(`client/src`·`server/src`를 지우기) 직전과 되돌린 뒤에 '캐릭터 보존 검사'를 한다.** 이번 업데이트에서 새 판을 한 번이라도 게시했으면, 되돌린 뒤 다시 빌드·게시해 쓰던 판이 재생되는지 확인한다. **되돌릴 때 새 `stage-videos.mjs`를 실행하지 않는다.** 백업에는 그때의 생성 파일까지 들어 있어 그대로 복사하면 된다. 백업 대신 설치된 판의 커밋에서 클라이언트·서버를 다시 복사해 되돌리는 경우에만 3번의 방법으로 푼 그 판의 `stage-videos.mjs`를 같은 단계로 실행한다. `<SPACE>/shared/prerecorded-voice/`는 그대로 둔다. 백업을 복사한 뒤 `<SPACE>/.muse-room-stage`가 남아 있으면 지우고(남겨 두면 다음 실행이 새 판의 생성 파일을 되살린다), 지금 설치된 판의 커밋을 보고하고 백업 폴더에 남긴다.
+10. **용량 때문에 업데이트 빌드·게시·재생이 1단계 이상에서 실패하면**: 실패한 상태로 다시 게시하지 않는다(마지막으로 성공한 게시가 그대로 남는다). 먼저 6번에서 직전에 통과한 단계 번호로 `stage-videos.mjs`를 다시 실행해 빌드·게시·재생을 확인한다. 통과하면 그 단계에서 멈추고 실패한 단계·`totalBytes`·`largestFile`·오류 문구를 보고한다. 실제 스페이스에서는 3단계까지 확인됐고(2026-12-26, `d3a18b6` 판) 4단계는 확인한 적이 없다. 2단계에서 막혀 1단계에 머물면 앉은 자세 대기 영상만 남으므로, 업데이트 전에 2단계 이상을 쓰고 있었다면 그 사실을 알리고 3번의 백업(이전 판)으로 되돌릴지 사용자에게 묻는다. 백업이 되돌리는 것은 `client/src`·`server/src`뿐이고 DB의 대화와 이야기는 그대로 남는다(새 판에서 시작한 이야기도 이전 판에서 열린다. 다만 압축하기 전 저장 내용이 100만 자를 넘어 새 판이 압축해 저장한 이야기는 이전 판에서 열리지 않으므로, 지우지 말고 새 판을 다시 올린다). 그래도 실패하면 `<SPACE>`의 `client/src`·`server/src`를 지우고 3번에서 백업해 둔 두 폴더를 그 자리에 복사해 로컬 폴더까지 쓰던 판으로 되돌린 뒤(지우지 않고 겹쳐 쓰면 새 판의 파일이 남아 옛 `schema.ts`와 타입이 맞지 않는다), 다시 빌드·게시해 쓰던 판이 재생되는지 확인한 뒤 실패한 단계·`totalBytes`·`largestFile`·오류 문구를 보고한다. 이때도 9번의 되돌리기 전후 '캐릭터 보존 검사'와 9번 끝의 되돌린 뒤 처리(새 `stage-videos.mjs` 실행 금지, `.muse-room-stage` 지우기, 설치된 판의 커밋 남기기)를 한다.
+11. 목표 단계까지 게시와 재생 확인이 끝나면 '캐릭터 보존 검사'의 업데이트 뒤 대조를 하고, 이상이 없으면 이번에 만든 임시 백업(`space-backup-…`)을 지우고(낮은 단계에서 멈췄거나 되돌렸거나 대조에 이상이 있으면 지우지 말고 위치를 보고한다. 보존 검사의 `space-keep-…` 폴더는 어떤 경우에도 지우지 않는다) `7. 동작 확인 및 보고 항목`의 `할 일 확인`과 `롤플레잉 확인`을 한 번 한다.
 12. `<SPACE>/shared/maids/`는 사용자가 등록한 메이드 그림과 표정 영상이다. 업데이트할 때 지우거나 옮기지 않는다. 폴더가 없으면 그대로 두어도 된다(등록 스크립트가 만든다).
+
+### 캐릭터 보존 검사
+
+등록한 세트(`<SPACE>/shared/maids/`)와, 화면·서버 코드나 그림을 직접 고쳐 넣은 캐릭터를 잃지 않게 하는 검사다. `<SPACE>`는 읽기만 하고, 설치된 판의 원본과 다른 파일을 찾아 스페이스 밖의 `--keep` 폴더에 복사한다.
+
+**덮어쓰기 전:**
+
+```sh
+KEEP="$HOME/.muse-room/space-keep-$(date +%Y%m%d-%H%M%S)"
+node "<REPO>/scripts/inspect-space.mjs" --space "<SPACE>" --repo "$REPO_DIR" --installed "<설치된 판의 커밋>" --keep "$KEEP"
+echo "종료 코드 $?"
+```
+
+설치된 판의 커밋을 적어 둔 곳이 없으면 `--installed`를 뺀다. 파일이 가장 비슷한 판을 스크립트가 찾아 `installed`에 적으니 그 값을 보고한다.
+
+| 종료 코드 | 뜻 | 할 일 |
+| --- | --- | --- |
+| 0 | 사라질 파일이 없음 | 이어서 진행한다. `outside`(업데이트가 건드리지 않는 추가 파일)와 `settings`(`config.json`에서 달라진 값)는 보고에 적는다 |
+| 3 | 업데이트로 사라질 파일이 있음(`atRisk`) | **덮어쓰지 않고 멈춘다.** 아래 '사라질 파일이 나오면'을 따른다 |
+| 4 | `--installed`에 적은 판이 실제 설치와 맞지 않음 | 보관한 것이 없다. 적어 둔 기록을 다시 확인하고 맞는 커밋으로 다시 실행한다 |
+| 1 | 검사 실패 | 멈추고 오류 문구를 그대로 보고한다. 저장소에 그 커밋이 없다는 문구면 거기 적힌 `fetch`를 한 번만 하고 다시 실행한다 |
+
+**사라질 파일이 나오면(종료 코드 3):**
+
+1. `$KEEP/changed/`(지금 파일)와 `$KEEP/original/`(설치된 판의 원본)을 비교해 파일마다 무엇을 바꾼 것인지, 어떤 캐릭터의 것인지 적는다. 모르면 모른다고 적는다.
+2. 사용자에게 파일 목록과 캐릭터 이름, 새 판의 등록 방식으로 옮길 수 있는지를 알리고 답을 기다린다. **답을 받기 전에는 등록도 덮어쓰기도 하지 않는다.**
+3. 옮길 수 있고 사용자가 좋다고 하면 MAID-PROMPT.md의 '코드에 직접 넣었던 캐릭터 옮기기'대로 등록한다. 옮길 수 없는 것은 이유를 알린다.
+4. 사용자가 그 파일들을 덮어써도 된다고 한 뒤에만 4번으로 간다. 고친 코드를 새 판에 손으로 합치지 않는다.
+
+**업데이트 뒤와 되돌린 뒤:**
+
+```sh
+node "<REPO>/scripts/inspect-space.mjs" --space "<SPACE>" --repo "$REPO_DIR" --installed "<지금 깔려 있는 판의 커밋>" --against "$KEEP/record.json"
+echo "종료 코드 $?"
+```
+
+- 종료 코드 5면 등록한 세트가 없어지거나 달라졌거나(`lostMaidFiles`·`changedMaidFiles`) 보관한 파일이 달라진 것이다(`damagedCopies`). 아무것도 지우지 말고 보고한다. 등록한 세트의 사본은 `$KEEP/maids/`에 있다.
+- 되돌린 뒤에는 `customFilesNotInPlace`가 빈 목록이어야 한다. 남아 있으면 직접 고쳤던 파일이 돌아오지 않은 것이니 그 목록을 보고한다. 업데이트 뒤에는 사용자가 덮어써도 된다고 한 파일만 나온다.
+- 3이면 앞선 기록에 없던 파일이 새로 고쳐진 것이다(`unrecordedAtRisk`). 그 목록을 보고한다.
+- 되돌리기 직전에는 **새 폴더로** 덮어쓰기 전 명령을 한 번 더 실행한다(`--installed`에는 새 판의 커밋). 새 판을 쓰는 동안 고친 파일이 있으면 3이 나오므로 되돌리기 전에 멈추고 알린다.
+- 세트는 그대로인데 설정의 '메이드' 목록에 안 보이면 `artifact.invoke_action`으로 `listMaids`를 불러 `maids`의 id와 `broken`의 id·이유를 그대로 적는다. 이 판부터는 폴더 이름이 규칙에 맞지 않거나 `maid.json`이 없는 폴더도 `broken`에 이유가 나온다. 옛 판은 그런 폴더를 말없이 빼므로 검사 출력의 `maids`에 있는 `problem`을 적는다. 손으로 고치지 않는다.
+- `$KEEP` 폴더는 지우지 않고 위치를 보고한다.
 
 ## 9. 메이드 교체
 
@@ -340,6 +382,6 @@ VM의 `ffmpeg`와 `ffprobe`를 쓴다. 다시 빌드하거나 게시하지 않�
 | 추가 부탁이 `채팅에 붙여 주세요`에 남음 | 채팅에서 호출한 slug, 부탁 번호와 `claimRoutineChat` 응답 | 설치의 `space.json` slug와 `config.json`의 `spaceSlug`를 대조한다. 사용자의 뮤즈 채팅에서 승인 후 `cron.add`와 `saveRoutineChat`을 진행한다. 스페이스에서 깨운 에이전트의 `cron.add`는 채팅 소유자 오류가 난다 |
 | 삭제 실패 또는 채팅 작업 중 답이 끊김 | 화면 이유, `saveRoutineTask`·`saveRoutineChat`의 결과 | 삭제 답변이 없거나 실패하면 할 일 창의 채팅 문구로 같은 ID를 확인한다. 이미 없는 ID는 다시 지우지 않는다. 채팅에서 실제 변경 뒤 저장 응답을 놓쳤다면 `새로 고침`으로 먼저 실제 목록을 확인한다 |
 | 뮤즈가 `사진을 열어 보지 못했다`고 답함 | 작업 기록의 `viewAttachment` 결과 | `reason`이 `unavailable`이면 이 스페이스에 `ctx.inference`가 없는 것이다. `timeout`·`failed`·`schema`면 `detail`을 그대로 보고한다. 코드를 추측으로 고치지 않는다 |
-| 메이드가 목록에 없거나 고를 수 없다고 나옴 | 설정 '메이드' 아래 문구, `<SPACE>/shared/maids/<id>/maid.json` | 폴더를 손으로 고치지 말고 문구를 그대로 적은 뒤, 작업 폴더에서 `register-maid.mjs --check`로 검사하고 사용자 확인 뒤 `--replace`로 다시 등록 |
+| 메이드가 목록에 없거나 고를 수 없다고 나옴 | 설정 '메이드' 아래 문구, `listMaids`의 `broken`, `<SPACE>/shared/maids/<id>/maid.json` | 8번 '캐릭터 보존 검사' 출력의 `maids`에서 `problem`을 본다. 폴더를 손으로 고치지 말고 문구를 그대로 적은 뒤, 작업 폴더에서 `register-maid.mjs --check`로 검사하고 사용자 확인 뒤 `--replace`로 다시 등록 |
 | 메이드의 표정 영상이 나오지 않고 그림만 보임 | `add-maid-clip.mjs --list`의 `have`, 기기의 '동작 줄이기'와 저전력 모드 | `have`에 없으면 넣지 않은 것이다. 그림 세트를 새로 등록했으면 옛 영상은 쓰지 않는다. 동작 줄이기가 켜져 있으면 그림이 정상이고, 저전력 모드면 화면을 한 번 누른다 |
 | `EROFS` 쓰기 오류 | `server/src/privileged.ts` | 액션은 `shared/`를 읽기만 한다. 쓰기는 VM 스크립트에서만 |

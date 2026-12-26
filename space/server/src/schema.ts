@@ -54,7 +54,7 @@ export const roleplayWorlds = sqliteTable("roleplay_worlds", {
 
 export const roomAttachments = sqliteTable("room_attachments", {
   id: text("id").primaryKey(),
-  kind: text("kind").notNull(),
+  kind: text("kind", { enum: ["image", "text"] }).notNull(),
   name: text("name").notNull(),
   mime: text("mime").notNull(),
   bytes: integer("bytes").notNull(),

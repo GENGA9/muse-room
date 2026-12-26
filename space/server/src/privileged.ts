@@ -52,6 +52,7 @@ export const contracts = definePrivilegedContracts({
           clipFiles: z.array(z.string()),
         }),
       ),
+      skipped: z.array(z.object({ id: z.string(), reason: z.string() })),
     }),
     timeoutMs: 10_000,
   },
@@ -122,8 +123,8 @@ function currentStatus(filePath: string, since: number | undefined): string | nu
 
 const MAID_ID = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 const MAID_REVISION = /^[0-9a-f]{16}$/;
-const MAID_PICTURE = /^(?:normal|smile|shy|surprised|sad|angry|talk|blink)\.(?:png|jpeg|webp)$/;
-const MAID_PICTURE_TYPES = ["png", "jpeg", "webp"];
+const MAID_PICTURE = /^(?:normal|smile|shy|surprised|sad|angry|talk|blink)\.(?:png|jpeg|jpg|webp)$/;
+const MAID_PICTURE_TYPES = ["png", "jpeg", "jpg", "webp"];
 const MAX_MAIDS = 60;
 const MAX_MAID_JSON_BYTES = 16 * 1024;
 const MAX_PICTURE_BYTES = 8 * 1024 * 1024;
@@ -133,10 +134,10 @@ const MAX_CLIPS_JSON_BYTES = 16 * 1024;
 
 const maidsDirectory = () => join(process.cwd(), "shared", "maids");
 
-function namesIn(directory: string, kind: "file" | "directory"): string[] {
+function filesIn(directory: string): string[] {
   try {
     return readdirSync(directory, { withFileTypes: true })
-      .filter((entry) => (kind === "file" ? entry.isFile() : entry.isDirectory()))
+      .filter((entry) => entry.isFile())
       .map((entry) => entry.name)
       .sort();
   } catch {
@@ -157,12 +158,30 @@ function revisionOf(json: string): string | null {
   }
 }
 
+function maidFolderNames(): string[] {
+  try {
+    return readdirSync(maidsDirectory(), { withFileTypes: true })
+      .filter((entry) => !entry.isFile() && !entry.name.startsWith("."))
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function unusableFolder(name: string): string | null {
+  const home = join(maidsDirectory(), name);
+  if (!lstatSync(home, { throwIfNoEntry: false })?.isDirectory()) return "실제 폴더가 아니라 링크라서 읽지 않습니다.";
+  if (!MAID_ID.test(name)) return "폴더 이름은 영어 소문자·숫자·붙임표(-) 1~32자여야 합니다.";
+  return existsSync(join(home, "maid.json")) ? null : "maid.json이 없습니다.";
+}
+
 function maidEntry(id: string) {
   const home = join(maidsDirectory(), id);
   const manifest = join(home, "maid.json");
-  const json = sizeOf(manifest) <= MAX_MAID_JSON_BYTES ? readOptionalText(manifest) : null;
+  const json = sizeOf(manifest) <= MAX_MAID_JSON_BYTES ? (readOptionalText(manifest)?.replace(/^\uFEFF/, "") ?? null) : null;
   const revision = json === null ? null : revisionOf(json);
-  const files = revision === null ? [] : namesIn(join(home, revision), "file").filter((name) => MAID_PICTURE.test(name));
+  const files = revision === null ? [] : filesIn(join(home, revision)).filter((name) => MAID_PICTURE.test(name));
   return { id, json, files, ...maidClips(home, revision) };
 }
 
@@ -170,7 +189,7 @@ function maidClips(home: string, revision: string | null) {
   const folder = revision === null ? null : join(home, "clips", revision);
   const manifest = folder && join(folder, "clips.json");
   const clipsJson = manifest && sizeOf(manifest) <= MAX_CLIPS_JSON_BYTES ? readOptionalText(manifest) : null;
-  const clipFiles = folder && clipsJson !== null ? namesIn(folder, "file").filter((name) => MAID_CLIP.test(name)) : [];
+  const clipFiles = folder && clipsJson !== null ? filesIn(folder).filter((name) => MAID_CLIP.test(name)) : [];
   return { clipsJson, clipFiles };
 }
 
@@ -231,10 +250,18 @@ export const handlers = definePrivilegedHandlers(contracts, {
   },
 
   async listMaids() {
-    const ids = namesIn(maidsDirectory(), "directory").filter(
-      (name) => MAID_ID.test(name) && existsSync(join(maidsDirectory(), name, "maid.json")),
-    );
-    return { entries: ids.slice(0, MAX_MAIDS).map(maidEntry) };
+    const names = maidFolderNames();
+    const usable = names.filter((name) => unusableFolder(name) === null);
+    return {
+      entries: usable.slice(0, MAX_MAIDS).map(maidEntry),
+      skipped: [
+        ...names.flatMap((id) => {
+          const reason = unusableFolder(id);
+          return reason === null ? [] : [{ id, reason }];
+        }),
+        ...usable.slice(MAX_MAIDS).map((id) => ({ id, reason: `메이드는 ${MAX_MAIDS}명까지만 보입니다.` })),
+      ],
+    };
   },
 
   async readMaidPicture({ id, revision, scene }) {

@@ -86,7 +86,7 @@ const usageStateSchema = z.object({
   samples: z.array(usageSampleSchema),
 });
 
-const maidSchema = z.object({
+const maidFields = {
   id: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/),
   name: z.string().trim().min(1).max(40),
   revision: z.string().regex(/^[0-9a-f]{16}$/),
@@ -99,10 +99,11 @@ const maidSchema = z.object({
     h: z.number().min(0).max(1),
   }),
   credit: z.object({
-    source: z.string().nullable(),
-    author: z.string().nullable(),
-  }),
-});
+    source: z.string().nullable().optional(),
+    author: z.string().nullable().optional(),
+  }).nullable().optional(),
+};
+const maidSchema = z.object(maidFields);
 
 const maidClipsSchema = z.object({
   pictures: z.string().regex(/^[0-9a-f]{16}$/),
@@ -335,18 +336,23 @@ function parseMaidClips(pictures: string, json: string | null, files: readonly s
 
 function parseMaid({ id, json, files, clipsJson, clipFiles }: MaidFiles): { maid: ListedMaid } | { broken: BrokenMaid } {
   const refuse = (reason: string) => ({ broken: { id, reason } });
-  let parsed;
+  let written;
   try {
-    parsed = maidSchema.safeParse(JSON.parse(json ?? ""));
+    written = JSON.parse(json ?? "");
   } catch {
     return refuse("maid.json을 읽을 수 없습니다.");
   }
-  if (!parsed.success || parsed.data.id !== id) return refuse("maid.json의 내용이 맞지 않습니다.");
+  const parsed = maidSchema.safeParse(written);
+  if (!parsed.success) {
+    const wrong = Object.entries(maidFields).filter(([field, rule]) => !rule.safeParse(written?.[field]).success);
+    return refuse(`maid.json의 내용이 맞지 않습니다: ${wrong.map(([field]) => field).join(", ")}`);
+  }
+  if (parsed.data.id !== id) return refuse(`maid.json의 id(${parsed.data.id})가 폴더 이름과 다릅니다.`);
   const { name, revision, width, height, face, credit } = parsed.data;
   const scenes = files.map((file) => file.slice(0, file.indexOf(".")));
   const missing = REQUIRED_MAID_SCENES.filter((scene) => !scenes.includes(scene));
   if (missing.length > 0) return refuse(`필수 그림이 빠졌습니다: ${missing.join(", ")}`);
-  return { maid: { id, name, revision, width, height, face, source: credit.source, author: credit.author, scenes, ...parseMaidClips(revision, clipsJson, clipFiles) } };
+  return { maid: { id, name, revision, width, height, face, source: credit?.source ?? null, author: credit?.author ?? null, scenes, ...parseMaidClips(revision, clipsJson, clipFiles) } };
 }
 
 async function groupSegmentsByTurn(
@@ -905,11 +911,11 @@ export const Actions = {
     }),
     privileged: [contracts.listMaids],
     async handler(ctx) {
-      const { entries } = await ctx.executePrivileged(contracts.listMaids, {});
+      const { entries, skipped } = await ctx.executePrivileged(contracts.listMaids, {});
       const parsed = entries.map(parseMaid);
       return {
         maids: parsed.flatMap((entry: ReturnType<typeof parseMaid>) => ("maid" in entry ? [entry.maid] : [])),
-        broken: parsed.flatMap((entry: ReturnType<typeof parseMaid>) => ("broken" in entry ? [entry.broken] : [])),
+        broken: [...parsed.flatMap((entry: ReturnType<typeof parseMaid>) => ("broken" in entry ? [entry.broken] : [])), ...skipped],
       };
     },
   }),

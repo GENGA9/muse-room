@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "a58474f",
- "builtAt": "2026-12-26T13:40:53.856Z",
+ "source": "272aea0",
+ "builtAt": "2026-12-26T15:27:59.705Z",
  "generated": [
   ".gitattributes",
   "client/src/App.tsx",
@@ -625,6 +625,7 @@
   "reference/seated-room.png",
   "scripts/add-maid-clip.mjs",
   "scripts/clip-video.mjs",
+  "scripts/inspect-space.mjs",
   "scripts/lib/irodori.js",
   "scripts/lib/usage/command.js",
   "scripts/lib/usage/history.js",
@@ -3755,8 +3756,8 @@
   },
   {
    "path": "INSTALL-PROMPT.txt",
-   "size": 4626,
-   "sha256": "353f78e26597466b13729cfd25eecffe634476d71980f7af57a7ac09ba8a21c2"
+   "size": 4947,
+   "sha256": "4ff108b4fdca93f8ffc7f4524380d62dc8197372f2d146e180a0e633eb1a8183"
   },
   {
    "path": "package.json",
@@ -3777,6 +3778,11 @@
    "path": "scripts/clip-video.mjs",
    "size": 9114,
    "sha256": "72d9c3bac045f9a79c1380b57c75cee69aea3f40e31bbbe12515d526d1291020"
+  },
+  {
+   "path": "scripts/inspect-space.mjs",
+   "size": 17043,
+   "sha256": "d82684caacf77e1b47d1b27ad36caef3ef984d0d0b9368efad5466d3ac6797a0"
   },
   {
    "path": "scripts/lib/irodori.js",
@@ -3870,13 +3876,13 @@
   },
   {
    "path": "server/src/actions.ts",
-   "size": 33444,
-   "sha256": "c156a5eb8114c0cac9a9314a2bd9eb7ca27a27bca939ba1032759e422440e0d1"
+   "size": 33851,
+   "sha256": "5e4a6fabae82fe1ebd89de7ffc0e1e704991e4d9e72b4298715dabb66d1acda0"
   },
   {
    "path": "server/src/attachments.ts",
-   "size": 16139,
-   "sha256": "5f48cdf0f5d02f9cd4b8df91b481648c4d973241d07201746d09b535942867dc"
+   "size": 16145,
+   "sha256": "c2dba0f5d15b12fe5ae904fe08892c305bb648fa87772d84e62f7dccb3370b38"
   },
   {
    "path": "server/src/config.json",
@@ -3885,8 +3891,8 @@
   },
   {
    "path": "server/src/privileged.ts",
-   "size": 8990,
-   "sha256": "19513d88979f1a3bd3c43040761905593d8b70ebe15e48423732ba12520b0bd8"
+   "size": 9993,
+   "sha256": "272e41fa988135290fe64741c4cd42b70c17e1b49120f2e3a62fce9b02658840"
   },
   {
    "path": "server/src/prompt.ts",
@@ -4020,13 +4026,13 @@
   },
   {
    "path": "server/src/routines.ts",
-   "size": 18153,
-   "sha256": "afd78134aeeaff40f35421e4396a46ad6ce6f31fae59ec7dc2f1d01145914d0b"
+   "size": 18286,
+   "sha256": "6d65c2d157df57ac84a0cdcc06fb508de870b1411ccab9f4e1d0e7de0d111fd0"
   },
   {
    "path": "server/src/schema.ts",
-   "size": 4032,
-   "sha256": "a4c5431d68c75acc26de8bb10b081a291084e0ec332018d41a72b9d9d351de24"
+   "size": 4061,
+   "sha256": "b1ea3fe3a28a2b6c842b9bb37af65c529c7897a020b3896db81f137d8e30e3fc"
   },
   {
    "path": "stills/index.json",
@@ -4050,8 +4056,8 @@
   },
   {
    "path": "UPDATE-PROMPT.txt",
-   "size": 8994,
-   "sha256": "cf4f7b78778d51b4a0bac9c7b67158a2f4f97f5ec35d83461e5efc1efbb8d286"
+   "size": 11264,
+   "sha256": "acb3c3f9c1d91d4519723cb102abe45ac86900f5e46c4b6bd3c04ccfd9e1fbaf"
   }
  ]
 }
