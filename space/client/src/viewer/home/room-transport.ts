@@ -10,6 +10,7 @@ import type { MotionName } from "../motions";
 import type { RoleplayArt } from "../roleplay/art";
 import type { RoleplayApi, Segment, SessionView, Turn } from "../roleplay/contract";
 import type { AppDataClient } from "./app-data";
+import type { AttachmentDesk } from "./chat-attachments";
 import type { ConnectionState } from "./connection";
 import type { PictureRect } from "./clip-manifest";
 import type { Placement, Size } from "./cover-geometry";
@@ -53,7 +54,8 @@ export interface RoomCueSource {
 }
 
 export interface RoomInbox {
-  send(text: string): Promise<{ id: number; at: string }>;
+  readonly attachments?: AttachmentDesk;
+  send(text: string, attachmentIds?: readonly string[]): Promise<{ id: number; at: string }>;
   watchReceipts(log: ReceiptLog, onRead: (readAt: number) => void): () => void;
   loadHistory?(): Promise<ChatLine[]>;
   retry?(text: string, turnId?: number): Promise<{ id: number; at: string }>;
@@ -80,8 +82,47 @@ export interface RoomRoleplay {
   stop(): void;
 }
 
+export interface RoomRoutine {
+  id: string;
+  name: string;
+  schedule: string;
+  nextRunAt: string | null;
+  enabled: boolean;
+  updatedAt: number;
+}
+
+export interface RoutineRequest {
+  id: number;
+  kind: "add" | "remove" | "refresh";
+  status: "awaiting-chat" | "running" | "chat-running" | "succeeded" | "failed" | "cancelled";
+  content: string | null;
+  targetId: string | null;
+  reason: string | null;
+  chatText: string | null;
+  createdAt: number;
+  updatedAt: number;
+  deadlineAt: number | null;
+}
+
+export interface RoutineState {
+  available: boolean;
+  checkedAt: number | null;
+  routines: RoomRoutine[];
+  requests: RoutineRequest[];
+  now: number;
+}
+
+export interface RoomRoutines {
+  read(): Promise<RoutineState>;
+  refresh(): Promise<RoutineState>;
+  add(text: string): Promise<RoutineState>;
+  remove(id: string): Promise<RoutineState>;
+  cancel(requestId: number): Promise<RoutineState>;
+}
+
 export interface RoomTransport {
   readonly roleplay?: RoomRoleplay;
+  readonly routines?: RoomRoutines;
   readonly mode: "http" | "space";
   loadConfig(query: URLSearchParams): Promise<RoomConfig>;
   loadSceneCatalog(): Promise<SceneCatalog>;
@@ -92,6 +133,7 @@ export interface RoomTransport {
   createCueSource(cueUrl: string): RoomCueSource;
   createInbox(cueUrl: string): RoomInbox;
   loadAudio?(audioUrl: string): Promise<ArrayBuffer>;
+  warmNextTouchVoice?(): Promise<boolean>;
   loadSettings?(): Promise<(() => void) | void>;
   prepareRoom?(): Promise<void>;
   registerDynamicApps?: boolean;

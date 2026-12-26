@@ -12,6 +12,7 @@ import {
 import { createElement } from "../desktop/dom";
 import { MAX_MESSAGE_LENGTH, postToInbox } from "../desktop/inbox-client";
 import type { ReceiptLog } from "../desktop/read-receipts";
+import { AttachmentGallery, type AttachedLine, type AttachmentDesk, type AttachmentInfo, attachmentsOf, AttachmentTray, PictureShelf } from "./chat-attachments";
 import { arrangeChat, type ChatRow, countBelow, type LineRow } from "./chat-timeline";
 import { sendDraft } from "./draft-send";
 import { icon, type IconName } from "./icons";
@@ -32,10 +33,11 @@ interface ShownRow {
   signature: string;
 }
 
-export type ChatSender = (text: string) => Promise<{ id: number; at: string }>;
+export type ChatSender = (text: string, attachmentIds?: readonly string[]) => Promise<{ id: number; at: string }>;
 
 export interface ChatHost {
   sendFailed?: string;
+  attachments?: AttachmentDesk;
   isOpen(): boolean;
   onUnseen(count: number): void;
   onTyping(): void;
@@ -52,7 +54,9 @@ function createIconButton(className: string, label: string, iconName: IconName, 
 const createFace = (src: string) => createElement("img", { className: "chat-face", src, alt: "" });
 
 const signatureOf = (row: ChatRow): string =>
-  row.kind === "day" ? row.key : [row.first, row.last, row.receipt, row.line.text, row.line.at].join("\u0000");
+  row.kind === "day"
+    ? row.key
+    : [row.first, row.last, row.receipt, row.line.text, row.line.at, ...attachmentsOf(row.line).map(({ id }) => id)].join("\u0000");
 
 function turnPlace({ key }: ChatLine): { turn: number; seq: number } | null {
   const [, turn, seq] = TURN_LINE.exec(key) ?? [];
@@ -108,6 +112,8 @@ export class ChatWindow implements ReceiptLog {
   private readonly retryReason = createElement("span");
   private readonly retryButton = createElement("button", { type: "button", className: "secondary", textContent: "다시 보내기" });
   private retryAction: (() => void) | null = null;
+  private readonly tray: AttachmentTray | null = null;
+  private readonly gallery: AttachmentGallery | null = null;
 
   constructor(
     inbox: string | ChatSender,
@@ -149,6 +155,15 @@ export class ChatWindow implements ReceiptLog {
     });
     this.retryBar.append(this.retryReason, this.retryButton);
     this.element.append(head, this.historyProblem, feed, this.retryBar, this.status, form);
+    if (host.attachments) {
+      const shelf = new PictureShelf(host.attachments);
+      this.gallery = new AttachmentGallery(shelf);
+      this.tray = new AttachmentTray(host.attachments, shelf);
+      form.prepend(this.tray.button, this.tray.picker);
+      form.before(this.tray.element);
+      this.element.append(this.gallery.viewer);
+      this.takeFiles(this.tray);
+    }
     new ResizeObserver(() => {
       if (this.following) this.scrollToLatest();
     }).observe(this.list);
@@ -252,19 +267,64 @@ export class ChatWindow implements ReceiptLog {
     this.reportUnseen();
   }
 
-  async deliver(text: string): Promise<void> {
-    const { id, at } = await this.sendMessage(text);
+  async deliver(text: string, attachments: readonly AttachmentInfo[] = []): Promise<void> {
+    const { id, at } = await this.sendMessage(text, attachments.map((attachment) => attachment.id));
     this.setFollowing(true);
-    this.add({ key: `user:${id}`, role: "user", text, at: Date.parse(at) });
+    const line: AttachedLine = { key: `user:${id}`, role: "user", text, at: Date.parse(at), ...(attachments.length > 0 && { attachments }) };
+    this.add(line);
+  }
+
+  private takeFiles(tray: AttachmentTray): void {
+    const { element } = this;
+    const carriesFiles = ({ dataTransfer }: DragEvent) => dataTransfer?.types.includes("Files") ?? false;
+    const showDropping = (dropping: boolean) => element.toggleAttribute("data-dropping", dropping);
+    element.addEventListener("paste", (event) => {
+      const files = [...(event.clipboardData?.files ?? [])];
+      if (files.length === 0 || event.clipboardData?.getData("text/plain").trim()) return;
+      event.preventDefault();
+      tray.add(files);
+    });
+    element.addEventListener("dragover", (event) => {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      showDropping(true);
+    });
+    element.addEventListener("dragleave", ({ relatedTarget }) => {
+      if (!element.contains(relatedTarget as Node | null)) showDropping(false);
+    });
+    element.addEventListener("drop", (event) => {
+      showDropping(false);
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      tray.add([...(event.dataTransfer?.files ?? [])]);
+    });
+  }
+
+  private async sendWithAttachments(tray: AttachmentTray): Promise<void> {
+    if (!(await tray.settle())) {
+      this.status.textContent = "올리지 못한 첨부가 있습니다. 다시 시도하거나 빼고 보내 주세요.";
+      return;
+    }
+    const attachments = tray.ready;
+    if (!this.input.value.trim() && attachments.length === 0) return;
+    tray.element.inert = true;
+    try {
+      await sendDraft(this.input, (text) => this.deliver(text, attachments));
+      tray.release(attachments);
+    } finally {
+      tray.element.inert = false;
+    }
   }
 
   private async send(): Promise<void> {
-    if (!this.input.value.trim() || this.sendButton.disabled) return;
+    const tray = this.tray?.isEmpty === false ? this.tray : null;
+    if (!(tray || this.input.value.trim()) || this.sendButton.disabled) return;
     if (document.activeElement === this.sendButton) this.input.focus();
     this.sendButton.disabled = true;
     this.status.textContent = "";
     try {
-      await sendDraft(this.input, (text) => this.deliver(text));
+      if (tray) await this.sendWithAttachments(tray);
+      else await sendDraft(this.input, (text) => this.deliver(text));
     } catch (error) {
       console.warn("inbox send failed", error);
       this.status.textContent = this.host.sendFailed ?? "보내지 못했습니다. 아바타 서버가 켜져 있는지 확인하세요.";
@@ -333,7 +393,7 @@ export class ChatWindow implements ReceiptLog {
     }
     if (last) meta.append(createElement("time", { textContent: formatTime(line.at) }));
     const row = createElement("div", { className: "chat-row" });
-    const bubble = createElement("p", { textContent: line.text });
+    const bubble = this.createBubble(line);
     if (line.role === "user") row.append(meta, bubble);
     else row.append(bubble, meta);
     const said = createElement("div", { className: "chat-said" });
@@ -342,6 +402,15 @@ export class ChatWindow implements ReceiptLog {
     }
     said.append(row);
     element.replaceChildren(...(line.role === "muse" && first ? [createFace(this.face), said] : [said]));
+  }
+
+  private createBubble(line: ChatLine): HTMLElement {
+    const words = createElement("p", { textContent: line.text });
+    const attachments = attachmentsOf(line);
+    if (!this.gallery || attachments.length === 0) return words;
+    const bundle = createElement("div", { className: "chat-bundle" });
+    bundle.append(this.gallery.show(attachments), ...(line.text ? [words] : []));
+    return bundle;
   }
 
   private setFollowing(following: boolean): void {

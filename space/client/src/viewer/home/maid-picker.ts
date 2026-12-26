@@ -5,7 +5,7 @@ import type { MaidBoard, MaidRow } from "./maid-wardrobe";
 import musePortrait from "./muse-portrait.webp";
 
 const HOW_TO =
-  "새 메이드를 들이려면 이 방이 아니라 뮤즈 앱의 대화에 캐릭터 그림을 붙이고 ‘이 그림으로 메이드를 교체해 줘’라고 말해 주세요. 등록이 끝나면 여기에 나타납니다.";
+  "새 메이드를 들이려면 이 방이 아니라 뮤즈 앱의 대화에 캐릭터 그림을 한 장 이상 붙이고 ‘이 그림으로 메이드를 교체해 줘’라고 말해 주세요. 얼굴 정면·전신·옷이 보이는 그림을 여러 장 보내면 더 닮고, 등록이 끝나면 여기에 나타납니다.";
 const DEFAULT_ID = "";
 
 interface ShownRow {

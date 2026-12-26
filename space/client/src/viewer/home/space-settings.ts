@@ -8,6 +8,8 @@ export type DeviceKind = "desktop" | "mobile";
 
 export const TEXT_SIZE_LOCAL_KEY = "muse.home.text-size";
 export const TEXT_SIZE_DEVICE_QUERY = `${PHONE_QUERY}, (pointer: coarse) and (max-height: 640px)`;
+export const MUSIC_LOCAL_KEY = "muse.home.music";
+const TEXT_DEVICE_LOCAL_KEYS: ReadonlySet<string> = new Set([TEXT_SIZE_LOCAL_KEY, MUSIC_LOCAL_KEY]);
 
 export const SPACE_SETTING_MAX_LENGTH: Readonly<Record<string, number>> = {
   voice: 120,
@@ -24,6 +26,8 @@ export const SPACE_SETTING_MAX_LENGTH: Readonly<Record<string, number>> = {
   "dialogue-tucked:mobile": 16,
   "text-size:desktop": 16,
   "text-size:mobile": 16,
+  "music:desktop": 48,
+  "music:mobile": 48,
 };
 
 const SHARED_LOCAL_TO_SERVER: Readonly<Record<string, string>> = {
@@ -41,6 +45,7 @@ const DEVICE_LOCAL_TO_SERVER: Readonly<Record<string, string>> = {
   "muse.home.windows": "windows",
   "muse.home.dialogue-tucked": "dialogue-tucked",
   [TEXT_SIZE_LOCAL_KEY]: "text-size",
+  [MUSIC_LOCAL_KEY]: "music",
 };
 
 const FREQUENT_SERVER_KEYS = new Set(["windows:desktop", "windows:mobile", "voice"]);
@@ -210,7 +215,7 @@ export function hydrateLocalSettings(
     entries[localKey] = raw;
   }
   for (const [localKey, baseKey] of Object.entries(DEVICE_LOCAL_TO_SERVER)) {
-    const scope = localKey === TEXT_SIZE_LOCAL_KEY ? textDeviceKind : deviceKind;
+    const scope = TEXT_DEVICE_LOCAL_KEYS.has(localKey) ? textDeviceKind : deviceKind;
     const raw = serverSettings[`${baseKey}:${scope}`];
     if (typeof raw === "string") entries[localKey] = raw;
   }
@@ -281,7 +286,7 @@ export class SpaceSettingsSync {
   }
 
   private settingDeviceKind(localKey: string): DeviceKind {
-    return localKey === TEXT_SIZE_LOCAL_KEY && this.getDeviceKind === currentDeviceKind
+    return TEXT_DEVICE_LOCAL_KEYS.has(localKey) && this.getDeviceKind === currentDeviceKind
       ? textSizeDeviceKind()
       : this.getDeviceKind();
   }

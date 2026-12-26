@@ -2,6 +2,7 @@
 export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 export const MAX_CARD_BYTES = 2 * 1024 * 1024;
 export const MAX_COVER_BYTES = 200 * 1024;
+export const MAX_REQUEST_CHARS = 900_000;
 
 const SAFE_DATA_IMAGE = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
 const ALLOWED_IMPORT_EXT = /\.(?:json|png)$/i;

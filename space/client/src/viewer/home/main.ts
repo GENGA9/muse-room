@@ -41,6 +41,7 @@ import { ReactionState } from "./reactions";
 import { mountReplyBanner } from "./reply-banner";
 import { connectReplyNotices, type SaveNoticeSource } from "./reply-notice";
 import type { RoomScene, RoomTransport } from "./room-transport";
+import { RoutineWindow } from "./routine-window";
 import { HOME_SCENE_KEY, requestedScene, savedSceneName, SceneChoice, sceneFileAddress, type SceneSource } from "./scene-choice";
 import { ScriptedClips, type ScriptSource } from "./scripted-clips";
 import { SettingsWindow } from "./settings-window";
@@ -268,11 +269,11 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
   const inbox = transport.createInbox(cueUrl);
   let sendingMessages = 0;
   let waitingForReplySince = 0;
-  const chat = new ChatWindow(async (text) => {
+  const chat = new ChatWindow(async (text, attachmentIds) => {
     const sentAt = Date.now();
     sendingMessages++;
     try {
-      const receipt = await inbox.send(text);
+      const receipt = await inbox.send(text, attachmentIds);
       if (transport.mode === "http" && chat.lastReplyAt() < sentAt) {
         waitingForReplySince = Math.max(waitingForReplySince, sentAt);
       }
@@ -286,6 +287,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     onTyping: () => reactions.typed(),
     onBack: () => desk.close("chat"),
     sendFailed: labels?.sendFailed,
+    attachments: inbox.attachments,
   });
   let fullScreenWindow: FullScreenWindow | null = null;
   let roleplayOpen = false;
@@ -323,6 +325,11 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     new URL(VOICE_FOLDER, location.href).href,
     (folderUrl) => transport.loadHomeVoiceIndex(folderUrl),
   );
+  const sitDown = (clip: string) => {
+    scripted.speakSeated(clip, true);
+    reactions.dropScripted();
+    showWish();
+  };
   const scripted = new ScriptedClips({
     voiceOn: spokenAloud,
     unlocked: () => sound.status().unlocked,
@@ -338,9 +345,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
       void spoken.done.then(showWish);
     },
     stuck: (clip) => {
-      scripted.speakSeated(clip, true);
-      reactions.dropScripted();
-      showWish();
+      if (!smallDevice || clip !== WELCOME_CLIP) sitDown(clip);
     },
   });
   const emotions = new EmotionSounds(
@@ -386,6 +391,9 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     videoShare: () => stage.clipShare(WELCOME_CLIP),
     awaitingReply: awaitsReply,
     announce: (message) => greetingNotice(message, welcome.awaited ? undefined : GREETING_NOTICE_MS),
+    videoStarting: () => stage.clipStarting(WELCOME_CLIP),
+    stillMs: () => stage.stillMs,
+    sitDown: () => sitDown(WELCOME_CLIP),
     talking: () => smallDevice && lines.voicing,
     readyToTalk: () => stage.readyToTalk,
     greetedElsewhere: () => presence.greetedElsewhere(),
@@ -404,7 +412,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     },
   }, smallDevice ? SMALL_DEVICE_PATIENCE : undefined);
   const preloadVoices = () => {
-    if (!sound.status().unlocked) return;
+    if (!spokenAloud() || !sound.status().unlocked) return;
     for (const clip of scripted.scriptedClipNames.filter(isExpected)) void scripted.loadVoices(clip);
   };
   sound.watchLock((unlocked) => {
@@ -582,10 +590,14 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     }),
     describeVitals: () => {
       const { vitals } = stage;
-      const summary = vitals ? describeVitals(vitals, visit, welcome.greetings) : describeGreetings(welcome.greetings);
+      const show = stage.lastShow;
+      const last = welcome.greetings === 0 ? null : { end: welcome.lastEnd, show: show !== null && show.startedAt >= welcome.lastStart ? show : null };
+      const summary = vitals ? describeVitals(vitals, visit, welcome.greetings, last) : describeGreetings(welcome.greetings);
       return welcome.previewIssue ? `${summary} · ${welcome.previewIssue}` : summary;
     },
   });
+  const routineWindow = transport.mode === "space" ? new RoutineWindow(transport.routines) : null;
+  const todoWindow = routineWindow ?? new TodoWindow((count) => menu.showCount("todo", count), () => situations.todoDone());
   desk = new WindowDesk(
     byId("desk"),
     [
@@ -607,10 +619,10 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
           );
         },
       },
-      { id: "todo", title: "할 일", content: new TodoWindow(
-        (count) => menu.showCount("todo", count),
-        () => situations.todoDone(),
-      ).element, firstSpot: { x: 0.12, y: 0.48 }, fillsScreen: isPhone },
+      {
+        id: "todo", title: "할 일", content: todoWindow.element, firstSpot: { x: 0.12, y: 0.48 }, fillsScreen: isPhone,
+        onOpen: () => routineWindow?.open(), onClose: () => routineWindow?.close(),
+      },
       { id: "notice", title: "알림", content: notices.element, firstSpot: { x: 0.15, y: 0.58 }, fillsScreen: isPhone, onOpen: () => notices.markSeen() },
       { id: "settings", title: "설정", content: settings.element, firstSpot: { x: 0.94, y: 0.44 }, fillsScreen: isPhone, onOpen: () => settings.opened(), onClose: () => settings.closed() },
       {
@@ -859,13 +871,28 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     if (!document.hidden && !welcome.underway) stage.forgoClip(WELCOME_CLIP);
     emotions.preload();
   }, GREETING_DELAY_MS);
+  let warmingTouchVoice = false;
+  const touchVoiceTimer = transport.warmNextTouchVoice && window.setInterval(async () => {
+    if (warmingTouchVoice || !greeted || !stage.videoStarted || welcome.underway || stage.gesturing) return;
+    if (!spokenAloud() || !sound.status().unlocked || document.hidden || roomIsCovered) return;
+    if (!reactions.calm || dialogue.speaking || scripted.speechPending || lines.voicing || awaitsReply()) return;
+    if (Date.now() - lastTypedAt <= TYPING_REST_MS) return;
+    warmingTouchVoice = true;
+    try {
+      if (!await transport.warmNextTouchVoice!()) window.clearInterval(touchVoiceTimer);
+    } finally {
+      warmingTouchVoice = false;
+    }
+  }, 500);
   return {
     dispose() {
       window.clearTimeout(greetingTimer);
+      window.clearInterval(touchVoiceTimer);
       stopPresence?.();
       stopTextSizeLayout();
       wardrobe?.dispose();
       settings.dispose();
+      routineWindow?.close();
       document.removeEventListener("visibilitychange", onVisibility);
       welcome.dispose();
       scripted.stop();

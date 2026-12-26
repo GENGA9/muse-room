@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { renameWaitingForReaders } from "./space-files.mjs";
@@ -14,7 +14,7 @@ export const EMPTY_SCENE_MEDIA = `export interface SceneMediaEntry {
   folder: string;
   manifest: unknown;
   files: Record<string, string>;
-  voices?: Record<string, () => Promise<{ default: string }>>;
+  voices?: Record<string, string>;
 }
 
 export const sceneMedia: readonly SceneMediaEntry[] = [];
@@ -28,8 +28,9 @@ export const STAGING_FOLDER = ".muse-room-stage";
 const OWNER_FILE = "owner.json";
 const JOURNAL_FILE = "swapping.json";
 const LONGEST_RUN_MS = 30 * 60_000;
-const SCENE_VOICE_FOLDER = "scene-voice";
-export const GENERATED_NAMES = ["media", SCENE_VOICE_FOLDER, "line-voice", "emotion-voice", "scene-media.ts", "line-voice.ts", "emotion-voice.ts"];
+export const PRERECORDED_VOICE_FOLDER = "prerecorded-voice";
+export const MAX_PRERECORDED_VOICE_BYTES = 8 * 1024 * 1024;
+export const GENERATED_NAMES = ["media", "scene-voice", "line-voice", "emotion-voice", "scene-media.ts", "line-voice.ts", "emotion-voice.ts"];
 
 const PLACEMENT_PATH = "client/src/viewer/home/emotion-placement.json";
 
@@ -100,25 +101,57 @@ export function emotionSoundFiles(source, kinds = EMOTION_KINDS) {
   return { sounds, names: Object.values(sounds).flat().sort() };
 }
 
-function writeVoiceModule(folder, id, content, label) {
-  const module = `export default "data:audio/wav;base64,${content.toString("base64")}";\n`;
-  if (module.length > MAX_BUNDLE_FILE_BYTES) throw new Error(`번들 파일 한도 ${MAX_BUNDLE_FILE_BYTES}바이트를 넘는 ${label}입니다: ${id}.wav`);
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, `${id}.ts`), module);
+function collectVoice(path, contents) {
+  if (statSync(path).size > MAX_PRERECORDED_VOICE_BYTES) {
+    throw new Error(`음성 파일 한도 ${MAX_PRERECORDED_VOICE_BYTES}바이트를 넘었습니다: ${path}`);
+  }
+  const content = readFileSync(path);
+  if (content.length === 0 || content.length > MAX_PRERECORDED_VOICE_BYTES) throw new Error(`음성 파일 크기가 올바르지 않습니다: ${path}`);
+  const name = `${createHash("sha256").update(content).digest("hex")}.wav`;
+  if (!contents.has(name)) contents.set(name, content);
+  return name;
 }
 
-function stageVoiceModules({ source, target, names, folderName, exportName, label }) {
-  let bytes = 0;
-  const rows = names.map((name) => {
-    const content = readFileSync(join(source, name));
-    const id = name.slice(0, -".wav".length);
-    writeVoiceModule(join(target, folderName), id, content, label);
-    bytes += content.length;
-    return `  ${JSON.stringify(name)}: () => import("./${folderName}/${id}"),\n`;
-  });
-  const table = rows.length ? `{\n${rows.join("")}}` : "{}";
-  writeFileSync(join(target, `${folderName}.ts`), `import type { LineVoiceFiles } from "./viewer-entry";\n\nexport const ${exportName}: LineVoiceFiles = ${table};\n`);
-  return { count: names.length, bytes };
+function writeVoiceTable({ source, target, names, tableName, exportName, contents }) {
+  const entries = names.map((name) => [name, collectVoice(join(source, name), contents)]);
+  const table = JSON.stringify(Object.fromEntries(entries), null, 2);
+  writeFileSync(join(target, `${tableName}.ts`), `import type { LineVoiceFiles } from "./viewer-entry";\n\nexport const ${exportName}: LineVoiceFiles = ${table};\n`);
+  return { count: names.length, bytes: entries.reduce((sum, [, name]) => sum + contents.get(name).length, 0) };
+}
+
+function ensureDirectory(path, inspect) {
+  if (!inspect(path, { throwIfNoEntry: false })) mkdirSync(path, { recursive: true });
+  if (!inspect(path).isDirectory()) throw new Error(`실제 폴더가 필요합니다: ${path}`);
+}
+
+function publishVoices(space, contents) {
+  const bytes = [...contents.values()].reduce((sum, content) => sum + content.length, 0);
+  const shared = join(space, "shared");
+  const directory = join(shared, PRERECORDED_VOICE_FOLDER);
+  if (!contents.size && !isPresent(directory)) return { count: 0, bytes, added: 0 };
+  ensureDirectory(shared, statSync);
+  ensureDirectory(directory, lstatSync);
+  const temporary = join(directory, ".stage-voice.tmp");
+  rmSync(temporary, { force: true });
+  let added = 0;
+  for (const [name, content] of contents) {
+    const file = join(directory, name);
+    const existing = lstatSync(file, { throwIfNoEntry: false });
+    if (existing) {
+      if (!existing.isFile() || existing.size !== content.length || !readFileSync(file).equals(content)) {
+        throw new Error(`기존 음성 파일이 이름과 일치하지 않습니다: ${file}`);
+      }
+      continue;
+    }
+    try {
+      writeFileSync(temporary, content, { flag: "wx", flush: true });
+      renameWaitingForReaders(temporary, file, renameSync);
+      added++;
+    } finally {
+      rmSync(temporary, { force: true });
+    }
+  }
+  return { count: contents.size, bytes, added };
 }
 
 const isVoice = (name) => name.endsWith(".wav");
@@ -213,34 +246,24 @@ function planScene(step, sourceRoot, stillsRoot, stillIndex) {
   return { id: step.id, folder: step.folder, manifest, files, originalStills };
 }
 
-function stageSceneVoices(scenes, target) {
-  const modules = new Map();
-  let bytes = 0;
+function collectSceneVoices(scenes, contents) {
+  const names = new Set();
   for (const file of scenes.flatMap(({ files }) => files).filter(({ name }) => isVoice(name))) {
-    const content = readFileSync(file.path);
-    const digest = createHash("sha256").update(content).digest("hex");
-    if (!modules.has(digest)) {
-      const id = `${basename(file.name, ".wav")}-${digest.slice(0, 12)}`;
-      writeVoiceModule(join(target, SCENE_VOICE_FOLDER), id, content, "인사 음성");
-      modules.set(digest, id);
-      bytes += content.length;
-    }
-    file.voiceModule = modules.get(digest);
+    file.voiceName = collectVoice(file.path, contents);
+    names.add(file.voiceName);
   }
-  return { count: modules.size, bytes };
+  return { count: names.size, bytes: [...names].reduce((sum, name) => sum + contents.get(name).length, 0) };
 }
 
 function sceneMediaModule(scenes) {
   if (scenes.length === 0) return EMPTY_SCENE_MEDIA;
   const imports = [];
-  const loaders = new Map();
   const entries = scenes.map((scene) => {
     const files = [];
     const voices = [];
-    for (const { name, voiceModule } of scene.files) {
-      if (voiceModule) {
-        if (!loaders.has(voiceModule)) loaders.set(voiceModule, `voice${loaders.size}`);
-        voices.push(`      ${JSON.stringify(name)}: ${loaders.get(voiceModule)},`);
+    for (const { name, voiceName } of scene.files) {
+      if (voiceName) {
+        voices.push(`      ${JSON.stringify(name)}: ${JSON.stringify(voiceName)},`);
         continue;
       }
       const variable = `media${imports.length}`;
@@ -251,8 +274,7 @@ function sceneMediaModule(scenes) {
     const voiceTable = voices.length ? `\n    voices: {\n${voices.join("\n")}\n    },` : "";
     return `  {\n    id: ${JSON.stringify(scene.id)},\n    folder: ${JSON.stringify(scene.folder)},\n    manifest: ${manifest},\n    files: {\n${files.join("\n")}\n    },${voiceTable}\n  },`;
   });
-  const loaderLines = [...loaders].map(([id, variable]) => `const ${variable} = () => import("./${SCENE_VOICE_FOLDER}/${id}");\n`).join("");
-  return `${imports.join("\n")}\n\n${loaderLines && `${loaderLines}\n`}${EMPTY_SCENE_MEDIA.replace("= [];\n", `= [\n${entries.join("\n")}\n];\n`)}`;
+  return `${imports.join("\n")}\n\n${EMPTY_SCENE_MEDIA.replace("= [];\n", `= [\n${entries.join("\n")}\n];\n`)}`;
 }
 
 const isPresent = (path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
@@ -430,14 +452,17 @@ export function stageVideos({ stage, space, source = defaultSource(), stills = j
 
   const { result, leftover } = staging.replaceGenerated((next) => {
     copySceneFiles(scenes, join(next, "media"));
-    const sceneVoices = stageSceneVoices(scenes, next);
+    const contents = new Map();
+    const sceneVoices = collectSceneVoices(scenes, contents);
     writeFileSync(join(next, "scene-media.ts"), sceneMediaModule(scenes));
-    const lineVoices = stageVoiceModules({ source: resolve(voice), target: next, names: spokenLineFiles(resolve(voice)), folderName: "line-voice", exportName: "lineVoice", label: "대사 음성" });
-    const emotionSounds = stageVoiceModules({ source: resolve(emotion), target: next, names: emotionSoundFiles(resolve(emotion), emotionKinds).names, folderName: "emotion-voice", exportName: "emotionVoice", label: "감정 소리" });
-    return { sceneVoices, lineVoices, emotionSounds };
+    const lineVoices = writeVoiceTable({ source: resolve(voice), target: next, names: spokenLineFiles(resolve(voice)), tableName: "line-voice", exportName: "lineVoice", contents });
+    const emotionSounds = writeVoiceTable({ source: resolve(emotion), target: next, names: emotionSoundFiles(resolve(emotion), emotionKinds).names, tableName: "emotion-voice", exportName: "emotionVoice", contents });
+    const prerecordedVoices = publishVoices(resolve(space), contents);
+    return { sceneVoices, lineVoices, emotionSounds, prerecordedVoices };
   });
-  const { sceneVoices, lineVoices, emotionSounds } = result;
-  const totalBytes = scenes.flatMap(({ files }) => files).reduce((sum, { bytes }) => sum + bytes, 0);
+  const { sceneVoices, lineVoices, emotionSounds, prerecordedVoices } = result;
+  const mediaFiles = scenes.flatMap(({ folder, files }) => files.filter(({ name }) => !isVoice(name)).map(({ name, bytes }) => ({ name: `${folder}/${name}`, bytes })));
+  const totalBytes = mediaFiles.reduce((sum, { bytes }) => sum + bytes, 0);
 
   return {
     stage: String(stage),
@@ -448,10 +473,10 @@ export function stageVideos({ stage, space, source = defaultSource(), stills = j
     sceneVoices,
     lineVoices,
     emotionSounds,
+    prerecordedVoices,
     missingEmotionKinds: emotionKinds.length > 0 && emotionSounds.count === 0 ? emotionKinds : [],
     overTotalLimit: totalBytes > MAX_TOTAL_MEDIA_BYTES,
-    largestFile: scenes
-      .flatMap((scene) => scene.files.map(({ name, bytes }) => ({ name: `${scene.folder}/${name}`, bytes })))
+    largestFile: mediaFiles
       .reduce((largest, file) => (file.bytes > (largest?.bytes ?? 0) ? file : largest), null),
     leftover,
   };

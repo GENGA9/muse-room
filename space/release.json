@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "46bc434",
- "builtAt": "2026-12-26T09:32:51.912Z",
+ "source": "a58474f",
+ "builtAt": "2026-12-26T13:40:53.856Z",
  "generated": [
   ".gitattributes",
   "client/src/App.tsx",
@@ -80,6 +80,29 @@
   "client/src/art/backgrounds/professor-office.webp",
   "client/src/art/backgrounds/summer-beach.webp",
   "client/src/art/backgrounds/swing-playground.webp",
+  "client/src/art/music/campus-beach.m4a",
+  "client/src/art/music/campus-home.m4a",
+  "client/src/art/music/campus-library.m4a",
+  "client/src/art/music/campus-main.m4a",
+  "client/src/art/music/harbor-inn.m4a",
+  "client/src/art/music/harbor-lighthouse.m4a",
+  "client/src/art/music/harbor-night.m4a",
+  "client/src/art/music/harbor-pier.m4a",
+  "client/src/art/music/isekai-cave.m4a",
+  "client/src/art/music/isekai-city.m4a",
+  "client/src/art/music/isekai-demon.m4a",
+  "client/src/art/music/isekai-wild.m4a",
+  "client/src/art/music/maid-estate.m4a",
+  "client/src/art/music/maid-kitchen.m4a",
+  "client/src/art/music/maid-main.m4a",
+  "client/src/art/music/maid-night.m4a",
+  "client/src/art/music/manor-evening.m4a",
+  "client/src/art/music/manor-greenhouse.m4a",
+  "client/src/art/music/manor-tea.m4a",
+  "client/src/art/music/poison-main.m4a",
+  "client/src/art/music/poison-night.m4a",
+  "client/src/art/music/poison-shelter.m4a",
+  "client/src/art/music/poison-tension.m4a",
   "client/src/art/portraits/campus-emi-angry.webp",
   "client/src/art/portraits/campus-emi-normal.webp",
   "client/src/art/portraits/campus-emi-sad.webp",
@@ -170,48 +193,186 @@
   "client/src/art/portraits/muse-maid-surprised.webp",
   "client/src/art/portraits/muse-maid-tsun.webp",
   "client/src/art/portraits/muse-maid-wink.webp",
+  "client/src/art/portraits/poison-araki-sara-angry.webp",
+  "client/src/art/portraits/poison-araki-sara-normal.webp",
+  "client/src/art/portraits/poison-araki-sara-sad.webp",
+  "client/src/art/portraits/poison-araki-sara-shy.webp",
+  "client/src/art/portraits/poison-araki-sara-smile.webp",
+  "client/src/art/portraits/poison-araki-sara-surprised.webp",
   "client/src/art/portraits/poison-arisawa-angry.webp",
   "client/src/art/portraits/poison-arisawa-normal.webp",
   "client/src/art/portraits/poison-arisawa-sad.webp",
   "client/src/art/portraits/poison-arisawa-shy.webp",
   "client/src/art/portraits/poison-arisawa-smile.webp",
   "client/src/art/portraits/poison-arisawa-surprised.webp",
+  "client/src/art/portraits/poison-asai-ryo-angry.webp",
+  "client/src/art/portraits/poison-asai-ryo-normal.webp",
+  "client/src/art/portraits/poison-asai-ryo-sad.webp",
+  "client/src/art/portraits/poison-asai-ryo-shy.webp",
+  "client/src/art/portraits/poison-asai-ryo-smile.webp",
+  "client/src/art/portraits/poison-asai-ryo-surprised.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-angry.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-normal.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-sad.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-shy.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-smile.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-surprised.webp",
+  "client/src/art/portraits/poison-fujiwara-so-angry.webp",
+  "client/src/art/portraits/poison-fujiwara-so-normal.webp",
+  "client/src/art/portraits/poison-fujiwara-so-sad.webp",
+  "client/src/art/portraits/poison-fujiwara-so-shy.webp",
+  "client/src/art/portraits/poison-fujiwara-so-smile.webp",
+  "client/src/art/portraits/poison-fujiwara-so-surprised.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-angry.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-normal.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-sad.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-shy.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-smile.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-surprised.webp",
   "client/src/art/portraits/poison-gondo-angry.webp",
   "client/src/art/portraits/poison-gondo-normal.webp",
   "client/src/art/portraits/poison-gondo-sad.webp",
   "client/src/art/portraits/poison-gondo-shy.webp",
   "client/src/art/portraits/poison-gondo-smile.webp",
   "client/src/art/portraits/poison-gondo-surprised.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-angry.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-normal.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-sad.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-shy.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-smile.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-surprised.webp",
+  "client/src/art/portraits/poison-ishii-minato-angry.webp",
+  "client/src/art/portraits/poison-ishii-minato-normal.webp",
+  "client/src/art/portraits/poison-ishii-minato-sad.webp",
+  "client/src/art/portraits/poison-ishii-minato-shy.webp",
+  "client/src/art/portraits/poison-ishii-minato-smile.webp",
+  "client/src/art/portraits/poison-ishii-minato-surprised.webp",
   "client/src/art/portraits/poison-kasu-angry.webp",
   "client/src/art/portraits/poison-kasu-normal.webp",
   "client/src/art/portraits/poison-kasu-sad.webp",
   "client/src/art/portraits/poison-kasu-shy.webp",
   "client/src/art/portraits/poison-kasu-smile.webp",
   "client/src/art/portraits/poison-kasu-surprised.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-angry.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-normal.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-sad.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-shy.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-smile.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-surprised.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-angry.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-normal.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-sad.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-shy.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-smile.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-surprised.webp",
   "client/src/art/portraits/poison-kishimoto-angry.webp",
   "client/src/art/portraits/poison-kishimoto-normal.webp",
   "client/src/art/portraits/poison-kishimoto-sad.webp",
   "client/src/art/portraits/poison-kishimoto-shy.webp",
   "client/src/art/portraits/poison-kishimoto-smile.webp",
   "client/src/art/portraits/poison-kishimoto-surprised.webp",
+  "client/src/art/portraits/poison-kono-haruka-angry.webp",
+  "client/src/art/portraits/poison-kono-haruka-normal.webp",
+  "client/src/art/portraits/poison-kono-haruka-sad.webp",
+  "client/src/art/portraits/poison-kono-haruka-shy.webp",
+  "client/src/art/portraits/poison-kono-haruka-smile.webp",
+  "client/src/art/portraits/poison-kono-haruka-surprised.webp",
   "client/src/art/portraits/poison-kurien-angry.webp",
   "client/src/art/portraits/poison-kurien-normal.webp",
   "client/src/art/portraits/poison-kurien-sad.webp",
   "client/src/art/portraits/poison-kurien-shy.webp",
   "client/src/art/portraits/poison-kurien-smile.webp",
   "client/src/art/portraits/poison-kurien-surprised.webp",
+  "client/src/art/portraits/poison-kuroki-ao-angry.webp",
+  "client/src/art/portraits/poison-kuroki-ao-normal.webp",
+  "client/src/art/portraits/poison-kuroki-ao-sad.webp",
+  "client/src/art/portraits/poison-kuroki-ao-shy.webp",
+  "client/src/art/portraits/poison-kuroki-ao-smile.webp",
+  "client/src/art/portraits/poison-kuroki-ao-surprised.webp",
+  "client/src/art/portraits/poison-maeda-ren-angry.webp",
+  "client/src/art/portraits/poison-maeda-ren-normal.webp",
+  "client/src/art/portraits/poison-maeda-ren-sad.webp",
+  "client/src/art/portraits/poison-maeda-ren-shy.webp",
+  "client/src/art/portraits/poison-maeda-ren-smile.webp",
+  "client/src/art/portraits/poison-maeda-ren-surprised.webp",
+  "client/src/art/portraits/poison-maruyama-toru-angry.webp",
+  "client/src/art/portraits/poison-maruyama-toru-normal.webp",
+  "client/src/art/portraits/poison-maruyama-toru-sad.webp",
+  "client/src/art/portraits/poison-maruyama-toru-shy.webp",
+  "client/src/art/portraits/poison-maruyama-toru-smile.webp",
+  "client/src/art/portraits/poison-maruyama-toru-surprised.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-angry.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-normal.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-sad.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-shy.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-smile.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-surprised.webp",
+  "client/src/art/portraits/poison-miyake-yui-angry.webp",
+  "client/src/art/portraits/poison-miyake-yui-normal.webp",
+  "client/src/art/portraits/poison-miyake-yui-sad.webp",
+  "client/src/art/portraits/poison-miyake-yui-shy.webp",
+  "client/src/art/portraits/poison-miyake-yui-smile.webp",
+  "client/src/art/portraits/poison-miyake-yui-surprised.webp",
+  "client/src/art/portraits/poison-miyashita-serina-angry.webp",
+  "client/src/art/portraits/poison-miyashita-serina-normal.webp",
+  "client/src/art/portraits/poison-miyashita-serina-sad.webp",
+  "client/src/art/portraits/poison-miyashita-serina-shy.webp",
+  "client/src/art/portraits/poison-miyashita-serina-smile.webp",
+  "client/src/art/portraits/poison-miyashita-serina-surprised.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-angry.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-normal.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-sad.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-shy.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-smile.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-surprised.webp",
+  "client/src/art/portraits/poison-nakajima-haruka-angry.webp",
+  "client/src/art/portraits/poison-nakajima-haruka-normal.webp",
+  "client/src/art/portraits/poison-nakajima-haruka-sad.webp",
+  "client/src/art/portraits/poison-nakajima-haruka-shy.webp",
+  "client/src/art/portraits/poison-nakajima-haruka-smile.webp",
+  "client/src/art/portraits/poison-nakajima-haruka-surprised.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-angry.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-normal.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-sad.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-shy.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-smile.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-surprised.webp",
+  "client/src/art/portraits/poison-noguchi-hina-angry.webp",
+  "client/src/art/portraits/poison-noguchi-hina-normal.webp",
+  "client/src/art/portraits/poison-noguchi-hina-sad.webp",
+  "client/src/art/portraits/poison-noguchi-hina-shy.webp",
+  "client/src/art/portraits/poison-noguchi-hina-smile.webp",
+  "client/src/art/portraits/poison-noguchi-hina-surprised.webp",
   "client/src/art/portraits/poison-onodera-angry.webp",
   "client/src/art/portraits/poison-onodera-normal.webp",
   "client/src/art/portraits/poison-onodera-sad.webp",
   "client/src/art/portraits/poison-onodera-shy.webp",
   "client/src/art/portraits/poison-onodera-smile.webp",
   "client/src/art/portraits/poison-onodera-surprised.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-angry.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-normal.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-sad.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-shy.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-smile.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-surprised.webp",
   "client/src/art/portraits/poison-otori-angry.webp",
   "client/src/art/portraits/poison-otori-normal.webp",
   "client/src/art/portraits/poison-otori-sad.webp",
   "client/src/art/portraits/poison-otori-shy.webp",
   "client/src/art/portraits/poison-otori-smile.webp",
   "client/src/art/portraits/poison-otori-surprised.webp",
+  "client/src/art/portraits/poison-saito-akira-angry.webp",
+  "client/src/art/portraits/poison-saito-akira-normal.webp",
+  "client/src/art/portraits/poison-saito-akira-sad.webp",
+  "client/src/art/portraits/poison-saito-akira-shy.webp",
+  "client/src/art/portraits/poison-saito-akira-smile.webp",
+  "client/src/art/portraits/poison-saito-akira-surprised.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-angry.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-normal.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-sad.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-shy.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-smile.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-surprised.webp",
   "client/src/art/portraits/poison-sakurai-angry.webp",
   "client/src/art/portraits/poison-sakurai-normal.webp",
   "client/src/art/portraits/poison-sakurai-sad.webp",
@@ -236,18 +397,42 @@
   "client/src/art/portraits/poison-shiiba-shy.webp",
   "client/src/art/portraits/poison-shiiba-smile.webp",
   "client/src/art/portraits/poison-shiiba-surprised.webp",
+  "client/src/art/portraits/poison-tamura-soma-angry.webp",
+  "client/src/art/portraits/poison-tamura-soma-normal.webp",
+  "client/src/art/portraits/poison-tamura-soma-sad.webp",
+  "client/src/art/portraits/poison-tamura-soma-shy.webp",
+  "client/src/art/portraits/poison-tamura-soma-smile.webp",
+  "client/src/art/portraits/poison-tamura-soma-surprised.webp",
   "client/src/art/portraits/poison-tatebayashi-angry.webp",
   "client/src/art/portraits/poison-tatebayashi-normal.webp",
   "client/src/art/portraits/poison-tatebayashi-sad.webp",
   "client/src/art/portraits/poison-tatebayashi-shy.webp",
   "client/src/art/portraits/poison-tatebayashi-smile.webp",
   "client/src/art/portraits/poison-tatebayashi-surprised.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-angry.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-normal.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-sad.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-shy.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-smile.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-surprised.webp",
   "client/src/art/portraits/poison-tsurugi-angry.webp",
   "client/src/art/portraits/poison-tsurugi-normal.webp",
   "client/src/art/portraits/poison-tsurugi-sad.webp",
   "client/src/art/portraits/poison-tsurugi-shy.webp",
   "client/src/art/portraits/poison-tsurugi-smile.webp",
   "client/src/art/portraits/poison-tsurugi-surprised.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-angry.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-normal.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-sad.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-shy.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-smile.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-surprised.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-angry.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-normal.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-sad.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-shy.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-smile.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-surprised.webp",
   "client/src/emotion-voice.ts",
   "client/src/line-voice.ts",
   "client/src/media-types.d.ts",
@@ -283,6 +468,8 @@
   "client/src/viewer/home/autonomy.ts",
   "client/src/viewer/home/byte-text.ts",
   "client/src/viewer/home/character-stage.ts",
+  "client/src/viewer/home/chat-attachments.css",
+  "client/src/viewer/home/chat-attachments.ts",
   "client/src/viewer/home/chat-dock.ts",
   "client/src/viewer/home/chat-history.ts",
   "client/src/viewer/home/chat-timeline.ts",
@@ -350,6 +537,8 @@
   "client/src/viewer/home/room-reveal.ts",
   "client/src/viewer/home/room-transport.ts",
   "client/src/viewer/home/room-visits.ts",
+  "client/src/viewer/home/routine-window.css",
+  "client/src/viewer/home/routine-window.ts",
   "client/src/viewer/home/scene-choice.ts",
   "client/src/viewer/home/scenery-layer.ts",
   "client/src/viewer/home/script-performance.ts",
@@ -410,6 +599,9 @@
   "client/src/viewer/roleplay/import-file.ts",
   "client/src/viewer/roleplay/index.ts",
   "client/src/viewer/roleplay/markdown.ts",
+  "client/src/viewer/roleplay/music-control.ts",
+  "client/src/viewer/roleplay/music-settings.ts",
+  "client/src/viewer/roleplay/music.ts",
   "client/src/viewer/roleplay/page-ruler.ts",
   "client/src/viewer/roleplay/panel.ts",
   "client/src/viewer/roleplay/roleplay.css",
@@ -423,6 +615,8 @@
   "client/src/viewer-entry.ts",
   "drizzle/0002_muse_room.sql",
   "drizzle/0003_muse_roleplay.sql",
+  "drizzle/0004_muse_attachments.sql",
+  "drizzle/0005_muse_routines.sql",
   "INSTALL-PROMPT.txt",
   "MAID-PROMPT.md",
   "MAID-VIDEO-PROMPT.md",
@@ -450,6 +644,7 @@
   "scripts/voice-backend.mjs",
   "scripts/voice-daemon.mjs",
   "server/src/actions.ts",
+  "server/src/attachments.ts",
   "server/src/config.json",
   "server/src/privileged.ts",
   "server/src/prompt.ts",
@@ -478,6 +673,7 @@
   "server/src/roleplay-actions.ts",
   "server/src/roleplay-card-pack.ts",
   "server/src/roleplay-core.ts",
+  "server/src/routines.ts",
   "server/src/schema.ts",
   "SKILL.md",
   "stills/index.json",
@@ -871,6 +1067,121 @@
    "path": "client/src/art/backgrounds/swing-playground.webp",
    "size": 849182,
    "sha256": "e53407a9739ffde9af32d0080d1af691b68b48327190b0a8ce378bafc8ae3100"
+  },
+  {
+   "path": "client/src/art/music/campus-beach.m4a",
+   "size": 1085906,
+   "sha256": "ca037a58d9400139f87d4024488f57d5b48e001be1ba821e1dd886fcdea1b818"
+  },
+  {
+   "path": "client/src/art/music/campus-home.m4a",
+   "size": 1017839,
+   "sha256": "327f082eec98540570a07fbdbe9f02484b9a482680ab70451601007e7dcb8b62"
+  },
+  {
+   "path": "client/src/art/music/campus-library.m4a",
+   "size": 836235,
+   "sha256": "d04178938cf6af8a768c32d6fe1121eb670169dc06015174b8a7b011416d4d34"
+  },
+  {
+   "path": "client/src/art/music/campus-main.m4a",
+   "size": 782939,
+   "sha256": "5ca49772b14d31b21118408cf9254c0d2ef5bbd830017b26317e607f0e4bb30b"
+  },
+  {
+   "path": "client/src/art/music/harbor-inn.m4a",
+   "size": 872859,
+   "sha256": "47183a9c15bbf3f8aacb48a861ed3eab72177ce2ce3867a2ad5c04477e32309d"
+  },
+  {
+   "path": "client/src/art/music/harbor-lighthouse.m4a",
+   "size": 1081380,
+   "sha256": "2690640f102242ae44c0f2735639aa3784188ca7aa3c085df867c2f67f3ac0bd"
+  },
+  {
+   "path": "client/src/art/music/harbor-night.m4a",
+   "size": 816720,
+   "sha256": "7a82d6362552a6c420ebc8cda018b1a56b59d6a51d37dd60d4ae830a312b7ab5"
+  },
+  {
+   "path": "client/src/art/music/harbor-pier.m4a",
+   "size": 801432,
+   "sha256": "89254585c3f859e8ab75cb0e26d98c348bdee833e04e0cd8d02ce35c5315aeb9"
+  },
+  {
+   "path": "client/src/art/music/isekai-cave.m4a",
+   "size": 866088,
+   "sha256": "8561d311c14e62e793a919041adceed240d620fd457c4ac227bbd0616394b1c3"
+  },
+  {
+   "path": "client/src/art/music/isekai-city.m4a",
+   "size": 1043871,
+   "sha256": "874f0c64482b1739deb8fd04eb1075bc0c4726deab814264d319c5048ab43b2f"
+  },
+  {
+   "path": "client/src/art/music/isekai-demon.m4a",
+   "size": 914968,
+   "sha256": "d691bdcd221c744089b2e2cb0804b6a4d2068d2df0cde0082fd3c7c4c4cddd5d"
+  },
+  {
+   "path": "client/src/art/music/isekai-wild.m4a",
+   "size": 861479,
+   "sha256": "5b00f6a89d9f1e83cdc11860552ec253cfde87683c2b7c21f6a6c1d93e68a5fc"
+  },
+  {
+   "path": "client/src/art/music/maid-estate.m4a",
+   "size": 1052414,
+   "sha256": "ca282dce6393f8b79d122bd5dce4ff139a19cab0b44a307eec2e638faee738af"
+  },
+  {
+   "path": "client/src/art/music/maid-kitchen.m4a",
+   "size": 1035839,
+   "sha256": "9842b2fd1b68a545bebe42e643e6cc94e32f69af291bfd68a64f43807fe71f9c"
+  },
+  {
+   "path": "client/src/art/music/maid-main.m4a",
+   "size": 764653,
+   "sha256": "179a7bae77cee4c6053baf129a6a991c4b17bff3883820895187baf5dbc3416d"
+  },
+  {
+   "path": "client/src/art/music/maid-night.m4a",
+   "size": 918990,
+   "sha256": "c415872138a132b755c82df8bf74c9d1a8da638c3f4a1907e9777d2e6df6ac1f"
+  },
+  {
+   "path": "client/src/art/music/manor-evening.m4a",
+   "size": 786876,
+   "sha256": "1faeb4431324d927e086bb3429d2b97f9bb9e7721e84e4cae61fc2dcf86e9fe0"
+  },
+  {
+   "path": "client/src/art/music/manor-greenhouse.m4a",
+   "size": 920417,
+   "sha256": "dd1370b5a5971830b9e23590eea0ded02bac24f4945ce33eb77c911156e62b98"
+  },
+  {
+   "path": "client/src/art/music/manor-tea.m4a",
+   "size": 1003427,
+   "sha256": "97e2722fbf47b43dc26adfa9697fe906a246a54c431a9c3310e07f03e8cae296"
+  },
+  {
+   "path": "client/src/art/music/poison-main.m4a",
+   "size": 1003638,
+   "sha256": "6b8118b7aefc462a664ffa1b8be3b1345e4ee1823e735a1e33d73e396cadcf00"
+  },
+  {
+   "path": "client/src/art/music/poison-night.m4a",
+   "size": 1003318,
+   "sha256": "ff6a51e72198956a8763aee2c2cdf2b12a4c4cafce5a89e0ab65f851cf803e6e"
+  },
+  {
+   "path": "client/src/art/music/poison-shelter.m4a",
+   "size": 888091,
+   "sha256": "d13ba815123ae7c913e8a1412451175980c8bdf6c6c15c193d1303d7bb6916a1"
+  },
+  {
+   "path": "client/src/art/music/poison-tension.m4a",
+   "size": 879739,
+   "sha256": "b95a1e2334e9951f0bb734c1af6f987b1f51e44bf248f0b0a32dd07c58e606c1"
   },
   {
    "path": "client/src/art/portraits/campus-emi-angry.webp",
@@ -1323,6 +1634,36 @@
    "sha256": "eb983abd5901fe07eb8045393119166206b3d869460ff44fd3bb71afc869109f"
   },
   {
+   "path": "client/src/art/portraits/poison-araki-sara-angry.webp",
+   "size": 140512,
+   "sha256": "de2a18407b5002182f9e6aa20259964943442886eec487a3ecc558300b4a8681"
+  },
+  {
+   "path": "client/src/art/portraits/poison-araki-sara-normal.webp",
+   "size": 136288,
+   "sha256": "bb9b8d6eb98bb186ee6f37262e070ca00ae5c6852a9de9e03bd4d21f84a0e9cf"
+  },
+  {
+   "path": "client/src/art/portraits/poison-araki-sara-sad.webp",
+   "size": 136220,
+   "sha256": "762573b9bb45d46d8d369c912028f09d8be67dbdaf96a295d8716a6976f12cfd"
+  },
+  {
+   "path": "client/src/art/portraits/poison-araki-sara-shy.webp",
+   "size": 137592,
+   "sha256": "5387e32b8a0a2b743feca918cc84d54359b799860a551ba712ec84a0762313fb"
+  },
+  {
+   "path": "client/src/art/portraits/poison-araki-sara-smile.webp",
+   "size": 141812,
+   "sha256": "113170b21cd37f227b3236e728d56802d90c85f24ba5b6ba8592cce9f03407a5"
+  },
+  {
+   "path": "client/src/art/portraits/poison-araki-sara-surprised.webp",
+   "size": 141966,
+   "sha256": "f47852db91f03dd4f36b2594943529321935c7929c51ed998022ad7806d76173"
+  },
+  {
    "path": "client/src/art/portraits/poison-arisawa-angry.webp",
    "size": 168752,
    "sha256": "de3db086d3098b4b928e1ecb87306d77879fefa07b1180a5bab25ac1df98859e"
@@ -1351,6 +1692,126 @@
    "path": "client/src/art/portraits/poison-arisawa-surprised.webp",
    "size": 167756,
    "sha256": "3839ca5f1504039f54a1b9630ff194204d2bb07908719b2390610ead916c3b58"
+  },
+  {
+   "path": "client/src/art/portraits/poison-asai-ryo-angry.webp",
+   "size": 137422,
+   "sha256": "4d72ebfbffe64dce4037c761e68d8f9cf191762073dff67f77709be09b6d25ad"
+  },
+  {
+   "path": "client/src/art/portraits/poison-asai-ryo-normal.webp",
+   "size": 137624,
+   "sha256": "395a939b1596121802d05e0e23a47aadcdbf327f29944d6c943d74c8b38a6510"
+  },
+  {
+   "path": "client/src/art/portraits/poison-asai-ryo-sad.webp",
+   "size": 137420,
+   "sha256": "a635d32c1ae80b43d60266cdd52b5cab151674bc64463a3bd80255185b01968b"
+  },
+  {
+   "path": "client/src/art/portraits/poison-asai-ryo-shy.webp",
+   "size": 137396,
+   "sha256": "22344b2464dc4c31473c16a1b2599faa45e4957897bbec7a06e3fee98cd7a88d"
+  },
+  {
+   "path": "client/src/art/portraits/poison-asai-ryo-smile.webp",
+   "size": 137466,
+   "sha256": "6f480188927cfaf204ccc5ed4cb01edf8f505f1ad9fb56e9aff1e371354686b8"
+  },
+  {
+   "path": "client/src/art/portraits/poison-asai-ryo-surprised.webp",
+   "size": 137692,
+   "sha256": "a5022e94b17988a3e2828d9599a5838d0b85da1cd77e76f63c2d08c582494e02"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-angry.webp",
+   "size": 136696,
+   "sha256": "2e92f3da670b1166405cd88074a7675a56ac3d4057d14c4cb28cf7de243babc2"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-normal.webp",
+   "size": 136396,
+   "sha256": "39227a2654ebee1f95cc492586945f69532eddd1962a43fd64f09eb31b492bed"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-sad.webp",
+   "size": 136646,
+   "sha256": "4ce1a7e520ef09ffaba4c8969d06f16d8992c788e64b9b263148eb95f9215660"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-shy.webp",
+   "size": 136982,
+   "sha256": "624810e6eb561bb34299ab0910b4f772298959fb187ef84fa2b07af2ef06de06"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-smile.webp",
+   "size": 136694,
+   "sha256": "bb7f35ecfdd22dc56a83f127f9d99d5041b19579c819a5b0020d951d31b1c570"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-surprised.webp",
+   "size": 136626,
+   "sha256": "423d8b055fcba94a170991d5bd50679718b2bac875ad118779297f5396c450bc"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fujiwara-so-angry.webp",
+   "size": 112158,
+   "sha256": "d403ce78308085a1943d718f39fba0f4ec375afdfd256e4f1f9da89656beb086"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fujiwara-so-normal.webp",
+   "size": 112010,
+   "sha256": "37cdc262b6c5c1e89ebfea0e6345cc5ff545e4a15b35e444b122a4e153908508"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fujiwara-so-sad.webp",
+   "size": 111944,
+   "sha256": "b7b0e0b03f0cdfb43b96d137a8087da40cd936efa46a4d8230a628c9e26e7ea6"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fujiwara-so-shy.webp",
+   "size": 111918,
+   "sha256": "1d5a923c5089eb46908e7dd1b8f26fb548437a271d353b4f5fd95fa1bbdc34e4"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fujiwara-so-smile.webp",
+   "size": 112120,
+   "sha256": "203b0ad54f29a104fe93134760970ae51f4a8ea37581dd15cb44a9d069ed0aa2"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fujiwara-so-surprised.webp",
+   "size": 112150,
+   "sha256": "44044207acbaf2457a9e9f2b25d3ee3cc677741f4c5d696f9148e2087ecbdbe9"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-angry.webp",
+   "size": 157024,
+   "sha256": "54b4414b39e5db09ee1f677078e36fb88b73d22929d6e2af86b7968ee0fb6bce"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-normal.webp",
+   "size": 156830,
+   "sha256": "5e65dd94f2d73e808823e273039dd54260b005fb111e26715bfad71418b98fea"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-sad.webp",
+   "size": 156662,
+   "sha256": "16810f0311d8e11e7e290b17326bbd0979b1a733c25ffc0c9fd9ecc89734f882"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-shy.webp",
+   "size": 156808,
+   "sha256": "97e7afc9108879eae6b2c2a36e7df976f830a3bab38f156a8bde77e5b0980c59"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-smile.webp",
+   "size": 156978,
+   "sha256": "8f12f478cb03841a5d150994ac5d9a505b07622ac2e9e2f8922d589f106ccb08"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-surprised.webp",
+   "size": 162074,
+   "sha256": "e360f9ac19462cb0092eaefe74a6af3876713383a536539963b13dcfa402d435"
   },
   {
    "path": "client/src/art/portraits/poison-gondo-angry.webp",
@@ -1383,6 +1844,66 @@
    "sha256": "f19c021dccbc7616e25ae5f9db225d109fb82eaac892e85902af26172116fdf0"
   },
   {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-angry.webp",
+   "size": 151644,
+   "sha256": "e4d3498edcacc3b44f8c705ebc00534f7613b6e9b749698bdb697d232e106ff3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-normal.webp",
+   "size": 151736,
+   "sha256": "580d74352e80eaf35df7baa673f244df8293a9673e7726145676e7d2ac9ed724"
+  },
+  {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-sad.webp",
+   "size": 151412,
+   "sha256": "8defbf1e8f81087453171b4f6e36a03a72cceba6f1e4e606df524c16c110c358"
+  },
+  {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-shy.webp",
+   "size": 151828,
+   "sha256": "71b295bf7f2f4ebe277f9845cad4f59de00462c041e2603a2fb53561baacb5f6"
+  },
+  {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-smile.webp",
+   "size": 156580,
+   "sha256": "b937aac5934e249b087c5b64fc7a3ae14cd185fe5ec40eb91e12a8b2fec72033"
+  },
+  {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-surprised.webp",
+   "size": 156412,
+   "sha256": "7da0de728babee123db7207126df5b012d5dd07fedb7cda4ad4fa15091b2171b"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-angry.webp",
+   "size": 130610,
+   "sha256": "7aca4fd125a08d25e9469805e129ad83f231c32a9b147cc939c8d68a96996c3c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-normal.webp",
+   "size": 130586,
+   "sha256": "a84616cce6283ac99a26b908bb0c7e2e7f6bde6a07327c5c122b0a7affab96e5"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-sad.webp",
+   "size": 130568,
+   "sha256": "46f5e61a6ead4a85aa5e13ef819f3d0adf92a5ad664958f873d89caafe5b8f2e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-shy.webp",
+   "size": 130806,
+   "sha256": "e03bdf34323723356a14c875b070f0e50d6083e316ea2b7e713de32ccf555ae0"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-smile.webp",
+   "size": 131104,
+   "sha256": "96a7fbaef441d5d1c1e925748f0c03e0ab7c88b1434b1657d3c2704619f4733c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-surprised.webp",
+   "size": 131046,
+   "sha256": "5eda640f1638ad86c42163735755c1356c061733195184e4c83c73c53ff58d68"
+  },
+  {
    "path": "client/src/art/portraits/poison-kasu-angry.webp",
    "size": 118042,
    "sha256": "2e57aa1e17aa92ecdb153722b2ce9a885bd28103da7832089dc0fe7b1c39ed99"
@@ -1411,6 +1932,66 @@
    "path": "client/src/art/portraits/poison-kasu-surprised.webp",
    "size": 118000,
    "sha256": "58f29f83c7675ace4ef0a3dfaa38a5876d707e9eefa48ba8145b7b5988f8fd72"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-angry.webp",
+   "size": 153706,
+   "sha256": "1f4d04d37536bdd47c7dd7c63f4029d15e9a114d547c52d74a307d980bcbbff8"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-normal.webp",
+   "size": 153338,
+   "sha256": "e546ef71791b50913d63f275cc5d6f242300287ca5deeb11303d32a8613d4b64"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-sad.webp",
+   "size": 153438,
+   "sha256": "f01dccf6f2e84a9708c67967c3064873cd0d2572924befc08a3244614c602d20"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-shy.webp",
+   "size": 153442,
+   "sha256": "1863d6f2894e4497abd820abcd7795f60601965812a2b5a28fede22d7b506771"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-smile.webp",
+   "size": 153652,
+   "sha256": "7ca26cce50eb2bed2a8fb6289eacd19a8ee0dabe1e0b8f892553db970663acb0"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-surprised.webp",
+   "size": 155820,
+   "sha256": "a83e84fe8c0d8cf57f6d45b8873ac15e01c0e33f857d7104e0d62eea3e16ff02"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-angry.webp",
+   "size": 121644,
+   "sha256": "f34d21a9ef1fc4886859842a6c19f2bf1413492afc33448a7039f72d9a8a74d1"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-normal.webp",
+   "size": 121546,
+   "sha256": "8edbde0170fd45f7a96e3c5399914263be0bf28250a2ec8fc99504313096a530"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-sad.webp",
+   "size": 121456,
+   "sha256": "afd4e83a0f7965db91c4825fe2e76cc8d60db6aee3eb8770212cb5905674c4d3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-shy.webp",
+   "size": 121548,
+   "sha256": "85f968d7bc1998117ca458251b3e62242b9bcb91beebb1b66922495201ed5b16"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-smile.webp",
+   "size": 121776,
+   "sha256": "4e680cb7a8f33b9011efa5ba0dec1e57c581894476e146e1a1c1653ef09fece3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-surprised.webp",
+   "size": 121748,
+   "sha256": "b734f250aa54bb9f1fa02b01b078c608d1bc54974356eaf54bb0e95aa3ab596e"
   },
   {
    "path": "client/src/art/portraits/poison-kishimoto-angry.webp",
@@ -1443,6 +2024,36 @@
    "sha256": "ebb4dcb92d163cc464d7a441e6b5e610fb8108274a3e4f690e9f903894873003"
   },
   {
+   "path": "client/src/art/portraits/poison-kono-haruka-angry.webp",
+   "size": 117102,
+   "sha256": "e5747175fc3b7739a420518243e6d026d3e337cd01cff03f60be29c5df34a7d0"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-normal.webp",
+   "size": 117106,
+   "sha256": "122fc5eeab8851aaf7b08b87c69d55553efaf46a68f7fbf67bb0c5cd3189b76f"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-sad.webp",
+   "size": 116966,
+   "sha256": "562ec157f93fc773e469b9afa2c01eadc4fdead86a9e502c02d2a7e69ee22e77"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-shy.webp",
+   "size": 117070,
+   "sha256": "af1a7a5407a93257040376ba72d8d7611d9efa0cc2ce147298bdb59f7fe0228f"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-smile.webp",
+   "size": 117198,
+   "sha256": "8110453ccf72bef5e54312569faf79a98b35c64bf6e2604d42fc48493f0c8592"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-surprised.webp",
+   "size": 117296,
+   "sha256": "8a9c11ac3243280d83c70da4a119f03be517a1f626b9c9cc08c6f1c7de89fe86"
+  },
+  {
    "path": "client/src/art/portraits/poison-kurien-angry.webp",
    "size": 164350,
    "sha256": "69c8094afdf55c75fcd44741431307148f10924d3603187b40cf4058de0a7cee"
@@ -1471,6 +2082,306 @@
    "path": "client/src/art/portraits/poison-kurien-surprised.webp",
    "size": 164306,
    "sha256": "f81d49c5fe1f3f8f98648eee0b1f0d53f4653dca9f240c91061c8ad5c8b09d79"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kuroki-ao-angry.webp",
+   "size": 120822,
+   "sha256": "1cd8ff2d1ac3f5f28c2de2dc8516c7dea7cd9157bc4ad72bc7a085cf1a3eb476"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kuroki-ao-normal.webp",
+   "size": 120584,
+   "sha256": "d87a3036cc3c045356c2815672e606433ba93f24614e21e83093d7d2a5f2322e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kuroki-ao-sad.webp",
+   "size": 120910,
+   "sha256": "c5fcfa0b5acdc1aefeaa0a0ef80d5a7b6234bafa79947e40a34eb41a518b4dc7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kuroki-ao-shy.webp",
+   "size": 120840,
+   "sha256": "cf1e29bd109f8e9817abb2422962bc4834c3767f27b7591645ea8b0abbcd5a5c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kuroki-ao-smile.webp",
+   "size": 120902,
+   "sha256": "0543af6d007a104c4d2882d1d962772d79d95565d6069c203f4c4501d98d6b7d"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kuroki-ao-surprised.webp",
+   "size": 121238,
+   "sha256": "25cc9e43fe6789fdd6154d2d4ba3c7c5943e00039027b5cb3640a50f717a57eb"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maeda-ren-angry.webp",
+   "size": 134800,
+   "sha256": "86a24817ae72748efdf9d1d4780c908cab3f9cf5e2bdaac499bbb3ccd4566ef7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maeda-ren-normal.webp",
+   "size": 134660,
+   "sha256": "f829fdecf32887676d1fc8aefd8ede2c5433d9fd9f409bfc0a7dfe4072838b73"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maeda-ren-sad.webp",
+   "size": 134516,
+   "sha256": "0c8362aa941afae2f0af92c28d6ee12f47325c34d6dfd5536644e1b774177756"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maeda-ren-shy.webp",
+   "size": 134626,
+   "sha256": "5b857e8806f3d6f5660b454bc7fc32e76d101024b9042ce465a003eada6d6b10"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maeda-ren-smile.webp",
+   "size": 134744,
+   "sha256": "dce76e72854681b4fc224d1f8ac963af98d7fa7197d67d0402b49a30d3603f8f"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maeda-ren-surprised.webp",
+   "size": 135152,
+   "sha256": "811e63dea4eaecc2f529ef428b4b45ac58dfd4d573597e3a980277cfba95125c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maruyama-toru-angry.webp",
+   "size": 125008,
+   "sha256": "c4fa4f04fc50e7325c1aebae9cb2d1afa8899b79e42d5955455a881cd0c44655"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maruyama-toru-normal.webp",
+   "size": 124816,
+   "sha256": "4e0b2df4b81bad51aff44b4c03ac28b34703c642181bc67ae6d705262c8d8ee1"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maruyama-toru-sad.webp",
+   "size": 124902,
+   "sha256": "ece9ddf24ad7d5ba11072afc84ac3add53ec9c374193e1c8db69a51477bb4fc1"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maruyama-toru-shy.webp",
+   "size": 124870,
+   "sha256": "1b250b8224d0e4703e030e680239bceeff717be391fa8279648c85f8a77b3444"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maruyama-toru-smile.webp",
+   "size": 125074,
+   "sha256": "fa0a5832e24a827a3af763f6db44fe74a60b7261d85d7cd149f1b1a8135c2e45"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maruyama-toru-surprised.webp",
+   "size": 125022,
+   "sha256": "1169004ef2463dcf513a8d7fcd0619ef0607bb39f8919628d3d180d050a8c1af"
+  },
+  {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-angry.webp",
+   "size": 164012,
+   "sha256": "1e29f902889567a2650ab67ff0e306f2e5f8a766c848fc99af867a8214f2a8e4"
+  },
+  {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-normal.webp",
+   "size": 164306,
+   "sha256": "4b2794f98ac6e84b54ce639972eb9705e9123768697bc010d35004d6aff178ea"
+  },
+  {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-sad.webp",
+   "size": 164264,
+   "sha256": "b7668c2d914585448f780b9d520580461b4776c547dc68a34f8cdc12941da98c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-shy.webp",
+   "size": 164418,
+   "sha256": "eac78163aee08f7aa88dc28226cdb9e168df76324b976e3ceec23185a0a0ebdb"
+  },
+  {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-smile.webp",
+   "size": 163984,
+   "sha256": "28faad53c23949aaf5f6bab268b3f586beb6e34cd7ba0f3f914fa7fa4fc16574"
+  },
+  {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-surprised.webp",
+   "size": 164020,
+   "sha256": "6be0c69a22f5333cf65a2d85f5100c76c40edf83d302b93a70b16f7be59ef26b"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyake-yui-angry.webp",
+   "size": 159728,
+   "sha256": "eec68a3105dd5bd9a2fed23da4dc38e17abcfa5283c9d84b8110b6da6ec21c67"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyake-yui-normal.webp",
+   "size": 159658,
+   "sha256": "75ac176323284c3b09cb002d83f976c87044c4dcbdbb41441f6224e95619e2f2"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyake-yui-sad.webp",
+   "size": 159494,
+   "sha256": "86b4fd7c5c929168442e551cb89c21e8730af12fa2cfe1d22a1265765a8d9f5e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyake-yui-shy.webp",
+   "size": 159658,
+   "sha256": "f3371454d1364fcdac7b67bafce7b00ca1d680f121731f3d1aef9eab01397ac3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyake-yui-smile.webp",
+   "size": 163708,
+   "sha256": "d8a057bf169e6d8f6b963bf412af0e032d7e102890f4f82c4267006c1a349f39"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyake-yui-surprised.webp",
+   "size": 164142,
+   "sha256": "c863af8dce8d37b819586f25db32067536fbec6d3b3461da37ed961ebf7661ec"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyashita-serina-angry.webp",
+   "size": 138454,
+   "sha256": "32b0b4a5708043c42627deef5d5690e6570d7d06c2c7c5e2efeaeb98dfc170f7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyashita-serina-normal.webp",
+   "size": 138122,
+   "sha256": "a60c9e07f03da7e2ded4c4bc6f42527d1307bee5b9af82002b5f4aa0f135f806"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyashita-serina-sad.webp",
+   "size": 138100,
+   "sha256": "abb60f6ea5073721b6eaf015dc6ee8a7d2340f5614f123cb70e6360056432858"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyashita-serina-shy.webp",
+   "size": 138318,
+   "sha256": "0d84e0a6721f3230c1aa3d811da111ae81c5967c8ad665ebc88062f73d38576a"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyashita-serina-smile.webp",
+   "size": 138406,
+   "sha256": "3e17b97b1c79fe4da66fe3d96a1c541300ad6f39d110302979071e0db0345457"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyashita-serina-surprised.webp",
+   "size": 142002,
+   "sha256": "7d7daebeb0b5dfe68de63ee0f4d0e198b4ac70909c9876e62e22f3d37672cdba"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-angry.webp",
+   "size": 129530,
+   "sha256": "05d8b12bb07717d9521d18e8651bbc03ef179432fb894df22141382c03b7fb72"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-normal.webp",
+   "size": 131788,
+   "sha256": "ce2e1ea4f9e10825a5377a328b1ef58147b147d7cc0c14ffe73733b577e120ee"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-sad.webp",
+   "size": 129472,
+   "sha256": "4ab7d88d358c1134c6d06a0929391d89bca420b83565ce113702c62139580c26"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-shy.webp",
+   "size": 129598,
+   "sha256": "d425c58cb821281e22718a1074beb7e481a75fb7ad4cb9f9bac4e487fd101cb3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-smile.webp",
+   "size": 132016,
+   "sha256": "0fcb225814c4d93caa73e80d5a2160bb19641ecc26fa946810e07e63e07338b3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-surprised.webp",
+   "size": 129988,
+   "sha256": "e5ff6c94476453f4b4ef4a61a4f713ae66bdf39744cb4acbdb056f060e40409c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nakajima-haruka-angry.webp",
+   "size": 172836,
+   "sha256": "8210c62eb068b5599a047541be1398d60ede5d865365a30c108a49b54a35b688"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nakajima-haruka-normal.webp",
+   "size": 173340,
+   "sha256": "0cc3dad38b9337448fb37a280afa7dbd7e55786aeceabadae6445bea950c41ad"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nakajima-haruka-sad.webp",
+   "size": 173152,
+   "sha256": "fb1a5fecebca3ae5ebe559706177203d5cd2d6a916a8e8561327a88f7180cae2"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nakajima-haruka-shy.webp",
+   "size": 173142,
+   "sha256": "c4532df4a84486a836c927e76948c15fb72a75bef4a8cf3452c5a3168fb9df4e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nakajima-haruka-smile.webp",
+   "size": 173388,
+   "sha256": "3a070c36f354d0e7f068383683d477f34d328604c70c79627d7da6fe8da78c55"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nakajima-haruka-surprised.webp",
+   "size": 173520,
+   "sha256": "2bea6013769a04e1d0047b01fc22d899671f159e387f65a73d4eaf89657f038f"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-angry.webp",
+   "size": 144940,
+   "sha256": "938ebfc9a80199dc97c1ec859f506819025bbf6157094a6cca4d3fd9ce7c00b2"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-normal.webp",
+   "size": 144854,
+   "sha256": "344c01dfcdc3c8ef010962ce477148a7f65b9d922e3a3f694efb2ca3d9b7a126"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-sad.webp",
+   "size": 144924,
+   "sha256": "ae816e98a8b00fece88847da39bf0b5632632279be9356cc4887992a911d82c1"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-shy.webp",
+   "size": 145030,
+   "sha256": "397a9cce0c8a9cdcd75eedf78f912dcdd563b82da80eec4d820f2677dd714a9e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-smile.webp",
+   "size": 145174,
+   "sha256": "26da96998f6316d131acc67074b60a148f9e7fdee0792e97176a9371e29ba9f7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-surprised.webp",
+   "size": 145712,
+   "sha256": "272f1ce323e249fec2fbc6c9e26cc41b09a561dd7f80d9f51f9d3ffafddf4037"
+  },
+  {
+   "path": "client/src/art/portraits/poison-noguchi-hina-angry.webp",
+   "size": 129802,
+   "sha256": "af5c6f7c95126ad0c0e9f106ad31fcdb4e19b71d3393793f5509878018ee9425"
+  },
+  {
+   "path": "client/src/art/portraits/poison-noguchi-hina-normal.webp",
+   "size": 129842,
+   "sha256": "9ad3c6880d4ef48fc500b49f60d6c008a6ff7a8a6e60339e62167eca13c02170"
+  },
+  {
+   "path": "client/src/art/portraits/poison-noguchi-hina-sad.webp",
+   "size": 129486,
+   "sha256": "dabf2e9099acf614247bc031030f1cbb13db411bf0c6d118c234a0f265bf3153"
+  },
+  {
+   "path": "client/src/art/portraits/poison-noguchi-hina-shy.webp",
+   "size": 129666,
+   "sha256": "b7d1ec0e2012087070deefa3103e0d2308a6f3ec12d7b557120f6404c693ecfd"
+  },
+  {
+   "path": "client/src/art/portraits/poison-noguchi-hina-smile.webp",
+   "size": 129878,
+   "sha256": "1b5bc67960bffa81943fa7ab04b352f66df4e74668fee80acc2cae6c8fb6b190"
+  },
+  {
+   "path": "client/src/art/portraits/poison-noguchi-hina-surprised.webp",
+   "size": 129950,
+   "sha256": "7cfdafa0cf62a67c55ad9a219858a159d3d907ca2254bb93d93e75f5a47fd8ce"
   },
   {
    "path": "client/src/art/portraits/poison-onodera-angry.webp",
@@ -1503,6 +2414,36 @@
    "sha256": "7ddd00d0acbe744ada8619db0236cca5d802a458bea32d8daa1a97d88f0246bf"
   },
   {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-angry.webp",
+   "size": 133726,
+   "sha256": "2a1ea75b00cc95b30e5f164fc62f9ac3393ba97924a86193ddf1fcb54e2ae55f"
+  },
+  {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-normal.webp",
+   "size": 133624,
+   "sha256": "5228618e1104562cd1cd17c4c83523c4ba6107ee456bed1000f2ad6f99be1177"
+  },
+  {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-sad.webp",
+   "size": 133792,
+   "sha256": "facee7c5a618231d2cb54e0bddcde7c114f24bd754ca2bd6a1649bd07525f384"
+  },
+  {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-shy.webp",
+   "size": 133764,
+   "sha256": "8796f7a102816a507153f0796ee6227a19a2b6465da91958fb6c689229a70140"
+  },
+  {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-smile.webp",
+   "size": 133874,
+   "sha256": "55e0e09b8ca4f2b16999beae451ddbc9b9c0630bc4bf2a63c12070e90162e5b8"
+  },
+  {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-surprised.webp",
+   "size": 133816,
+   "sha256": "cdbd1bbf4d2a3215df447be32a0cf67efe5c5f7d249f7f9aad149a6a63969add"
+  },
+  {
    "path": "client/src/art/portraits/poison-otori-angry.webp",
    "size": 134298,
    "sha256": "affc72a2a9b9812b095ccb7267e61152c8a347251080010748dac17e03ae84b6"
@@ -1531,6 +2472,66 @@
    "path": "client/src/art/portraits/poison-otori-surprised.webp",
    "size": 134404,
    "sha256": "9c28577a4c0e56e4422106c55a7042dbaa3eaa1919e5d99597afb26bf1f4fafa"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-angry.webp",
+   "size": 135862,
+   "sha256": "a4c4d8dc63f1b8a89b082e3d6a840af668e400bd21f00124551302898f2b4b08"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-normal.webp",
+   "size": 140504,
+   "sha256": "42fc855788b9f0fd25e81a8d9ef0f93aad227b712c24132949c9762c77f067c9"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-sad.webp",
+   "size": 139958,
+   "sha256": "41b59f362eb124adcd560d513bde074b6a9e641cb2e6472fe8cd69be82d760e3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-shy.webp",
+   "size": 140092,
+   "sha256": "21467263b0a4bfc72dedab9e17af3626417242638bf618cdee7c699a5b3adc62"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-smile.webp",
+   "size": 140150,
+   "sha256": "7a268efd40a681edc64c5c743235ab1986b9d2d4419d3f2027d8f502443eb0e9"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-surprised.webp",
+   "size": 140578,
+   "sha256": "b0295c6c0ee67cba9a830b457d76b1d809c6aa753d2d334ea6c2da2922d46d57"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-angry.webp",
+   "size": 136380,
+   "sha256": "2c485abd7dfe2ff4719524af755a7702cf4aba298d89f972bbf17d1d4d3c72af"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-normal.webp",
+   "size": 122644,
+   "sha256": "0ed726d933e4b05261df504b4589d746ce287807a299e246c3c47d7c9a6e287b"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-sad.webp",
+   "size": 136516,
+   "sha256": "fce9adde997d86d89e78ba930eca2127cecd2e2aafc261da2a42b29a4d2bd2d3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-shy.webp",
+   "size": 122690,
+   "sha256": "d32f271f3d207bf33c559bf87b577246bb6197d3a01cfef6ea1967cedc3c6656"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-smile.webp",
+   "size": 136494,
+   "sha256": "39b0419499ea823b43b6ee1b5f899d37cba974193ac5b22162f2e920f9689095"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-surprised.webp",
+   "size": 136654,
+   "sha256": "25d115dedf2924396f492f582ceefdb3ad297891f33fe624a26c0520b7de1622"
   },
   {
    "path": "client/src/art/portraits/poison-sakurai-angry.webp",
@@ -1653,6 +2654,36 @@
    "sha256": "8d1b8a0ddfa5e1fde55dc509b1c83fcad7855bd26f6a10cba430babcf7a5b784"
   },
   {
+   "path": "client/src/art/portraits/poison-tamura-soma-angry.webp",
+   "size": 139910,
+   "sha256": "52a7a15fc8d103b1efd2f3c8a29de2d2af19519894e418770ea08daf25b91a27"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tamura-soma-normal.webp",
+   "size": 139660,
+   "sha256": "f272214f0e3258eba7d560f3c576df879edf9d0cc8fe2876d80859e6e12fad9f"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tamura-soma-sad.webp",
+   "size": 139764,
+   "sha256": "1d62f02c7756eade12886af80b8dcb09f0908c4055f5ba6f11d91fb4b3d2891a"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tamura-soma-shy.webp",
+   "size": 139678,
+   "sha256": "48e2515033a8601e43321bda1c5a23c83c70906564d183c32473eb7b9cdc7521"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tamura-soma-smile.webp",
+   "size": 139658,
+   "sha256": "e3aae101e17cd67b2c0e250b174b0a998011a5d97652d5b064ec98cf8ba979c5"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tamura-soma-surprised.webp",
+   "size": 139776,
+   "sha256": "4bc2d084be16bf19c0f3239d8eeae819223c995260106a7ecfa4ebb015d060dd"
+  },
+  {
    "path": "client/src/art/portraits/poison-tatebayashi-angry.webp",
    "size": 133962,
    "sha256": "466dfb72e0435bb63b92dc83f40d65eefc09387c98c2c30bde70333d14b9c85f"
@@ -1681,6 +2712,36 @@
    "path": "client/src/art/portraits/poison-tatebayashi-surprised.webp",
    "size": 134064,
    "sha256": "260a12f38e5fc112ec2ab07d964eb437321f0fc4708621c63b2b1e2b76b5ac97"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-angry.webp",
+   "size": 147732,
+   "sha256": "fb47753ec749938e0340b755bbba245e6265db6326aa1c536898b34daf1a5b70"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-normal.webp",
+   "size": 147718,
+   "sha256": "d7f76d8a4d59248d49d10bcc6e4eafed3f8d88b51ccb1fd326c74cbb20fdf270"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-sad.webp",
+   "size": 147640,
+   "sha256": "35d899affeab3af163e78b68c903f7257bad2d66afe257941c4a3735e6b9b48c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-shy.webp",
+   "size": 147344,
+   "sha256": "fbf216e37e34718be5e8dd3a322b44dabcb71f72e1f7ef1e8323af36cc5aa64e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-smile.webp",
+   "size": 147838,
+   "sha256": "84282dfb439cb7f6372a345b5aeb5a518cb4a917c027c55145689e8a3961747c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-surprised.webp",
+   "size": 147864,
+   "sha256": "23ea09111c885b3cfb608e43637789d1d3991ffd81e7a99c7ec9bbc854e0b7cc"
   },
   {
    "path": "client/src/art/portraits/poison-tsurugi-angry.webp",
@@ -1713,6 +2774,66 @@
    "sha256": "71d0235ebfcb280674276abe8659185b142c04b5b96088f9b4bf47513fa24f69"
   },
   {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-angry.webp",
+   "size": 130740,
+   "sha256": "5b6a6e7c0c1c0c016fec3f548092a92510d1fec714f008b302f3cc44cb918873"
+  },
+  {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-normal.webp",
+   "size": 133908,
+   "sha256": "ed1565bf7e2b79cd982c2e5cbfc067c2e2e2dbb2d6aafac290824c6b6974b197"
+  },
+  {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-sad.webp",
+   "size": 133960,
+   "sha256": "466ca5bd95a1239296b13c15e3cbb6afd9acdced340317ea9e4b5768e2f6300e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-shy.webp",
+   "size": 133998,
+   "sha256": "18c60d943f15dc6f2e941edd495330eccc74d8f8555f87202f4a15cce861e3d9"
+  },
+  {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-smile.webp",
+   "size": 134248,
+   "sha256": "6311ce153ce9229b95dba1722667bab4d78ab4ad8ddb4aa024ce487a4abc59b7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-surprised.webp",
+   "size": 133994,
+   "sha256": "6ab41d08e1cd8d71f86ddbfd4e0270f2bd8476e787ef242dc66e1ed13cd0a571"
+  },
+  {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-angry.webp",
+   "size": 119614,
+   "sha256": "d9bac97b35e994b994c135376cbb2b1f66db7b24961340c485ae46ea7fd67845"
+  },
+  {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-normal.webp",
+   "size": 119554,
+   "sha256": "cca27aca9958a70d7221d86d2557e9a0291c36c10e69c03b8f443fe584e765ad"
+  },
+  {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-sad.webp",
+   "size": 119144,
+   "sha256": "5791316fdc8c5e05142bd8e516f391060ea3748e8807576efee24d259280b032"
+  },
+  {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-shy.webp",
+   "size": 119030,
+   "sha256": "5eb3f8c1c946795eb5232cd52ed978f21cdf13fb454938a4deed96af5f47d0f6"
+  },
+  {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-smile.webp",
+   "size": 119144,
+   "sha256": "d166c80182fab08bac6a70d4153baede069aa868aecfd46d5e4a427d6e97dc8c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-surprised.webp",
+   "size": 119828,
+   "sha256": "6ae697623da35dc6abb5a094d5e3ade3c239108751c51bc4e55768644954f85d"
+  },
+  {
    "path": "client/src/emotion-voice.ts",
    "size": 103,
    "sha256": "77400e09926248d138c9e88d7e2363607ba6fcb7b674b5124a2d7dab4b9d3c05"
@@ -1724,18 +2845,18 @@
   },
   {
    "path": "client/src/media-types.d.ts",
-   "size": 281,
-   "sha256": "950cb9efa2f00b8cf3d0ab7704e428f34d4ebcdc4f275a19c4a44ea2b28c0fea"
+   "size": 351,
+   "sha256": "9a82d6ed8be2c7ef73e759cf9f6182218ae90faf0a4fe6672eacfc40e0fe02c6"
   },
   {
    "path": "client/src/roleplay-art.ts",
-   "size": 26529,
-   "sha256": "d2395591ef81541a2111446844472bd7097012b19e21fcfc5143493b0e589f59"
+   "size": 53261,
+   "sha256": "e02a38a6a9c77216d8fab513e698cead659978fa9ef2955a76796354224a7bfd"
   },
   {
    "path": "client/src/scene-media.ts",
-   "size": 245,
-   "sha256": "eac8fa0d9148a26a099da94a6d027992e570e91421873d50ccc2b0796e3ef09c"
+   "size": 217,
+   "sha256": "ca21859bd5f657e8d8dd85d99db4a3a41bbca59e5251c6ce78f3da4eaf4993e7"
   },
   {
    "path": "client/src/space.css",
@@ -1749,13 +2870,13 @@
   },
   {
    "path": "client/src/viewer/audio/index.ts",
-   "size": 896,
-   "sha256": "a3ce283b59c0cd3ba5523de5227d5f9fa1ce632295bc9ff0e404be60441de82e"
+   "size": 1024,
+   "sha256": "86541e0a91588b029913a9174f4937ecea66ef9b19f3867750517c4459eea90c"
   },
   {
    "path": "client/src/viewer/audio/reactor.ts",
-   "size": 11645,
-   "sha256": "5028fbac13236be8c498f81732aa5e4940a51bd5ef10d8347e1299ad0aa87393"
+   "size": 12878,
+   "sha256": "d36477ec89c2c9374ccfd3269c3986921d1319da40073856c6ef2f209ca01a23"
   },
   {
    "path": "client/src/viewer/audio/settings.ts",
@@ -1884,8 +3005,18 @@
   },
   {
    "path": "client/src/viewer/home/character-stage.ts",
-   "size": 21999,
-   "sha256": "c4f75fcd09d6849c87ec513703df3e71f48972df828ec8c165286fcfc1971b14"
+   "size": 22385,
+   "sha256": "f477e3bb6a676302fd0ee3f1c4834040dd2ec588b223dc003ab471cd622f29e8"
+  },
+  {
+   "path": "client/src/viewer/home/chat-attachments.css",
+   "size": 5961,
+   "sha256": "c530892925ef40a8dfb24e7691dab8d8d2321bbed711f88331156423816379ac"
+  },
+  {
+   "path": "client/src/viewer/home/chat-attachments.ts",
+   "size": 21479,
+   "sha256": "4fdc2403bfa48b37bded7b5e70e2cdaf8b11b807d3356f1eea2019a28a987a05"
   },
   {
    "path": "client/src/viewer/home/chat-dock.ts",
@@ -1904,8 +3035,8 @@
   },
   {
    "path": "client/src/viewer/home/chat-window.ts",
-   "size": 14014,
-   "sha256": "5475920962f035284f304a08b8a6f731115a8da9e62008ac8113f757e6c19f9d"
+   "size": 17142,
+   "sha256": "135261a2e08c11a0682fa1e37c49383767813a4236280b842bcd2199527ef51b"
   },
   {
    "path": "client/src/viewer/home/clip-choice.ts",
@@ -1929,8 +3060,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-player.ts",
-   "size": 50979,
-   "sha256": "a61fa3325736b8ab5ecb29dca2b2567ff689cbe018061c92ab576af5fdbc04e3"
+   "size": 65883,
+   "sha256": "e59272b20d9d50f1e54c3385fe2e3174c6d28272c332fe6cccf4a24a85a9f23a"
   },
   {
    "path": "client/src/viewer/home/clip-rotation.ts",
@@ -1949,8 +3080,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-supply.ts",
-   "size": 11524,
-   "sha256": "74bbe5741b18e010baa356142c8d8606e16a73cdd8bac380e183034ef3687796"
+   "size": 12361,
+   "sha256": "9df5fe2e9ea79c9d255486a7f420493ca7b3ba1f43977f6988a685c0764468fc"
   },
   {
    "path": "client/src/viewer/home/clock.ts",
@@ -2079,8 +3210,8 @@
   },
   {
    "path": "client/src/viewer/home/maid-picker.ts",
-   "size": 4101,
-   "sha256": "e6da97c2f700a75fa7ad17c79eff8d2a9531e443b54deb33866e588ed7a86b8f"
+   "size": 4199,
+   "sha256": "2ab2915abe45210e1c562a4a64ffbf7800432909bfc05eaf14ffeb215e59386e"
   },
   {
    "path": "client/src/viewer/home/maid-picture.ts",
@@ -2104,8 +3235,8 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 35264,
-   "sha256": "cd494a424614f4a935e3264728a30ddf36461fb0d0120fc700ed7c43cacfdf3a"
+   "size": 36823,
+   "sha256": "3ff83d1d56416bfc0b75776ad2ef430eceea6f491434af34acd27efe69df59fe"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -2214,13 +3345,23 @@
   },
   {
    "path": "client/src/viewer/home/room-transport.ts",
-   "size": 3355,
-   "sha256": "10db68d804e06fccadfd04100222ccb558fc55e3af1f5f8b77a40d558ed11f3a"
+   "size": 4483,
+   "sha256": "c969ed6882647e907f5ce2c8ddcfb9e78ee9a445d5c799b0fd13389ed36cd774"
   },
   {
    "path": "client/src/viewer/home/room-visits.ts",
    "size": 297,
    "sha256": "6628bf7865046b6379f44e2c68e7e36aec2192751803081ba4a43a623b06174b"
+  },
+  {
+   "path": "client/src/viewer/home/routine-window.css",
+   "size": 3785,
+   "sha256": "b8fe9459a212e6ad9842691ff3683fa3772cfc0a20fdf9a3e4b680eafcf95815"
+  },
+  {
+   "path": "client/src/viewer/home/routine-window.ts",
+   "size": 13881,
+   "sha256": "53c3d7a0ab0e09ba710f7b7ba85ccc92f3b2e86a8dfb5219c791a179b33ddc76"
   },
   {
    "path": "client/src/viewer/home/scene-choice.ts",
@@ -2259,23 +3400,23 @@
   },
   {
    "path": "client/src/viewer/home/space-roleplay.ts",
-   "size": 9143,
-   "sha256": "9c0bd2df74659a64af53b544066ccabbcb06c3bc0a3264def04635f5d9885aef"
+   "size": 9395,
+   "sha256": "9a20a370b8cbf14a8bdd2b9c078c1841393fe899d4d244e36a3e6fa11e9cd6d6"
   },
   {
    "path": "client/src/viewer/home/space-settings.ts",
-   "size": 16594,
-   "sha256": "c26cb0216174193edbb72c59e54ff4c4ea289c2cbbc28bfbef952dfdbd481163"
+   "size": 16828,
+   "sha256": "8c83ba2ea8a03e57105ac82c4773e1fc151569d3450e24a9b2264d90a14dfd7d"
   },
   {
    "path": "client/src/viewer/home/space-transport.ts",
-   "size": 38105,
-   "sha256": "9767f1e82e18fdcdcdc8e07757d0095bf0397efc4be6a26f1bc28d38a456c7a6"
+   "size": 45047,
+   "sha256": "aa350b8e98a50c6aff3e640684d78f228ff62baf21a7add607c2c72a363d041d"
   },
   {
    "path": "client/src/viewer/home/stage-status.ts",
-   "size": 3455,
-   "sha256": "8ef0a8e26179d950a4ab75ada439d9fc479f55133110b0ac2be5d795de5b1fc7"
+   "size": 4914,
+   "sha256": "6b3052826eca9ff2aa56906c4d5f827ecbbd5cb7580e2b84aa15bf2610a62765"
   },
   {
    "path": "client/src/viewer/home/status-panel.ts",
@@ -2409,8 +3550,8 @@
   },
   {
    "path": "client/src/viewer/home/welcome.ts",
-   "size": 10429,
-   "sha256": "53a9e4242383091c6ea2f5b3ac512b260b619d834c61d9320b43ffcdf4d9a26c"
+   "size": 12461,
+   "sha256": "af47f73344f3f5949a1ed64f0a118a07c63e1dfe0495c7af03aadf4246df8735"
   },
   {
    "path": "client/src/viewer/home/window-cues.ts",
@@ -2479,8 +3620,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/art.ts",
-   "size": 1108,
-   "sha256": "2f389f64642b7853e764c1e6f67662a0b23edc93a4b857a18c16fb980f18ef52"
+   "size": 1842,
+   "sha256": "4923cfb97f2b19302c39245ec06e7b412642180ad8bc8aa07a478e01403b2f13"
   },
   {
    "path": "client/src/viewer/roleplay/contract.ts",
@@ -2509,8 +3650,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/import-file.ts",
-   "size": 3937,
-   "sha256": "44dcacf77ff13f550602a9f71702e6fd39f87f0434a045f093f9fd0696aa5346"
+   "size": 9043,
+   "sha256": "36b551197696a5e364da6130ba3e8759b0e5e4d5883e090aba6bc4a89a7fa5cd"
   },
   {
    "path": "client/src/viewer/roleplay/index.ts",
@@ -2523,24 +3664,39 @@
    "sha256": "802289b267173f90d32d4a30cc46eb5113bb3f7c1fa08ef698a2bd1ac60bb45b"
   },
   {
+   "path": "client/src/viewer/roleplay/music-control.ts",
+   "size": 2186,
+   "sha256": "d5163866994b60c03c89b047fddf69a4a2b4e55389dc66d5c191527a6d4fa8ca"
+  },
+  {
+   "path": "client/src/viewer/roleplay/music-settings.ts",
+   "size": 3192,
+   "sha256": "42bc65791ea3d3a9ac37f6d8bb8dd1b947ba633312490b27a59d65c49459cab6"
+  },
+  {
+   "path": "client/src/viewer/roleplay/music.ts",
+   "size": 10580,
+   "sha256": "7214c8ee505e037987d0bee6f68d5540db04e08ae40b3ae4029a745e493b5879"
+  },
+  {
    "path": "client/src/viewer/roleplay/page-ruler.ts",
    "size": 2853,
    "sha256": "fa6913d31a66675b445b7f9c7f7c2e1090f390d6004a7fb9fa212be6801bbec7"
   },
   {
    "path": "client/src/viewer/roleplay/panel.ts",
-   "size": 52216,
-   "sha256": "3594628461e6ce44b13f6944a8ac353f870eae7fdc0d23606c08b271f8025775"
+   "size": 53397,
+   "sha256": "76972ec8852a35f747523352610f9a068cc8f96fef0a55f0bc2fd60fb801192d"
   },
   {
    "path": "client/src/viewer/roleplay/roleplay.css",
-   "size": 41763,
-   "sha256": "bed9e201182bcbc2886a700b5bb8d4e60f1e6a9d7310046e74f1a8f4e5a5577e"
+   "size": 42521,
+   "sha256": "892ba41f5e1a654c1a3fcdbe0e8382fd3f4aa11c630a5879ba4d02088ee4c2b5"
   },
   {
    "path": "client/src/viewer/roleplay/security.ts",
-   "size": 2474,
-   "sha256": "9a230b4791f0f8635a212dceacc4c27e868fc2142d1b4042ce30fe39e7d94749"
+   "size": 2516,
+   "sha256": "7c0105fa690687bc752b9ece60d68c9c833ef2d66181f0390ed5a80ffc82cfa5"
   },
   {
    "path": "client/src/viewer/roleplay/stage-view.ts",
@@ -2588,9 +3744,19 @@
    "sha256": "8483edf90a7047b67fa86562f077a43bd0057580c5f0f0c128b8300268f0fb79"
   },
   {
+   "path": "drizzle/0004_muse_attachments.sql",
+   "size": 673,
+   "sha256": "a82472ef1f5f498ee75e664cf43106d452462d07c55b7918fc1124bc964cdf5b"
+  },
+  {
+   "path": "drizzle/0005_muse_routines.sql",
+   "size": 3442,
+   "sha256": "61fb9112fa8e1ef8c716e7f0d34111034cc8c6da9e260c04c879eaf9fddc00b4"
+  },
+  {
    "path": "INSTALL-PROMPT.txt",
-   "size": 4528,
-   "sha256": "412f3b67a9a696e17649558ae6f2bba6095561b5e1ac0e651a37c843256f1d03"
+   "size": 4626,
+   "sha256": "353f78e26597466b13729cfd25eecffe634476d71980f7af57a7ac09ba8a21c2"
   },
   {
    "path": "package.json",
@@ -2684,8 +3850,8 @@
   },
   {
    "path": "scripts/stage-videos.mjs",
-   "size": 20313,
-   "sha256": "13a9595aff8ad4f12d5a6d614a35645fedab137348c2de1870e1c2c7512cee80"
+   "size": 21344,
+   "sha256": "8721084723848fe41468eec3cf0e1c096a2907e525d6cc6b5c9946d69e1f87e0"
   },
   {
    "path": "scripts/sync-usage.mjs",
@@ -2704,8 +3870,13 @@
   },
   {
    "path": "server/src/actions.ts",
-   "size": 31147,
-   "sha256": "d66eb1bc5ceb3557b524cac0c86f7933b8f9c4caec445fdb6b54a039bf02990a"
+   "size": 33444,
+   "sha256": "c156a5eb8114c0cac9a9314a2bd9eb7ca27a27bca939ba1032759e422440e0d1"
+  },
+  {
+   "path": "server/src/attachments.ts",
+   "size": 16139,
+   "sha256": "5f48cdf0f5d02f9cd4b8df91b481648c4d973241d07201746d09b535942867dc"
   },
   {
    "path": "server/src/config.json",
@@ -2714,13 +3885,13 @@
   },
   {
    "path": "server/src/privileged.ts",
-   "size": 7835,
-   "sha256": "310267647fd24b63a40472bd3c01f11dbbc021b66d6d627971a04746c6421a16"
+   "size": 8990,
+   "sha256": "19513d88979f1a3bd3c43040761905593d8b70ebe15e48423732ba12520b0bd8"
   },
   {
    "path": "server/src/prompt.ts",
-   "size": 9297,
-   "sha256": "3d1eaac2c63a63b29d319031f899bb56c8675bb7ef6b798d96981b07d00a5715"
+   "size": 13393,
+   "sha256": "bcd6a4d43dfecb910b6c75d1825b5d3d582f7126ad413bc78c82a8a4bd7ce9ce"
   },
   {
    "path": "server/src/roleplay/contract.ts",
@@ -2729,8 +3900,8 @@
   },
   {
    "path": "server/src/roleplay/core/catalog.ts",
-   "size": 2545,
-   "sha256": "4e0932b4e36053c72d0e5b412193e8edd53990d5ad81a809dc3be466ae7ef3c1"
+   "size": 3425,
+   "sha256": "e0ae0adb28adc9539c74c696903fa98c48a3901c66deaf49f2e9279c719f0b34"
   },
   {
    "path": "server/src/roleplay/core/checkpoint-changes.ts",
@@ -2739,8 +3910,8 @@
   },
   {
    "path": "server/src/roleplay/core/data.ts",
-   "size": 1722,
-   "sha256": "44aab42ff6c542548c7ecfb0c3540d014a1dcce0da2b2808ee07fa8587d2111a"
+   "size": 8428,
+   "sha256": "f3531b78ccce19abba259c26adac7c6690c82c3ecbe242e3d583d2fd712bfb8d"
   },
   {
    "path": "server/src/roleplay/core/engine.ts",
@@ -2749,8 +3920,8 @@
   },
   {
    "path": "server/src/roleplay/core/import.ts",
-   "size": 8477,
-   "sha256": "61437eeec005a8cd1d847a0812dc2eebc8e0809276d62d205bbfeb98eecd7599"
+   "size": 8301,
+   "sha256": "e5937b4cd1cd3203f5a4c3cc10c83c926e122032c204ddc50b4c3373859f8f74"
   },
   {
    "path": "server/src/roleplay/core/index.ts",
@@ -2759,8 +3930,8 @@
   },
   {
    "path": "server/src/roleplay/core/presentation.ts",
-   "size": 31756,
-   "sha256": "b356921c38f3dee6f7310633108fde69eff9f2a9ec185b8fa8e2dde65cbf267b"
+   "size": 33240,
+   "sha256": "44e10f96de0b319f5ed779fe99356a591848972e5df92aefd22e1fce0a2ec84e"
   },
   {
    "path": "server/src/roleplay/core/prompt.ts",
@@ -2779,8 +3950,8 @@
   },
   {
    "path": "server/src/roleplay/core/session.ts",
-   "size": 19749,
-   "sha256": "4270438e477c3d06b0a1bc4f81414514916d2f58de95baba4f1851a075ce6030"
+   "size": 20557,
+   "sha256": "7347a07d2985e7366c39cbf6320d95046971fabfb844e825c7b89e2ed6ee3b18"
   },
   {
    "path": "server/src/roleplay/core/store.ts",
@@ -2834,13 +4005,13 @@
   },
   {
    "path": "server/src/roleplay-actions.ts",
-   "size": 20067,
-   "sha256": "572270fbdebe803167a035f6016fe04433811f8831bde39d9f89504840548eb8"
+   "size": 20287,
+   "sha256": "939b04d4480d7c4484df506a7b94c93597dfdd4a765f311a01de63c28af4e312"
   },
   {
    "path": "server/src/roleplay-card-pack.ts",
-   "size": 1017350,
-   "sha256": "846790617606a7870c26fd0ce3da3baf6ef2497ba38e589ca872fd70ce6ee48d"
+   "size": 1041822,
+   "sha256": "b2ff137f5e8d3f93d1b6e07b0126846074eee835ce06e7e41da08da00d99f46c"
   },
   {
    "path": "server/src/roleplay-core.ts",
@@ -2848,9 +4019,14 @@
    "sha256": "0d15df8e30a3c1f75fb71ff751e7db3697ac52e7d6e5fae487a636e2060967a7"
   },
   {
+   "path": "server/src/routines.ts",
+   "size": 18153,
+   "sha256": "afd78134aeeaff40f35421e4396a46ad6ce6f31fae59ec7dc2f1d01145914d0b"
+  },
+  {
    "path": "server/src/schema.ts",
-   "size": 2000,
-   "sha256": "dfe45cd74b9a6a5340084da5978191763c98ff2cfd2424f44476ccd3fb351bb5"
+   "size": 4032,
+   "sha256": "a4c5431d68c75acc26de8bb10b081a291084e0ec332018d41a72b9d9d351de24"
   },
   {
    "path": "stills/index.json",
@@ -2874,8 +4050,8 @@
   },
   {
    "path": "UPDATE-PROMPT.txt",
-   "size": 8487,
-   "sha256": "1d85ff74b3697b5fb70afab6184fcc4479741265e02231983c008752fda9871b"
+   "size": 8994,
+   "sha256": "cf4f7b78778d51b4a0bac9c7b67158a2f4f97f5ec35d83461e5efc1efbb8d286"
   }
  ]
 }

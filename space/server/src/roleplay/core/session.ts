@@ -1,13 +1,15 @@
 import type { SessionSummary, SessionView, Stat, StatChange } from '../contract';
 import type { EngineValue, GameState, RuleState } from '../vendor/yumina-engine/engine.js';
 import { GameStateManager, isAiReadable } from '../vendor/yumina-engine/engine.js';
+import { latestCard, withLatestCover } from './catalog';
 import { withCheckpointChanges, withWholeCheckpoints } from './checkpoint-changes';
 import { copy, MAX_TEXT, parseJson, record } from './data';
 import { runEngine } from './engine';
 import type { RejectedDirective } from './engine';
 import {
   buildPresentedStats, formatPresentedChange, resolveInitialLocation, resolveNextLocation,
-  placeNameOf, presentSavedChanges, resolveSegmentPortraits, resolveSessionLocation,
+  mergePortraitCharacters, placeNameOf, presentSavedChanges, resolveLatestSessionLocation,
+  resolveSegmentPortraits, resolveSessionLocation,
 } from './presentation';
 import { parseActorReply, parseChoices, parseSegments } from './reply';
 import type { ActorSegment } from './reply';
@@ -383,13 +385,30 @@ function portraitFields([picked, ...fallbacks]: string[]) {
   return { portrait: picked ?? null, ...(fallbacks.length ? { portraitFallbacks: fallbacks } : {}) };
 }
 
+export function viewSessionWithLatestArt(session: RoleplaySession, worlds: readonly RoleplayWorld[]): SessionView {
+  try {
+    const latest = latestCard(session.world.definition, worlds);
+    if (latest) return renderSession(session, latest);
+  } catch {
+    return viewSession(session);
+  }
+  return viewSession(session);
+}
+
 export function viewSession(session: RoleplaySession): SessionView {
+  return renderSession(session);
+}
+
+function renderSession(session: RoleplaySession, latest?: RoleplayWorld): SessionView {
   const presentation = session.world.presentation;
   const checkpoint = lastTurn(session).checkpoint;
-  const location = resolveSessionLocation(presentation, checkpoint.variables, checkpoint.location);
-  const includePortrait = presentation !== undefined;
+  const location = latest
+    ? resolveLatestSessionLocation(presentation, latest.presentation, checkpoint.variables, checkpoint.location, session.greetingId)
+    : resolveSessionLocation(presentation, checkpoint.variables, checkpoint.location);
+  const portraits = mergePortraitCharacters(presentation, latest?.presentation);
+  const world = summarizeWorld(session.world);
   return {
-    id: session.id, world: summarizeWorld(session.world), revision: session.revision,
+    id: session.id, world: latest ? withLatestCover(world, latest) : world, revision: session.revision,
     state: session.problem !== null ? 'failed' : session.pending ? 'waiting' : 'idle',
     problem: session.problem, pendingText: session.pending?.text ?? null,
     playerName: session.playerName,
@@ -402,7 +421,7 @@ export function viewSession(session: RoleplaySession): SessionView {
       segments: turn.segments.map((segment, seq) => ({
         seq, kind: segment.kind, speaker: segment.speaker, text: segment.display,
         expression: segment.expression, motion: segment.motion, hasVoice: segment.voice !== null,
-        ...(includePortrait ? portraitFields(resolveSegmentPortraits(presentation, segment)) : {}),
+        ...(portraits !== undefined ? portraitFields(resolveSegmentPortraits(portraits, segment)) : {}),
       })),
     })),
   };

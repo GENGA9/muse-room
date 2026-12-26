@@ -1,0 +1,187 @@
+.window[data-window="todo"]:has(.routine-window):not([data-fill]) {
+  width: min(31rem, calc(100% - 16px));
+  height: min(36rem, calc(100% - 16px));
+}
+
+.window[data-window="todo"]:has(.routine-window) .window-bar,
+.window[data-window="todo"]:has(.routine-window) .window-close {
+  min-height: 44px;
+}
+
+.window[data-window="todo"]:has(.routine-window) .window-close {
+  min-width: 44px;
+}
+
+.window .routine-window {
+  gap: 0.85rem;
+  padding: 0.9rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muse-ui-field-line) transparent;
+}
+
+.routine-window [hidden] {
+  display: none !important;
+}
+
+.routine-window :is(h3, h4, p) {
+  margin: 0;
+}
+
+.routine-window h3 {
+  font-size: 1.15rem;
+}
+
+.routine-window h4 {
+  font-size: 1rem;
+}
+
+.routine-header,
+.routine-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.routine-header {
+  justify-content: space-between;
+}
+
+.routine-muted,
+.routine-off {
+  color: var(--muse-ui-muted);
+  font-size: 0.88rem;
+}
+
+.routine-error,
+.routine-message[data-problem="true"] {
+  color: #873b4e;
+}
+
+.routine-window button {
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.32rem 0.62rem;
+  border: 1px solid var(--muse-ui-field-line);
+  border-radius: var(--muse-ui-radius-control);
+  background: var(--muse-ui-field);
+  color: inherit;
+  font: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.routine-window button:hover:not(:disabled),
+.routine-window .routine-primary {
+  background: var(--muse-ui-accent-soft);
+  color: var(--muse-ui-accent-strong);
+}
+
+.routine-window .routine-danger {
+  color: #873b4e;
+  background: #fff0f3;
+}
+
+.routine-window button:disabled {
+  opacity: 0.56;
+  cursor: default;
+}
+
+.window .routine-window .routine-list {
+  display: grid;
+  flex: none;
+  gap: 0.45rem;
+  padding: 0;
+  overflow: visible;
+}
+
+.routine-item,
+.routine-request {
+  padding: 0.65rem;
+  border: 1px solid var(--muse-ui-line);
+  border-radius: var(--muse-ui-radius-control);
+  background: var(--muse-ui-field);
+}
+
+.routine-item {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.routine-empty {
+  padding: 1.1rem 0.6rem;
+  text-align: center;
+  color: var(--muse-ui-muted);
+  border: 1px dashed var(--muse-ui-field-line);
+  border-radius: var(--muse-ui-radius-control);
+}
+
+.routine-off {
+  display: inline-block;
+  margin-inline-start: 0.4rem;
+  padding-inline: 0.36rem;
+  border-radius: var(--muse-ui-radius-control);
+  background: var(--muse-ui-accent-soft);
+}
+
+.routine-row-actions {
+  max-width: 7rem;
+  text-align: end;
+}
+
+.routine-confirm {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.5rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--muse-ui-field-line);
+}
+
+.routine-form,
+.routine-form label,
+.routine-requests,
+.routine-request {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.routine-form button {
+  justify-self: end;
+}
+
+.routine-window textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--muse-ui-field-line);
+  border-radius: var(--muse-ui-radius-control);
+  background: var(--muse-ui-field);
+  color: inherit;
+  font: inherit;
+  font-size: max(16px, 0.92rem);
+  resize: vertical;
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) and (max-aspect-ratio: 1) {
+  .window[data-window="todo"] .routine-window {
+    padding-inline: max(0.85rem, env(safe-area-inset-left)) max(0.85rem, env(safe-area-inset-right));
+    padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
+  }
+
+  .window[data-window="todo"] .routine-window .routine-list {
+    padding: 0;
+  }
+}

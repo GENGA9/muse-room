@@ -1,9 +1,9 @@
 // @ts-nocheck
-import { SoundReactor, type AudioByteLoader } from "./reactor";
+import { SoundReactor, type AudioByteLoader, type RoomAudio } from "./reactor";
 import type { AudioSettings } from "./settings";
 import type { AudioReactiveInput } from "./state";
 
-export { SoundReactor, type AudioByteLoader, type SoundStatus } from "./reactor";
+export { SoundReactor, type AudioByteLoader, type RoomAudio, type SoundStatus } from "./reactor";
 export { type AudioSettings, BAND_NAMES } from "./settings";
 export { type AudioReactiveInput, AudioReactiveState } from "./state";
 
@@ -16,6 +16,10 @@ export function createSoundReactor(
 ): SoundReactor {
   activeReactor = new SoundReactor(settings, target, loadAudio);
   return activeReactor;
+}
+
+export function roomAudio(): RoomAudio | null {
+  return activeReactor?.roomAudio() ?? null;
 }
 
 export function speak(audioUrl: string | Blob): Promise<void> {

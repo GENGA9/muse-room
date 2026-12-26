@@ -3,7 +3,7 @@ export interface SceneMediaEntry {
   folder: string;
   manifest: unknown;
   files: Record<string, string>;
-  voices?: Record<string, () => Promise<{ default: string }>>;
+  voices?: Record<string, string>;
 }
 
 export const sceneMedia: readonly SceneMediaEntry[] = [];

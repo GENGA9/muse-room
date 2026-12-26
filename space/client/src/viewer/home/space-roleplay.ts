@@ -2,6 +2,7 @@
 import { EXPRESSION_NAMES } from "../expressions";
 import { MOTION_NAMES } from "../motions";
 import { createRoleplayArt, type RoleplayArtFiles } from "../roleplay/art";
+import { fitImportRequest, type ImportRequest } from "../roleplay/import-file";
 import type { RoleplayApi, Segment, SessionSummary, SessionView, Turn, WorldSummary } from "../roleplay/contract";
 import type { RoomRoleplay, RoomScene, RoomSceneCue } from "./room-transport";
 
@@ -19,7 +20,7 @@ export interface SpaceRoleplayActions {
   roleplayRetry(args: { sessionId: string }): Promise<SpaceScreenResult>;
   roleplayRewind(args: { sessionId: string; turnId: number }): Promise<SpaceScreenResult>;
   roleplayRemove(args: { sessionId: string }): Promise<SpaceScreenResult>;
-  roleplayImportWorld(args: { fileName: string; base64: string; cover?: string }): Promise<SpaceScreenResult>;
+  roleplayImportWorld(args: ImportRequest): Promise<SpaceScreenResult>;
 }
 
 export type SceneVoiceResult =
@@ -66,7 +67,11 @@ export function createSpaceRoleplayApi(actions: SpaceRoleplayActions): RoleplayA
     remove: async (sessionId) => {
       await screen<null>(actions.roleplayRemove({ sessionId }));
     },
-    importWorld: (input) => screen<WorldSummary>(actions.roleplayImportWorld(input)),
+    importWorld: async (input) => {
+      const { request, warning } = await fitImportRequest(input);
+      const world = await screen<WorldSummary>(actions.roleplayImportWorld(request));
+      return warning === null ? world : { ...world, warnings: [...(world.warnings ?? []), warning] };
+    },
   };
 }
 

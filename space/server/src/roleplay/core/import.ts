@@ -1,14 +1,9 @@
-import { MAX_COVER_BYTES, MAX_IMPORT_BYTES, parseJson, record, safeCover } from './data';
+import { MAX_COVER_BYTES, MAX_IMPORT_BYTES, crc32, gunzip, parseJson, record, safeCover } from './data';
 import { makeEntry, validateWorld } from './world';
 import type { RoleplayWorld } from './world';
 
 const PNG_HEADER = [137, 80, 78, 71, 13, 10, 26, 10];
 const decoder = new TextDecoder('utf-8', { fatal: true });
-const crcTable = Uint32Array.from({ length: 256 }, (_, index) => {
-  let crc = index;
-  for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
-  return crc;
-});
 
 function byteText(bytes: Uint8Array): string {
   return Array.from(bytes, byte => String.fromCharCode(byte)).join('');
@@ -35,9 +30,7 @@ function pngCard(bytes: Uint8Array): { kind: 'yumina' | 'chara'; data: Record<st
     const end = dataStart + length;
     if (end + 4 > bytes.length) break;
     const type = byteText(bytes.subarray(offset + 4, dataStart));
-    let crc = 0xffffffff;
-    for (const byte of bytes.subarray(offset + 4, end)) crc = (crc >>> 8) ^ (crcTable[(crc ^ byte) & 255] ?? 0);
-    if (((crc ^ 0xffffffff) >>> 0) !== view.getUint32(end)) throw new Error('PNG 청크가 손상되었습니다.');
+    if (crc32(bytes.subarray(offset + 4, end)) !== view.getUint32(end)) throw new Error('PNG 청크가 손상되었습니다.');
     if (offset === PNG_HEADER.length && (type !== 'IHDR' || length !== 13 ||
         view.getUint32(dataStart) === 0 || view.getUint32(dataStart + 4) === 0)) break;
     if (type === 'tEXt') {
@@ -128,7 +121,14 @@ function characterCard(card: Record<string, unknown>, id: string): RoleplayWorld
   }, { tags: strings(data['tags']) });
 }
 
-export function importWorld(input: { fileName: string; base64: string; cover?: string }, worldId: string): RoleplayWorld {
+export interface ImportSource {
+  fileName: string;
+  base64: string;
+  cover?: string;
+  packed?: 'gzip';
+}
+
+export function importWorld(input: ImportSource, worldId: string): RoleplayWorld {
   const world = readWorld(input, worldId);
   if (input.cover === undefined) return world;
   const cover = safeCover(input.cover);
@@ -144,8 +144,9 @@ function readYuminaWorld(json: Record<string, unknown>, worldId: string): Rolepl
   return validateWorld({ ...world, id: worldId }, { tags: strings(json['tags'] ?? world['customTags']) });
 }
 
-function readWorld(input: { fileName: string; base64: string }, worldId: string): RoleplayWorld {
-  const bytes = decodedBase64(input.base64);
+function readWorld(input: ImportSource, worldId: string): RoleplayWorld {
+  const sent = decodedBase64(input.base64);
+  const bytes = input.packed === 'gzip' ? gunzip(sent, MAX_IMPORT_BYTES) : sent;
   const isPng = PNG_HEADER.every((byte, index) => bytes[index] === byte);
   if (/\.png$/i.test(input.fileName) && !isPng) throw new Error('PNG 서명이 올바르지 않습니다.');
   if (isPng) {

@@ -1,4 +1,5 @@
 import type { WorldSummary } from '../contract';
+import { coverArtOf } from './presentation';
 import { summarizeWorld, type RoleplayWorld } from './world';
 
 export function preferredStartWorld<T>(input: {
@@ -12,11 +13,31 @@ export function preferredStartWorld<T>(input: {
   return input.bundled ?? input.saved ?? null;
 }
 
-export function sameReceivedCard(imported: WorldSummary, bundled: WorldSummary): boolean {
+type CardIdentity = Pick<WorldSummary, 'id' | 'author' | 'name'>;
+
+export function sameReceivedCard(imported: CardIdentity, bundled: CardIdentity): boolean {
   if (imported.id === bundled.id) return true;
   const left = imported.author?.trim() ?? '';
   const right = bundled.author?.trim() ?? '';
   return left !== '' && left === right && imported.name === bundled.name;
+}
+
+export function latestCard(card: CardIdentity, worlds: readonly RoleplayWorld[]): RoleplayWorld | undefined {
+  const exact = worlds.find(world => world.definition.id === card.id);
+  if (exact) return exact;
+  const matches = worlds.filter(world => sameReceivedCard(card, world.definition));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+export function withLatestCover(summary: WorldSummary, latest: RoleplayWorld): WorldSummary {
+  try {
+    const coverArt = coverArtOf(latest.presentation);
+    if (!latest.cover && !coverArt) return summary;
+    const { coverArt: oldArt, ...rest } = summary;
+    return { ...rest, cover: latest.cover, ...(coverArt ? { coverArt } : {}) };
+  } catch {
+    return summary;
+  }
 }
 
 export function visibleWorldSummaries(input: {
@@ -25,26 +46,25 @@ export function visibleWorldSummaries(input: {
   bundled: readonly RoleplayWorld[];
   builtin: readonly RoleplayWorld[];
 }): WorldSummary[] {
-  const bundledSummaries = input.bundled.map(summarizeWorld);
-  const hiddenImported = new Set<string>();
-  const hiddenBundled = new Set<string>();
-  for (const card of bundledSummaries) {
-    const matches = input.imported.filter(world => sameReceivedCard(world, card));
-    if (!matches.length) continue;
-    const withProgress = matches.filter(world => input.sessionWorldIds.has(world.id));
-    if (withProgress.length) {
-      hiddenBundled.add(card.id);
-      for (const world of matches) {
-        if (!input.sessionWorldIds.has(world.id)) hiddenImported.add(world.id);
-      }
-    } else {
-      for (const world of matches) hiddenImported.add(world.id);
+  const current = new Map<string, RoleplayWorld>();
+  for (const world of [...input.builtin, ...input.bundled]) {
+    if (!current.has(world.definition.id)) current.set(world.definition.id, world);
+  }
+  const worlds = [...current.values()];
+  const matches = input.imported.map(summary => ({ summary, latest: latestCard(summary, worlds) }));
+  const played = new Map<RoleplayWorld, WorldSummary>();
+  for (const { summary, latest } of matches) {
+    if (latest && input.sessionWorldIds.has(summary.id)) {
+      const prior = played.get(latest);
+      if (!prior || summary.id === latest.definition.id) played.set(latest, summary);
     }
   }
   return [
-    ...input.imported.filter(world => !hiddenImported.has(world.id)),
-    ...input.builtin.map(summarizeWorld),
-    ...bundledSummaries.filter(world => !hiddenBundled.has(world.id)),
+    ...matches.flatMap(({ summary, latest }) => {
+      if (!latest) return [summary];
+      return played.get(latest) === summary ? [withLatestCover(summary, latest)] : [];
+    }),
+    ...worlds.filter(world => !played.has(world)).map(summarizeWorld),
   ];
 }
 

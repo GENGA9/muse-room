@@ -10,6 +10,8 @@ import { createIcon } from "./icons";
 import { prepareImport } from "./import-file";
 import { createPageRuler, type PageLayout } from "./page-ruler";
 import { plainText, renderBlocks, renderMarkdown } from "./markdown";
+import { createMusicPlayer, type MusicPlayerOptions } from "./music";
+import { createMusicControl } from "./music-control";
 import {
   formatRelativeTime,
   formatTurnCount,
@@ -34,6 +36,7 @@ export interface RoleplayPanelOptions {
   createHeaderAccessory?(): HTMLElement;
   art?: RoleplayArt;
   stage?: StageTools;
+  music?: MusicPlayerOptions;
   onImmersiveChange?(immersive: boolean): void;
 }
 
@@ -331,7 +334,9 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   statusHeader.append(createElement("h3", { textContent: "상태창" }), statsPlayerBadge, createCloseButton("상태창 닫기", () => showSheet(null)));
   const statsBody = createElement("div", { className: "rp-stats-body" });
   const textSizeControl = createTextSizeControl();
-  statusSheet.append(statusHeader, textSizeControl.element, statsBody);
+  const music = art.track ? createMusicPlayer(options.music) : null;
+  const musicControl = art.track ? createMusicControl() : null;
+  statusSheet.append(statusHeader, textSizeControl.element, ...(musicControl ? [musicControl.element] : []), statsBody);
 
   storyScreen.append(backdropHost, storyHeader, hud, stageArea, talk, logSheet, statusSheet);
 
@@ -367,6 +372,9 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     fitPills(hud);
     fitPills(changesRow);
     syncChoicesMore();
+    const figureHeight = figureHost.offsetHeight;
+    stageArea.dataset.choicesCoverFace = String(!choicesBar.hidden && figureHeight > 0 &&
+      choicesBar.getBoundingClientRect().top < figureHost.getBoundingClientRect().top + figureHeight * 0.28);
   }
 
   const controller = new RoleplayController({
@@ -1005,6 +1013,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   function renderStory(snapshot: RoleplaySnapshot): void {
     const session = snapshot.session;
     if (!session) return;
+    talk.dataset.textSize = String(getTextSize());
 
     if (lastSessionId !== session.id) {
       lastSessionId = session.id;
@@ -1166,11 +1175,18 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     } else {
       renderStory(snapshot);
     }
+    syncMusic(snapshot);
     setImmersive(snapshot.screen === "story" && snapshot.session !== null);
     if (opened && screenChanged) {
       const screen = snapshot.screen === "lobby" ? lobbyScreen : snapshot.screen === "start" ? startScreen : storyScreen;
       screen.focus({ preventScroll: true });
     }
+  }
+
+  function syncMusic(snapshot: RoleplaySnapshot): void {
+    const session = snapshot.screen === "story" ? snapshot.session : null;
+    const track = session ? (art.track?.(session.location?.background, session.world.id) ?? null) : null;
+    music?.update(track, opened && !disposed && session !== null);
   }
 
   function setImmersive(next: boolean): void {
@@ -1209,21 +1225,27 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     open(): void {
       opened = true;
       textSizeControl.connect(renderStoryAgain);
+      musicControl?.connect();
       controller.open();
+      syncMusic(controller.getSnapshot());
     },
     close(): void {
       if (opened) closedVoiceKey = activeVoiceKey;
       opened = false;
       textSizeControl.disconnect();
+      musicControl?.disconnect();
       restoreActionFocus = false;
       clearFigure();
       typewriter.revealAll();
       controller.close();
+      syncMusic(controller.getSnapshot());
     },
     dispose(): void {
       opened = false;
       disposed = true;
       textSizeControl.disconnect();
+      musicControl?.disconnect();
+      music?.dispose();
       clearFigure();
       resizeObserver?.disconnect();
       visualViewport?.removeEventListener("resize", onVisualViewportResize);

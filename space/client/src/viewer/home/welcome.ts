@@ -32,6 +32,9 @@ export interface WelcomeHost {
   awaitingReply?(): boolean;
   previewBlock?(): string | null;
   announce?(message: string | null): void;
+  videoStarting?(): boolean;
+  stillMs?(): number;
+  sitDown?(): void;
 }
 
 export interface WelcomePatience {
@@ -39,13 +42,21 @@ export interface WelcomePatience {
   longestVoiceWaitMs: number;
   silenceLimitMs: number;
   appearLimitMs: number;
+  slowAppearLimitMs?: number;
+  stillLimitMs?: number;
+}
+
+export interface GreetingEnd {
+  seated: boolean;
+  reason: string;
 }
 
 const READY_LIMIT_MS = 2500;
 const PATIENCE: WelcomePatience = { longestVideoWaitMs: READY_LIMIT_MS, longestVoiceWaitMs: READY_LIMIT_MS, silenceLimitMs: 30_000, appearLimitMs: 1500 };
-export const SMALL_DEVICE_PATIENCE: WelcomePatience = { longestVideoWaitMs: 90_000, longestVoiceWaitMs: 15_000, silenceLimitMs: 15_000, appearLimitMs: 4000 };
+export const SMALL_DEVICE_PATIENCE: WelcomePatience = { longestVideoWaitMs: 90_000, longestVoiceWaitMs: 15_000, silenceLimitMs: 15_000, appearLimitMs: 4000, slowAppearLimitMs: 12_000, stillLimitMs: 5000 };
 const SEATED_VOICE_WAIT_MS = 15_000;
 const POLL_MS = 100;
+const WATCH_MS = 250;
 
 const REPLY_CAME = "답변이 시작되어 인사를 멈췄습니다.";
 const VIDEO_STOPPED = "인사 영상을 받지 못했습니다. 통신 상태를 확인하고 다시 눌러 주세요.";
@@ -70,6 +81,9 @@ export class Welcome {
   private announced: string | null = null;
   private unrecorded = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private watching: ReturnType<typeof setTimeout> | undefined;
+  private startedAt = -Infinity;
+  private ending: GreetingEnd | null = null;
 
   constructor(
     private readonly host: WelcomeHost,
@@ -92,10 +106,19 @@ export class Welcome {
     return this.previewProblem;
   }
 
+  get lastStart(): number {
+    return this.startedAt;
+  }
+
+  get lastEnd(): GreetingEnd | null {
+    return this.ending;
+  }
+
   appeared(): void {
     if (this.state !== "started") return;
     this.clearTimer();
     this.record();
+    this.watchPicture();
   }
 
   request(): void {
@@ -145,14 +168,14 @@ export class Welcome {
     const wait = (this.currentWait ??= { since: now, aliveAt: now, hopelessSince: null });
     const late = now - wait.since >= READY_LIMIT_MS;
     if (host.voiceOn()) this.load();
-    if (this.voices === "failed") return this.previewing ? this.skip(VOICE_STOPPED) : this.speakSitting(false);
+    if (this.voices === "failed") return this.previewing ? this.skip(VOICE_STOPPED) : this.speakSitting(false, "음성을 받지 못함");
     const voiced = !host.voiceOn() || this.voices === "loaded";
     if (!host.hasWelcomeClip()) return this.greetWithoutClip(voiced, late);
     if (host.videoReady()) return this.greetOnVideo(voiced, now - wait.since);
     this.follow(wait, now);
     if (this.previewing) return this.awaitPreview(wait, now);
     const voiceMayStillCome = !voiced && now - wait.since < SEATED_VOICE_WAIT_MS;
-    if (late && !voiceMayStillCome && this.isPointless(wait, now) && this.maySit(wait, now)) return this.speakSitting(voiced);
+    if (late && !voiceMayStillCome && this.isPointless(wait, now) && this.maySit(wait, now)) return this.speakSitting(voiced, "영상이 늦게 옴");
     this.retry();
   }
 
@@ -161,15 +184,16 @@ export class Welcome {
       this.clearTimer();
       return this.skip(REPLY_CAME);
     }
-    if (this.state === "started" && (this.timer !== undefined || this.host.speechPending())) this.abandon();
+    if (this.state === "started" && (this.timer !== undefined || this.host.speechPending())) this.abandon("답변 시작");
   }
 
   interrupt(): void {
-    if (this.state === "started" && this.host.clipShown()) this.abandon();
+    if (this.state === "started" && this.host.clipShown()) this.abandon("화면을 벗어남");
   }
 
   dispose(): void {
     this.clearTimer();
+    clearTimeout(this.watching);
     this.state = "idle";
     this.attempt++;
     this.announce(null);
@@ -186,9 +210,9 @@ export class Welcome {
   }
 
   private greetWithoutClip(voiced: boolean, late: boolean): void {
-    if (!voiced) return late ? this.speakSitting(false) : this.retry();
+    if (!voiced) return late ? this.speakSitting(false, "인사 영상 없음") : this.retry();
     this.host.playClip(WELCOME_STANDIN_CLIP);
-    this.speakSitting(true);
+    this.speakSitting(true, "인사 영상 없음");
   }
 
   private greetOnVideo(voiced: boolean, waitedMs: number): void {
@@ -196,7 +220,7 @@ export class Welcome {
     if (voiced) return this.curtsy();
     if (waitedMs < (this.previewing ? this.patience.silenceLimitMs : this.patience.longestVoiceWaitMs)) return this.retry();
     if (this.previewing) this.skip(VOICE_STOPPED);
-    else this.speakSitting(false);
+    else this.speakSitting(false, "음성이 늦게 옴");
   }
 
   private isHeld(): boolean {
@@ -243,7 +267,22 @@ export class Welcome {
     return since + this.patience.longestVideoWaitMs;
   }
 
-  private abandon(): void {
+  private watchPicture(): void {
+    clearTimeout(this.watching);
+    const { stillLimitMs, slowAppearLimitMs = 0 } = this.patience;
+    if (stillLimitMs === undefined) return;
+    this.watching = setTimeout(() => {
+      if (this.state !== "started" || !this.host.clipShown() || !this.host.speechPending()) return;
+      const limit = this.host.videoStarting?.() ? Math.max(slowAppearLimitMs, stillLimitMs) : stillLimitMs;
+      const still = this.host.stillMs?.() ?? 0;
+      if (still < limit) return this.watchPicture();
+      this.ending = { seated: true, reason: `영상이 ${(still / 1000).toFixed(1)}초 멈춤` };
+      this.host.sitDown?.();
+    }, WATCH_MS);
+  }
+
+  private abandon(reason: string): void {
+    this.ending = { seated: false, reason };
     this.clearTimer();
     this.host.silence();
     this.host.dropClip();
@@ -291,6 +330,8 @@ export class Welcome {
   private start(): void {
     this.state = "started";
     this.begun++;
+    this.startedAt = performance.now();
+    this.ending = null;
     if (this.previewing) this.previewProblem = null;
     this.unrecorded = !this.previewing;
     this.announce(null);
@@ -299,9 +340,18 @@ export class Welcome {
 
   private curtsy(): void {
     this.start();
+    this.awaitAppearance(this.patience.appearLimitMs, this.patience.appearLimitMs);
+    this.host.playClip(WELCOME_CLIP);
+  }
+
+  private awaitAppearance(delayMs: number, waitedMs: number): void {
     this.timer = setTimeout(() => {
       this.timer = undefined;
       if (this.host.clipShown() || this.host.speechPending() || this.host.busy()) return;
+      if (!this.host.hidden() && waitedMs < (this.patience.slowAppearLimitMs ?? 0) && this.host.videoStarting?.()) {
+        return this.awaitAppearance(WATCH_MS, waitedMs + WATCH_MS);
+      }
+      this.ending = { seated: !this.previewing, reason: "첫 화면이 나오지 않음" };
       this.host.dropClip();
       if (this.host.hidden()) return this.wait(this.previewing);
       if (this.previewing) return this.skip(VIDEO_REFUSED);
@@ -309,12 +359,12 @@ export class Welcome {
       this.record();
       this.host.speakSeated(true);
       this.host.forgoVideo?.();
-    }, this.patience.appearLimitMs);
-    this.host.playClip(WELCOME_CLIP);
+    }, delayMs);
   }
 
-  private speakSitting(voiced: boolean): void {
+  private speakSitting(voiced: boolean, reason: string): void {
     this.start();
+    this.ending = { seated: true, reason };
     if (voiced) this.record();
     this.host.speakSeated(voiced);
     this.host.forgoVideo?.();

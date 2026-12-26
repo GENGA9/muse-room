@@ -107,6 +107,10 @@ export class ClipSupply {
     host.signal.addEventListener("abort", () => this.dispose(), { once: true });
   }
 
+  get fetchesWhole(): boolean {
+    return this.wholeFile !== null && isBundledAsset(this.url);
+  }
+
   get begun(): boolean {
     return this.started;
   }
@@ -123,8 +127,17 @@ export class ClipSupply {
     return this.cutOff;
   }
 
+  get isRetrying(): boolean {
+    return this.waiting;
+  }
+
+  get canUnlock(): boolean {
+    return this.direct || (this.whole && this.wantsSource);
+  }
+
   get bytesLeft(): number | null {
     if (this.whole) return 0;
+    if (this.direct) return null;
     return this.totalBytes === null ? null : this.totalBytes - this.receivedBytes;
   }
 
@@ -144,7 +157,7 @@ export class ClipSupply {
   start(): void {
     if (this.started) return;
     this.started = true;
-    if (this.wholeFile && isBundledAsset(this.url)) return void this.fetchWhole(this.wholeFile);
+    if (this.wholeFile && this.fetchesWhole) return void this.fetchWhole(this.wholeFile);
     this.readDirectly();
     if (this.wholeFile) queueMicrotask(this.wholeFile.onSettled);
   }
@@ -152,8 +165,17 @@ export class ClipSupply {
   connect(): Promise<void> {
     this.wantsSource = true;
     this.start();
-    if (this.whole && this.objectUrl && !this.video.src) this.useSource(this.objectUrl);
+    const address = this.objectUrl ?? (this.direct ? this.url : null);
+    if (address && !this.video.src) this.useSource(address);
     return this.sourceReady;
+  }
+
+  disconnect(): boolean {
+    const keepsFile = this.whole && this.objectUrl !== null && !this.waiting;
+    if (!this.video.src || !(this.direct || keepsFile)) return false;
+    if (this.direct) this.forgetTries();
+    this.emptyVideo();
+    return true;
   }
 
   reconnect(): void {
@@ -163,6 +185,7 @@ export class ClipSupply {
 
   failed(code: string): void {
     if (!this.started || this.waiting || this.lifetime.signal.aborted) return;
+    if (this.wholeFile && this.direct && !this.video.src) return;
     if (this.fellBack) return this.host.onGaveUp(this.failure, false);
     this.waiting = true;
     this.failure = { code, tag: null };
@@ -179,25 +202,17 @@ export class ClipSupply {
   }
 
   release(): void {
-    this.round++;
     this.attempt?.abort();
-    window.clearTimeout(this.timer);
+    this.forgetTries();
     this.forgetBytes();
-    this.keep(null);
     this.started = false;
-    this.waiting = false;
     this.whole = false;
     this.direct = false;
     this.cutOff = false;
-    this.fellBack = false;
-    this.wantsSource = false;
-    this.reloads = 0;
+    this.reconnects = 0;
     this.announceSource();
     this.awaitSource();
-    this.video.pause();
-    if (!this.video.src) return;
-    this.video.removeAttribute("src");
-    this.video.load();
+    this.emptyVideo();
   }
 
   dispose(): void {
@@ -205,6 +220,23 @@ export class ClipSupply {
     window.clearTimeout(this.timer);
     this.forgetBytes();
     this.keep(null);
+  }
+
+  private forgetTries(): void {
+    this.round++;
+    window.clearTimeout(this.timer);
+    this.keep(null);
+    this.waiting = false;
+    this.fellBack = false;
+    this.wantsSource = false;
+    this.reloads = 0;
+  }
+
+  private emptyVideo(): void {
+    this.video.pause();
+    if (!this.video.src) return;
+    this.video.removeAttribute("src");
+    this.video.load();
   }
 
   private awaitSource(): void {
@@ -245,7 +277,7 @@ export class ClipSupply {
 
   private readDirectly(): void {
     this.direct = true;
-    this.useSource(this.url);
+    if (this.wantsSource || !this.wholeFile) this.useSource(this.url);
   }
 
   private async fetchWhole({ meter, onSettled, onSized }: WholeFileHost): Promise<void> {

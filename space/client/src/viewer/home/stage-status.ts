@@ -1,6 +1,7 @@
 // @ts-nocheck
-import type { ClipVitals } from "./clip-player";
+import type { ClipVitals, FileWay, ShowRecord } from "./clip-player";
 import type { ReadFailure } from "./clip-supply";
+import type { GreetingEnd } from "./welcome";
 
 export type StageStatus =
   | { kind: "loading"; retrying: boolean }
@@ -57,7 +58,9 @@ export function describeGreetings(count: number): string {
   return count === 0 ? "인사 안 함" : `인사 ${count}번`;
 }
 
-export function describeVitals({ file, paused, readyState, quietMs, refusal, files, bytes }: ClipVitals, visit: number | null, greetings: number): string {
+const FILE_WAYS: Readonly<Record<FileWay, string>> = { whole: "통째로 받기", direct: "바로 재생", cutOff: "통째로 받다 실패" };
+
+export function describeVitals({ file, paused, readyState, quietMs, refusal, files, bytes, way, attached, running }: ClipVitals, visit: number | null, greetings: number, last: LastGreeting | null = null): string {
   return [
     `앞 영상 ${file?.replace(/\.\w+$/, "") ?? "없음"}`,
     paused ? "멈춤" : "재생 중",
@@ -65,9 +68,40 @@ export function describeVitals({ file, paused, readyState, quietMs, refusal, fil
     `새 화면 ${quietMs === null ? "아직 없음" : `${(quietMs / 1000).toFixed(1)}초 전`}`,
     `재생 거부 ${refusal ?? "없음"}`,
     `받은 파일 ${files}개 ${(bytes / 1_000_000).toFixed(1)}MB`,
+    `${FILE_WAYS[way]}(붙은 영상 ${attached}·재생 ${running})`,
     ...(visit === null ? [] : [`방 ${visit}번째`]),
     describeGreetings(greetings),
+    ...(last === null ? [] : describeLastGreeting(last)),
   ].join(" · ");
+}
+
+export interface LastGreeting {
+  end: GreetingEnd | null;
+  show: ShowRecord | null;
+}
+
+const inSeconds = (ms: number): string => `${(ms / 1000).toFixed(1)}초`;
+
+function describeEnd({ end, show }: LastGreeting): string {
+  if (end) return `${end.seated ? "앉아서 말함" : "멈춤"}(${end.reason})`;
+  if (show?.finished) return "끝까지 재생";
+  return show?.running ? "재생 중" : "중간에 바뀜";
+}
+
+function describeLastGreeting(last: LastGreeting): string[] {
+  const { show } = last;
+  return [
+    `마지막 인사 ${describeEnd(last)}`,
+    ...(show === null ? [] : [
+      `첫 화면 ${show.firstPictureMs === null ? "없음" : inSeconds(show.firstPictureMs)}`,
+      `그린 화면 ${show.drawn}장${show.dropped === null ? "" : `(버림 ${show.dropped})`}`,
+      `가장 긴 멈춤 ${inSeconds(show.longestStillMs)}`,
+      `따라잡기 ${show.seeks}번`,
+      `시계 멈춤 ${inSeconds(show.clockStoppedMs)}`,
+      `처리 막힘 ${inSeconds(show.longestBlockMs)}`,
+      `연결 영상 ${show.connected}개`,
+    ]),
+  ];
 }
 
 export function stageNotice(status: StageStatus): string | null {

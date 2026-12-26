@@ -2,7 +2,7 @@
 import { HOME_SCENES } from "../home-scenes.mjs";
 import { createElement } from "../desktop/dom";
 import type { ClipManifest, PictureRect, Scenery } from "./clip-manifest";
-import { ClipPlayer, type ClipPlayerEvents, type ClipVitals } from "./clip-player";
+import { ClipPlayer, type ClipPlayerEvents, type ClipVitals, type ShowRecord } from "./clip-player";
 import { ClipScene, type ClipStep } from "./clip-scene";
 import type { ReadFailure } from "./clip-supply";
 import { chooseClip, REST_CLIP, TALK_CLIP } from "./clip-choice";
@@ -98,6 +98,7 @@ export class CharacterStage {
   private touchAreas: ReturnType<typeof listTouchAreas> = new Map();
   private sceneries: Scenery[] = [];
   private playback: Playback = freshPlayback();
+  private keptShow: ShowRecord | null = null;
 
   constructor(
     private readonly element: HTMLElement,
@@ -147,7 +148,7 @@ export class CharacterStage {
   get readyToTalk(): boolean {
     const { player, manifest } = this;
     if (!player || !manifest || !keepsWholeClips()) return true;
-    return [REST_CLIP, TALK_CLIP].every((clip) => !manifest.clips.has(clip) || player.isReady(clip) || player.isOutOfReach(clip));
+    return [REST_CLIP, TALK_CLIP].every((clip) => !manifest.clips.has(clip) || player.isReady(clip) || player.isOnDemand(clip) || player.isOutOfReach(clip));
   }
 
   msUntilReady(clip: string): number | null {
@@ -156,6 +157,18 @@ export class CharacterStage {
 
   pictureTime(video: HTMLVideoElement): number {
     return this.player?.pictureTime(video) ?? video.currentTime;
+  }
+
+  clipStarting(clip: string): boolean {
+    return this.player?.isStarting(clip) ?? false;
+  }
+
+  get stillMs(): number {
+    return this.player?.stillMs ?? 0;
+  }
+
+  get lastShow(): ShowRecord | null {
+    return this.player?.showRecord ?? this.keptShow;
   }
 
   warmClip(clip: string): void {
@@ -292,6 +305,7 @@ export class CharacterStage {
     this.actor = null;
     this.waiting = null;
     this.player?.dispose();
+    this.keptShow = this.lastShow;
     this.player = null;
     this.scene = null;
     this.faceButton.hidden = true;

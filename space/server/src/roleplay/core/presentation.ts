@@ -470,6 +470,37 @@ export function resolveSessionLocation(
   };
 }
 
+export function resolveLatestSessionLocation(
+  saved: WorldPresentation | undefined,
+  latest: WorldPresentation | undefined,
+  variables: Record<string, EngineValue>,
+  savedLocation: string | null | undefined,
+  greetingId: string,
+): SessionLocation | null | undefined {
+  const oldLocation = resolveSessionLocation(saved, variables, savedLocation);
+  const locations = latest?.locations;
+  if (!locations?.items.length) return oldLocation;
+  const fromVariable = locations.variable ? lookupLocationByValue(locations, variables[locations.variable]) : null;
+  const currentId = fromVariable ?? oldLocation?.id ?? savedLocation
+    ?? resolveInitialLocation(latest, variables, greetingId);
+  return resolveSessionLocation(latest, variables, currentId) ?? oldLocation;
+}
+
+export function mergePortraitCharacters(
+  saved: WorldPresentation | undefined,
+  latest: WorldPresentation | undefined,
+): WorldPresentation | undefined {
+  if (!latest?.characters?.length) return saved;
+  const previous = new Map(saved?.characters?.map(character => [character.id, character]));
+  const characters = latest.characters.map(character => {
+    const former = previous.get(character.id);
+    previous.delete(character.id);
+    if (!former) return character;
+    return { ...character, aliases: [former.name, ...(former.aliases ?? []), ...(character.aliases ?? [])] };
+  });
+  return { characters: [...characters, ...previous.values()] };
+}
+
 export function resolveSegmentPortraits(
   presentation: WorldPresentation | undefined,
   segment: ActorSegment,
@@ -478,11 +509,12 @@ export function resolveSegmentPortraits(
   const characters = presentation?.characters;
   if (!characters?.length) return [];
   const speaker = segment.speaker.trim().toLowerCase();
-  const character = characters.find(item =>
+  const matches = characters.filter(item =>
     item.name.trim().toLowerCase() === speaker ||
     (item.aliases?.some(alias => alias.trim().toLowerCase() === speaker) ?? false),
   );
-  if (!character) return [];
+  const [character] = matches;
+  if (!character || matches.length !== 1) return [];
   const candidates = [
     character.expressions?.[segment.expression],
     character.fallbackExpression ? character.expressions?.[character.fallbackExpression] : undefined,

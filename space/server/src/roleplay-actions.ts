@@ -23,7 +23,7 @@ import {
   summarizeSession,
   summarizeWorld,
   validateWorld,
-  viewSession,
+  viewSessionWithLatestArt,
   type RoleplaySession,
   type RoleplayWorld,
   type SessionStore,
@@ -128,7 +128,7 @@ function sessionStore(ctx: Ctx): SessionStore {
 }
 
 function screenView(session: RoleplaySession, now = Date.now()): SessionView {
-  const view = viewSession(session);
+  const view = viewSessionWithLatestArt(session, [...BUILTIN_WORLDS, ...bundledWorlds()]);
   return {
     ...view,
     overdue: view.state === "waiting" && now - session.updatedAt >= ROLEPLAY_REPLY_TIMEOUT_MS,
@@ -438,14 +438,20 @@ export const roleplayActions = {
     description: "롤플레잉 화면: 사용자가 고른 세계 파일이나 캐릭터 카드를 가져옵니다.",
     request: z.object({
       fileName: z.string().min(1).max(260),
-      base64: z.string().min(1).max(3_000_000),
-      cover: z.string().max(300_000).optional(),
+      base64: z.string().min(1).max(900_000),
+      cover: z.string().max(280_000).optional(),
+      packed: z.enum(["gzip"]).optional(),
     }),
     response: screenResponse,
     async handler(ctx, args) {
       return answerScreen(async () => {
         const world = importWorld(
-          { fileName: args.fileName, base64: args.base64, ...(args.cover ? { cover: args.cover } : {}) },
+          {
+            fileName: args.fileName,
+            base64: args.base64,
+            ...(args.cover ? { cover: args.cover } : {}),
+            ...(args.packed ? { packed: "gzip" as const } : {}),
+          },
           randomId("custom-"),
         );
         const summary = summarizeWorld(world);

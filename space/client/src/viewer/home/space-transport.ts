@@ -1,15 +1,15 @@
 // @ts-nocheck
 import { DEFAULT_AUDIO_SETTINGS } from "../audio/settings";
 import type { Cue } from "../cue/schema";
-import type { ChatLine } from "../desktop/chat-log";
 import { EXPRESSION_NAMES, type ExpressionName } from "../expressions";
 import { DEFAULT_HOME_SCENE, HOME_SCENES, sceneFolder } from "../home-scenes.mjs";
 import { MOTION_NAMES, type MotionName } from "../motions";
 import { AppRequestError, type AppDataClient } from "./app-data";
+import type { AttachedLine, AttachmentDesk, AttachmentInfo, PreparedAttachment } from "./chat-attachments";
 import { parseManifest } from "./clip-manifest";
 import type { SaveNoticeSource } from "./reply-notice";
 import { ReplyWatcher, restartWait, withinRequestLimit, type ReplyProgress, type ReplyWait } from "./reply-watch";
-import type { RoomLabels, RoomReplyNotice, RoomTransport } from "./room-transport";
+import type { RoomLabels, RoomReplyNotice, RoomRoutines, RoomTransport, RoutineState } from "./room-transport";
 import type { RoleplayArtFiles } from "../roleplay/art";
 import { HOME_SCENE_KEY, requestedScene, type SceneCatalog, type SceneSource } from "./scene-choice";
 import { EMOTION_FOLDER, EMOTION_KINDS } from "./emotion-sounds";
@@ -40,27 +40,38 @@ export interface SpaceTurn {
   repliedAt: string | null;
   error: string | null;
   segments: SpaceReplySegment[];
+  attachments?: AttachmentInfo[];
 }
 
 export interface SpaceActionApi extends Partial<SpaceRoleplayActions> {
+  getRoutineState?(args: Record<string, never>): Promise<RoutineState>;
+  requestRoutineRefresh?(args: Record<string, never>): Promise<RoutineState>;
+  requestRoutineAdd?(args: { text: string }): Promise<RoutineState>;
+  requestRoutineRemove?(args: { id: string }): Promise<RoutineState>;
+  cancelRoutineRequest?(args: { requestId: number }): Promise<RoutineState>;
   getRoomState(args: Record<string, never>): Promise<{
     turns: SpaceTurn[];
     settings: Record<string, string>;
   }>;
   sendMessage(args: {
     text: string;
+    attachments?: string[];
     clientMessageId?: string;
     force?: boolean;
   }): Promise<{
     turn: SpaceTurn;
     deduped: boolean;
   }>;
+  uploadAttachment?(args: PreparedAttachment): Promise<{ attachment: AttachmentInfo }>;
+  discardAttachment?(args: { id: string }): Promise<{ ok: boolean }>;
+  readAttachment?(args: { id: string; size: "thumb" | "full" }): Promise<{ found: boolean; type: string; data: string }>;
   getTurn(args: { turnId: number }): Promise<{ turn: SpaceTurn | null }>;
   readVoice(args: { name: string }): Promise<{
     found: boolean;
     audio: string;
     status: string | null;
   }>;
+  readPrerecordedVoice?(args: { name: string }): Promise<{ found: boolean; audio: string }>;
   prepareVoice(args: Record<string, never>): Promise<{ started: boolean }>;
   getUsage(args: { refresh?: boolean }): Promise<UsageState>;
   setSetting?(args: { key: string; value: string }): Promise<{ ok: boolean }>;
@@ -79,7 +90,8 @@ export interface SpaceActionApi extends Partial<SpaceRoleplayActions> {
   }>;
 }
 
-export type LineVoiceFiles = Readonly<Record<string, () => Promise<{ default: string }>>>;
+type VoiceLoader = () => Promise<{ default: string }>;
+export type LineVoiceFiles = Readonly<Record<string, string | VoiceLoader>>;
 
 export interface SpaceTransportOptions {
   scenes?: SceneCatalog;
@@ -127,6 +139,11 @@ interface TurnWatch {
   readonly queuedSeqs: Set<number>;
 }
 
+interface OutgoingMessage {
+  readonly text: string;
+  readonly attachments: readonly string[];
+}
+
 interface Resend {
   readonly messageId: string;
   sent: boolean;
@@ -164,8 +181,14 @@ const DEFAULT_SETTINGS_READ_TIMEOUT_MS = 1_500;
 const DEFAULT_SETTINGS_BADGE_FALLBACK_MS = 5_000;
 const SPACE_VOICE_PREFIX = "space-voice://";
 const SCENE_VOICE_PREFIX = "space-scene-voice:";
+const PRERECORDED_VOICE_PREFIX = "space-prerecorded-voice:";
+const PRERECORDED_VOICE_NAME = /^[0-9a-f]{64}\.wav$/;
+const PRERECORDED_VOICE_TTL_MS = 5 * 60_000;
+const PRERECORDED_VOICE_CACHE_BYTES = 16 * 1024 * 1024;
 const NO_REPLY_YET = "60초 안에 뮤즈의 답이 도착하지 않았습니다.";
 const REST_NOT_YET = "뮤즈의 뒷말이 아직 오지 않았습니다.";
+const WORDLESS_RETRY = "(첨부)";
+const ATTACHMENTS_LOST = "첨부가 저장되지 않았습니다. 파일을 다시 첨부해 보내 주세요.";
 
 const SAVE_TROUBLE_TEXT: Readonly<Record<SaveTrouble, string>> = {
   failed: "저장하지 못했습니다. 연결을 확인하세요.",
@@ -253,8 +276,6 @@ function parseVoiceStatusState(statusJson: string | null): string | null {
   return null;
 }
 
-type VoiceLoader = LineVoiceFiles[string];
-
 interface SceneVoice {
   readonly name: string;
   readonly load: VoiceLoader;
@@ -283,6 +304,7 @@ function sceneFiles({ files, voices }: Record<string, unknown>, sceneVoices: Sce
   const addresses = new Map(Object.entries(files).filter((pair): pair is [string, string] => typeof pair[1] === "string"));
   for (const [name, load] of Object.entries(isRecord(voices) ? voices : {})) {
     if (typeof load === "function") addresses.set(name, sceneVoices.addressOf(name, load as VoiceLoader));
+    if (typeof load === "string" && isPrerecordedVoiceName(load)) addresses.set(name, `${PRERECORDED_VOICE_PREFIX}${load}`);
   }
   return addresses;
 }
@@ -294,13 +316,14 @@ function greetsAloud(): boolean {
   return !muted && !(isRecord(reactions) && reactions.lineVoice === false);
 }
 
-function fetchGreetingVoices(catalog: SceneCatalog, sceneVoices: SceneVoices): void {
+function fetchGreetingVoices(catalog: SceneCatalog, prefetch: (address: string) => void): void {
   if (!greetsAloud() || !new Presence().isAway()) return;
   const query = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
   const scene = catalog.get(requestedScene(query, readStored(HOME_SCENE_KEY))) ?? catalog.get(DEFAULT_HOME_SCENE.id);
   const lines = scene?.manifest.clips.get(WELCOME_CLIP)?.lines ?? [];
   for (const { voice } of lines.flatMap(({ cues }) => cues)) {
-    sceneVoices.at(scene?.files?.get(voice))?.load().catch(() => {});
+    const address = scene?.files?.get(voice);
+    if (address) prefetch(address);
   }
 }
 
@@ -330,8 +353,8 @@ function turnReplyAt(turn: SpaceTurn): number {
   return turn.repliedAt ? Date.parse(turn.repliedAt) || baseAt : baseAt;
 }
 
-export function turnsToChatLines(turns: readonly SpaceTurn[]): ChatLine[] {
-  const lines: ChatLine[] = [];
+export function turnsToChatLines(turns: readonly SpaceTurn[]): AttachedLine[] {
+  const lines: AttachedLine[] = [];
   for (const turn of turns) {
     const baseAt = Date.parse(turn.createdAt) || 0;
     lines.push({
@@ -340,6 +363,7 @@ export function turnsToChatLines(turns: readonly SpaceTurn[]): ChatLine[] {
       text: turn.userText,
       at: baseAt,
       ...(turn.segments.length > 0 ? { receipt: "read" as const } : {}),
+      ...(turn.attachments?.length ? { attachments: turn.attachments } : {}),
     });
     const replyAt = turnReplyAt(turn);
     const sorted = [...turn.segments].sort((a, b) => a.seq - b.seq);
@@ -361,6 +385,65 @@ function decodeDataUrl(dataUrl: string): ArrayBuffer {
   return decodeBase64Bytes(dataUrl.slice(dataUrl.indexOf(",") + 1)).buffer as ArrayBuffer;
 }
 
+function isPrerecordedVoiceName(name: string): boolean {
+  return name.length === 68 && PRERECORDED_VOICE_NAME.test(name);
+}
+
+function prerecordedVoices(api: SpaceActionApi, now: () => number) {
+  const cached = new Map<string, { bytes: ArrayBuffer; expires: number }>();
+  const pending = new Map<string, Promise<ArrayBuffer>>();
+  let cachedBytes = 0;
+  let disposed = false;
+
+  const evict = (name: string, entry: { bytes: ArrayBuffer }) => {
+    cachedBytes -= entry.bytes.byteLength;
+    cached.delete(name);
+  };
+
+  const load = async (name: string): Promise<ArrayBuffer> => {
+    if (!isPrerecordedVoiceName(name) || !api.readPrerecordedVoice || disposed) throw new Error(`음성 파일을 읽을 수 없습니다: ${name}`);
+    for (const [key, entry] of cached) {
+      if (entry.expires <= now()) evict(key, entry);
+    }
+    const entry = cached.get(name);
+    if (entry) {
+      cached.delete(name);
+      cached.set(name, entry);
+      return entry.bytes;
+    }
+    const waiting = pending.get(name);
+    if (waiting) return waiting;
+
+    const request = Promise.resolve().then(async () => {
+      const { found, audio } = await api.readPrerecordedVoice!({ name });
+      if (!found || !audio) throw new Error(`음성 파일을 찾을 수 없습니다: ${name}`);
+      const bytes = decodeBase64Bytes(audio).buffer as ArrayBuffer;
+      if (disposed) return bytes;
+      for (const [key, old] of cached) {
+        if (cachedBytes + bytes.byteLength <= PRERECORDED_VOICE_CACHE_BYTES) break;
+        evict(key, old);
+      }
+      if (bytes.byteLength <= PRERECORDED_VOICE_CACHE_BYTES) {
+        cached.set(name, { bytes, expires: now() + PRERECORDED_VOICE_TTL_MS });
+        cachedBytes += bytes.byteLength;
+      }
+      return bytes;
+    }).finally(() => pending.delete(name));
+    pending.set(name, request);
+    return request;
+  };
+
+  return {
+    load,
+    dispose() {
+      disposed = true;
+      pending.clear();
+      cached.clear();
+      cachedBytes = 0;
+    },
+  };
+}
+
 export function createMaidSource({ listMaids, readMaidPicture, readMaidClip }: Pick<SpaceActionApi, "listMaids" | "readMaidPicture" | "readMaidClip">): MaidSource | null {
   if (!listMaids || !readMaidPicture) return null;
   return {
@@ -377,6 +460,21 @@ export function createMaidSource({ listMaids, readMaidPicture, readMaidClip }: P
         return decodeInSlices(data, type);
       },
     }),
+  };
+}
+
+export function createAttachmentDesk(api: Pick<SpaceActionApi, "uploadAttachment" | "discardAttachment" | "readAttachment">): AttachmentDesk | null {
+  if (!api.uploadAttachment || !api.discardAttachment || !api.readAttachment) return null;
+  return {
+    upload: async (attachment) => (await api.uploadAttachment!(attachment)).attachment,
+    async discard(id) {
+      await api.discardAttachment!({ id });
+    },
+    async picture(id, size) {
+      const { found, type, data } = await withinRequestLimit(api.readAttachment!({ id, size }));
+      if (!found || !data) throw new Error(`첨부 그림을 찾을 수 없습니다: ${id}`);
+      return `data:${type};base64,${data}`;
+    },
   };
 }
 
@@ -423,11 +521,20 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
 
   const audioCache = new Map<string, ArrayBuffer>();
   const sceneVoices = new SceneVoices();
+  const prerecorded = prerecordedVoices(api, now);
+  const voiceFiles = [
+    ...Object.entries(options.lineVoice ?? {}).map(([name, load]) => ({ name, load, path: `/${VOICE_FOLDER}${name}` })),
+    ...Object.entries(options.emotionVoice ?? {}).map(([name, load]) => ({ name, load, path: `/${EMOTION_FOLDER}${name}` })),
+  ];
+  const touchVoices = [...new Set(Object.entries(options.lineVoice ?? {})
+    .filter(([name]) => /^pat-\d+\.wav$/.test(name))
+    .flatMap(([, voice]) => typeof voice === "string" ? [voice] : []))];
   const noticeListeners = new Set<(notice: RoomReplyNotice) => void>();
   const watches = new Map<number, TurnWatch>();
+  const attachmentDesk = createAttachmentDesk(api);
   const answeredTurns = new Set<number>();
   const resends = new Map<number, Resend>();
-  let unsentMessage: { text: string; messageId: string } | null = null;
+  let unsentMessage: (OutgoingMessage & { messageId: string }) | null = null;
   let newestTurnId = 0;
   let sendsUnderway = 0;
   const queue: (Utterance | SceneJob)[] = [];
@@ -702,7 +809,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     const { turnId, userText } = watch;
     const heardMore = enqueue(watch, turn.segments, turnReplyAt(turn), late && spokeSince(watch));
     if (!turn.error && !turn.done) return heardMore ? "progress" : "quiet";
-    if (turn.error && !watch.received) emitNotice({ kind: "error", message: turn.error, turnId, retryText: userText });
+    if (turn.error && !watch.received) emitNotice({ kind: "error", message: turn.error, turnId, retryText: userText || WORDLESS_RETRY });
     else emitNotice({ kind: "clear", message: "", turnId });
     return "finished";
   };
@@ -723,7 +830,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
           emitNotice(
             watch.received
               ? { kind: "timeout", message: REST_NOT_YET, turnId }
-              : { kind: "timeout", message: NO_REPLY_YET, turnId, retryText: userText },
+              : { kind: "timeout", message: NO_REPLY_YET, turnId, retryText: userText || WORDLESS_RETRY },
           );
         },
       })
@@ -736,10 +843,10 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     if (takeTurn(watch, turn, late) !== "finished") followTurn(watch, now());
   };
 
-  const sendToSpace = async (text: string, clientMessageId: string, force: boolean): Promise<SpaceTurn> => {
+  const sendToSpace = async ({ text, attachments }: OutgoingMessage, clientMessageId: string, force: boolean): Promise<SpaceTurn> => {
     sendsUnderway++;
     const { turn, deduped } = await api
-      .sendMessage({ text, clientMessageId, ...(force ? { force: true } : {}) })
+      .sendMessage({ text, clientMessageId, ...(attachments.length > 0 ? { attachments: [...attachments] } : {}), ...(force ? { force: true } : {}) })
       .finally(() => {
         sendsUnderway--;
       });
@@ -751,7 +858,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
         kind: "error",
         message: turn.error ?? "뮤즈를 깨우지 못했습니다.",
         turnId: turn.id,
-        retryText: text,
+        retryText: text || WORDLESS_RETRY,
       });
       return turn;
     }
@@ -760,14 +867,15 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     return turn;
   };
 
-  const sendTyped = async (text: string): Promise<SpaceTurn> => {
-    const messageId = unsentMessage?.text === text ? unsentMessage.messageId : createMessageId();
+  const sendTyped = async (message: OutgoingMessage): Promise<SpaceTurn> => {
+    const isUnsent = unsentMessage?.text === message.text && unsentMessage.attachments.join() === message.attachments.join();
+    const messageId = unsentMessage && isUnsent ? unsentMessage.messageId : createMessageId();
     try {
-      const turn = await sendToSpace(text, messageId, false);
+      const turn = await sendToSpace(message, messageId, false);
       unsentMessage = null;
       return turn;
     } catch (error) {
-      unsentMessage = { text, messageId };
+      unsentMessage = { ...message, messageId };
       throw error;
     }
   };
@@ -783,11 +891,19 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
         receiveTurn(watch, original, true);
         return original;
       }
+      if (original && !original.userText && !original.attachments?.length) {
+        supersede(turnId);
+        emitNotice({ kind: "error", message: ATTACHMENTS_LOST, turnId });
+        return original;
+      }
       const resend = resends.get(turnId) ?? { messageId: createMessageId(), sent: false };
       resends.set(turnId, resend);
       const force = !resend.sent;
       resend.sent = true;
-      const turn = await sendToSpace(text, resend.messageId, force);
+      const message = original?.attachments?.length
+        ? { text: original.userText, attachments: original.attachments.map(({ id }) => id) }
+        : { text, attachments: [] };
+      const turn = await sendToSpace(message, resend.messageId, force);
       resends.delete(turnId);
       if (turn.id !== turnId) supersede(turnId);
       return turn;
@@ -838,8 +954,18 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     return { read: refuse, revision: refuse, write: refuse, route: refuse };
   };
 
+  const unavailable = () => Promise.resolve({ available: false, checkedAt: null, routines: [], requests: [], now: Date.now() });
+  const routines: RoomRoutines = {
+    read: () => api.getRoutineState ? withinRequestLimit(api.getRoutineState({})) : unavailable(),
+    refresh: () => api.requestRoutineRefresh ? withinRequestLimit(api.requestRoutineRefresh({})) : unavailable(),
+    add: (text) => api.requestRoutineAdd ? withinRequestLimit(api.requestRoutineAdd({ text })) : unavailable(),
+    remove: (id) => api.requestRoutineRemove ? withinRequestLimit(api.requestRoutineRemove({ id })) : unavailable(),
+    cancel: (requestId) => api.cancelRoutineRequest ? withinRequestLimit(api.cancelRoutineRequest({ requestId })) : unavailable(),
+  };
+
   return {
     mode: "space",
+    routines,
     ...(roleplay ? { roleplay } : {}),
     registerDynamicApps: false,
     showFullscreenButton: true,
@@ -861,7 +987,13 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
       if (options.scenes) return options.scenes;
       if (options.sceneEntries) {
         const catalog = parseSceneEntries(options.sceneEntries, sceneVoices);
-        fetchGreetingVoices(catalog, sceneVoices);
+        fetchGreetingVoices(catalog, (address) => {
+          if (address.startsWith(PRERECORDED_VOICE_PREFIX)) {
+            void prerecorded.load(address.slice(PRERECORDED_VOICE_PREFIX.length)).catch(() => {});
+          } else {
+            void sceneVoices.at(address)?.load().catch(() => {});
+          }
+        });
         return catalog;
       }
       if (options.loadScenes) return options.loadScenes();
@@ -873,6 +1005,13 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     async loadEmotionIndex() {
       return emotionIndexOf(options.emotionVoice ?? {});
     },
+    ...(touchVoices.length > 0 && {
+      async warmNextTouchVoice() {
+        const name = touchVoices.shift();
+        if (name) await prerecorded.load(name).catch(() => {});
+        return touchVoices.length > 0;
+      },
+    }),
     createAppData(_cueUrl, id) {
       if (id === "usage") return createUsageClient();
       return unsupportedAppClient(id);
@@ -894,6 +1033,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
           return () => {
             roleplay?.stop();
             disposed = true;
+            prerecorded.dispose();
             queue.length = 0;
             replyWatcher.wake();
             cueListener = null;
@@ -904,11 +1044,12 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     },
     createInbox() {
       return {
-        async send(text) {
-          return receiptOf(await sendTyped(text));
+        ...(attachmentDesk ? { attachments: attachmentDesk } : {}),
+        async send(text, attachments = []) {
+          return receiptOf(await sendTyped({ text, attachments }));
         },
         async retry(text, turnId) {
-          return receiptOf(await (turnId === undefined ? sendToSpace(text, createMessageId(), true) : sendAgain(text, turnId)));
+          return receiptOf(await (turnId === undefined ? sendToSpace({ text, attachments: [] }, createMessageId(), true) : sendAgain(text, turnId)));
         },
         watchReceipts(log, onRead) {
           readListener = onRead;
@@ -944,13 +1085,13 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     },
     async loadAudio(audioUrl) {
       if (audioUrl.startsWith("data:")) return decodeDataUrl(audioUrl);
-      const bundled = [
-        ...Object.entries(options.lineVoice ?? {}).map(([name, load]) => ({ name, load, path: `/${VOICE_FOLDER}${name}` })),
-        ...Object.entries(options.emotionVoice ?? {}).map(([name, load]) => ({ name, load, path: `/${EMOTION_FOLDER}${name}` })),
-      ];
-      const line = sceneVoices.at(audioUrl) ?? bundled.find(({ path }) => audioUrl.endsWith(path));
+      if (audioUrl.startsWith(PRERECORDED_VOICE_PREFIX)) {
+        return (await prerecorded.load(audioUrl.slice(PRERECORDED_VOICE_PREFIX.length))).slice(0);
+      }
+      const line = sceneVoices.at(audioUrl) ?? voiceFiles.find(({ path }) => audioUrl.endsWith(path));
       if (line) {
         try {
+          if (typeof line.load === "string") return (await prerecorded.load(line.load)).slice(0);
           return decodeDataUrl((await line.load()).default);
         } catch (error) {
           console.warn(`대사 음성을 읽지 못했습니다: ${line.name}`, error);

@@ -1,18 +1,35 @@
 # 메이드 교체: 그림 세트 만들기와 등록
 
-사용자가 대화에 캐릭터 그림을 붙이고 "이 그림으로 메이드를 교체해 줘"라고 하면 이 순서를 따른다. `<SPACE>`는 '뮤즈 룸' 스페이스 폴더, `<REPO>`는 이 파일이 있는 폴더다.
+사용자가 대화에 캐릭터 그림을 한 장 또는 여러 장 붙이고 "이 그림으로 메이드를 교체해 줘"라고 하면 이 순서를 따른다. `<SPACE>`는 '뮤즈 룸' 스페이스 폴더, `<REPO>`는 이 파일이 있는 폴더다.
 
 ## 시작하기 전에 확인할 것
 
 하나라도 안 되면 그림을 만들지 말고, 무엇이 없는지 사용자에게 그대로 알리고 멈춘다. 추측으로 다른 방법을 쓰지 않는다.
 
-1. 사용자가 붙인 그림을 파일이나 참고 그림으로 실제로 열어 볼 수 있다. 말로만 들은 생김새로 그리지 않는다.
+1. 사용자가 붙인 그림을 모두 파일이나 참고 그림으로 실제로 열어 본다. 열리지 않는 장이 있으면 몇 번째인지 알린다. 말로만 들은 생김새로 그리지 않는다.
 2. 참고 그림으로 생성·편집하는 도구 `media.image_gen`을 지금 쓸 수 있다. 도구가 없거나 이름이 달라졌으면 다른 도구를 추측해 쓰지 말고 사용자에게 알린다. 한 장을 고쳐 표정만 바꿀 수 없으면 다른 표정을 새로 그려 채우지 않는다.
 3. 방 그림 `<REPO>/reference/seated-room.png`(가로 2560, 세로 1440, 인물 없음)가 있다.
-4. 그림이 만화·일러스트 캐릭터다. 실제 사람의 사진이거나 실제 사람을 닮게 그린 그림이면 쓰지 않는다고 알린다.
+4. 모든 그림이 만화·일러스트 캐릭터다. 실제 사람의 사진이거나 실제 사람을 닮게 그린 그림이면 쓰지 않는다고 알린다.
 5. 캐릭터의 이름을 모르면 사용자에게 묻는다. 출처나 작가를 사용자가 알려 주면 함께 적고, 모르면 비워 둔다.
 
 그림은 항상 단정한 옷차림과 앉은 자세로 만든다. 노출이 많은 옷, 선정적인 자세나 구도는 만들지 않는다. 받은 그림의 옷이 그렇다면 단정한 메이드복이나 평상복으로 바꿔 그려도 되는지 먼저 묻는다.
+
+## 받은 그림 정리하기
+
+그림마다 역할을 정한다. 한 장이 여러 역할을 맡아도 된다.
+
+| 역할 | 가져올 것 | `normal` 프롬프트 자리 |
+| --- | --- | --- |
+| 얼굴 정면(가장 중요) | 얼굴형, 눈 모양과 색 | `[F]` |
+| 전신·옷 | 옷, 장식, 체형 | `[O]` |
+| 옆·뒤·머리 모양 | 머리 모양, 길이, 색 | `[H]` |
+| 장신구·소품 | 몸에 단 장식과 그 위치 | `[A]` |
+| 표정 예시 | 그 캐릭터다운 표정 | 넣지 않는다. 눈으로 보고 2번의 표정 줄을 다듬는 데만 쓴다 |
+
+- 흐리거나 서로 겹치는 그림은 뺀다. 많이 넣기보다 선명하고 서로 다른 3~5장을 권한다.
+- 캐릭터 그림은 9장까지 넣는다. 9장이 넘으면 골라 쓰고 무엇을 뺐는지 알린다.
+- 옷, 머리 길이, 눈 색, 그림체가 그림마다 다르면 추측해 섞지 말고 어느 것을 기준으로 할지 묻는다. 서로 다른 인물이 섞여 있으면 누구를 쓸지 묻는다.
+- 한 장뿐인데 얼굴이 작거나 가려졌거나 전신이 없으면, 더 있으면 보내 달라고 한 번만 부탁한다. 없다고 하면 있는 것으로 진행하고, 보이지 않아 새로 정한 부분을 확인용 그림과 함께 알린다.
 
 ## 만들 그림
 
@@ -39,7 +56,7 @@
 
 그림을 만들기 전에 남은 사용량을 읽는다. 사용량은 백분율로만 확인할 수 있다. 선택 장면을 나중에 따로 만드는 경우에도 그 작업 전후에 각각 읽는다.
 
-`media.image_gen`에 참고 그림을 최대 10장 넣을 수 있다. 이 작업에서는 받은 캐릭터 그림과 `seated-room.png`를 그 순서로 넣고 프롬프트에서 "첫 번째 그림", "두 번째 그림"처럼 가리킨다. 아래 `normal` 프롬프트로 한 장만 만들어 사용자에게 보여 주고 "이 모습으로 나머지 표정을 만들어도 될까요?"라고 묻는다. **좋다는 답을 받기 전에는 다른 장을 만들지 않는다.** 고쳐 달라는 말이 있으면 그 부분만 바꿔 다시 보여 준다.
+`media.image_gen`에는 참고 그림을 최대 10장 넣을 수 있다. 고른 캐릭터 그림을 먼저 넣고 `seated-room.png`를 마지막에 넣는다. 프롬프트에서는 넣은 순서대로 `image 1`, `image 2`처럼 가리킨다. 아래 `normal` 프롬프트로 한 장만 만들어 사용자에게 보여 주고 "이 모습으로 나머지 표정을 만들어도 될까요?"라고 묻는다. **좋다는 답을 받기 전에는 다른 장을 만들지 않는다.** 고쳐 달라는 말이 있으면 그 부분만 바꿔 다시 보여 준다.
 
 ### 2. 그 장을 고쳐 나머지 표정 만들기
 
@@ -117,10 +134,26 @@ PC 같은 다른 곳에서 만든 그림도 위와 같은 폴더(그림과 `maid
 
 ### normal
 
-첫 번째 그림은 캐릭터, 두 번째 그림은 `seated-room.png`. 요청 크기는 `2560x1440`.
+캐릭터 그림을 1번부터 넣고 방 `seated-room.png`는 마지막에 넣는다. 그림을 뺐으면 번호가 당겨지므로 넣은 순서로 다시 센다. 사용자에게 말할 때는 사용자가 붙인 순서의 번호를 쓴다. 요청 크기는 `2560x1440`.
+
+- `[R]`은 방의 번호, `[N]`은 캐릭터 그림의 마지막 번호다. 한 장이면 `Images 1 to [N] are`를 `Image 1 is a`로, `references`를 `reference`로, `their`를 `its`로 바꾼다.
+- 따로 맡은 그림이 없는 역할은 `[F]`와 같은 번호를 적는다. 한 역할에 여러 장이면 `images 1 and 2`처럼 함께 적는다.
+- 장신구가 없으면 `the accessories from image [A]`를, 옷이 보이지 않거나 바꿔 그리기로 했으면 `the outfit from image [O]`를 지우고 쉼표와 `and`를 바로잡는다. `Outfit:` 줄은 남겨 참고 그림의 옷을 그대로, 또는 새로 정한 옷을 적는다. 대괄호를 남기지 않는다.
 
 ```text
-Anime illustration, one full 16:9 scene. Use image 2 as the exact room: keep its camera, framing, furniture, window, lighting and colors unchanged. Place the character from image 1 sitting upright in the middle of the sofa in image 2, facing the viewer, knees together, both hands resting on the lap, feet on the floor. Keep the character's face shape, eye color, hairstyle, hair color and accessories the same as image 1: [short description]. Outfit: [modest outfit, fully covered]. Calm neutral expression, eyes open, mouth closed. The head is clearly visible and not covered by hands or hair. Soft shadow on the sofa that matches the room light. No text, no watermark, no extra people.
+Anime illustration, one full 16:9 scene. Use image [R] as the exact room: keep its camera, framing, furniture, window, lighting and colors unchanged. Place the character from image [F] sitting upright in the middle of the sofa in image [R], facing the viewer, knees together, both hands resting on the lap, feet on the floor. Take the face shape, eyes and eye color from image [F], the hairstyle and hair color from image [H], the outfit from image [O], and the accessories from image [A]: [short description]. Outfit: [modest outfit, fully covered]. Images 1 to [N] are character references only: do not copy their backgrounds, text or poses. Only image [R] supplies the background. Calm neutral expression, eyes open, mouth closed. The head is clearly visible and not covered by hands or hair. Soft shadow on the sofa that matches the room light. No text, no watermark, no extra people.
+```
+
+한 장일 때의 예(방은 image 2):
+
+```text
+Anime illustration, one full 16:9 scene. Use image 2 as the exact room: keep its camera, framing, furniture, window, lighting and colors unchanged. Place the character from image 1 sitting upright in the middle of the sofa in image 2, facing the viewer, knees together, both hands resting on the lap, feet on the floor. Take the face shape, eyes and eye color from image 1, the hairstyle and hair color from image 1, the outfit from image 1, and the accessories from image 1: round face, brown eyes, short black bob, red hair ribbon. Outfit: a long-sleeved navy maid dress with a high collar, a white apron and a knee-length skirt. Image 1 is a character reference only: do not copy its background, text or pose. Only image 2 supplies the background. Calm neutral expression, eyes open, mouth closed. The head is clearly visible and not covered by hands or hair. Soft shadow on the sofa that matches the room light. No text, no watermark, no extra people.
+```
+
+여러 장일 때의 예(1 얼굴, 2 전신·옷, 3 뒷머리, 4 머리 장식, 방은 image 5):
+
+```text
+Anime illustration, one full 16:9 scene. Use image 5 as the exact room: keep its camera, framing, furniture, window, lighting and colors unchanged. Place the character from image 1 sitting upright in the middle of the sofa in image 5, facing the viewer, knees together, both hands resting on the lap, feet on the floor. Take the face shape, eyes and eye color from image 1, the hairstyle and hair color from image 3, the outfit from image 2, and the accessories from image 4: soft oval face, blue eyes, long silver hair tied low, a small flower hairpin on the left side. Outfit: the long-sleeved black maid dress and white apron from image 2, fully covered. Images 1 to 4 are character references only: do not copy their backgrounds, text or poses. Only image 5 supplies the background. Calm neutral expression, eyes open, mouth closed. The head is clearly visible and not covered by hands or hair. Soft shadow on the sofa that matches the room light. No text, no watermark, no extra people.
 ```
 
 ### 나머지 장에 공통으로 붙이는 문장

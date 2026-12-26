@@ -1,0 +1,324 @@
+.window .chat .entry-form {
+  align-items: center;
+}
+
+.window .chat .entry-form .attach-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: max(44px, 2.75rem);
+  height: max(44px, 2.75rem);
+  margin: -0.2rem 0 -0.2rem -0.35rem;
+  padding: 0;
+  font-size: 1.5rem;
+  color: var(--muse-ui-accent-strong);
+  background: none;
+  border-radius: 50%;
+}
+
+.window .chat .entry-form .attach-button:hover {
+  background: var(--muse-ui-accent-soft);
+}
+
+.attach-tray {
+  flex: none;
+  max-height: 40%;
+  padding: 0.5rem 0.7rem 0;
+  overflow-y: auto;
+  background: var(--muse-ui-tint);
+  border-top: 1px solid var(--muse-ui-line);
+}
+
+.window .attach-list {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  list-style: none;
+}
+
+.attach-draft {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 3.4rem;
+  padding-left: 0.35rem;
+  background: var(--muse-ui-field);
+  border: 1px solid var(--muse-ui-line);
+  border-radius: var(--muse-ui-radius-control);
+}
+
+.attach-draft[data-state="failed"] {
+  grid-column: 1 / -1;
+  border-color: var(--muse-ui-alert);
+}
+
+.attach-draft[data-state="failed"] .attach-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.5rem;
+}
+
+.attach-draft[data-state="failed"] .attach-retry {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  align-self: center;
+  white-space: nowrap;
+}
+
+.attach-preview {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  overflow: hidden;
+  font-size: 1.5rem;
+  color: var(--muse-ui-accent);
+  background: var(--muse-ui-tint);
+  border-radius: 0.35rem;
+}
+
+.attach-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.attach-draft:is([data-state="preparing"], [data-state="uploading"]) .attach-preview {
+  animation: attach-wait 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes attach-wait {
+  to {
+    opacity: 0.4;
+  }
+}
+
+.attach-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.attach-text b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.86rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attach-text small {
+  font-size: 0.78rem;
+  color: var(--muse-ui-muted);
+}
+
+.attach-draft[data-state="failed"] small {
+  color: var(--muse-ui-alert);
+}
+
+.window .attach-retry {
+  min-height: 44px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.82rem;
+}
+
+.attach-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  width: 44px;
+  min-height: 44px;
+  font-size: 1.1rem;
+  color: var(--muse-ui-muted);
+  border-radius: var(--muse-ui-radius-control);
+}
+
+.attach-remove:hover {
+  color: var(--muse-ui-accent-strong);
+  background: var(--muse-ui-accent-soft);
+}
+
+.attach-notice {
+  margin: 0;
+  padding: 0.35rem 0.1rem 0;
+  font-size: 0.88rem;
+  color: var(--muse-ui-alert);
+  overflow-wrap: anywhere;
+}
+
+.attach-notice:empty {
+  display: none;
+}
+
+.chat[data-dropping] {
+  position: relative;
+}
+
+.chat[data-dropping]::after {
+  content: "여기에 놓으면 첨부됩니다";
+  position: absolute;
+  inset: 0.5rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--muse-ui-accent-strong);
+  background: var(--muse-ui-panel);
+  border: 2px dashed var(--muse-ui-accent);
+  border-radius: var(--muse-ui-radius);
+  pointer-events: none;
+}
+
+.chat-bundle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.chat-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: flex-end;
+  justify-content: flex-end;
+  max-width: 17rem;
+}
+
+.chat-picture {
+  display: grid;
+  place-items: center;
+  width: 13rem;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: var(--muse-ui-bubble);
+  border: 1px solid var(--muse-ui-line);
+  border-radius: var(--muse-ui-radius);
+}
+
+.chat-picture:not(:only-child) {
+  width: 8rem;
+  aspect-ratio: 1 !important;
+}
+
+.chat-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chat-picture small {
+  padding: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--muse-ui-alert);
+}
+
+.chat-file {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.5rem 0.7rem;
+  background: var(--muse-ui-accent-soft);
+  border: 1px solid var(--muse-ui-line);
+  border-radius: var(--muse-ui-radius);
+}
+
+.chat-file .icon {
+  flex: none;
+  font-size: 1.4rem;
+  color: var(--muse-ui-accent);
+}
+
+.chat-file b {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-file small {
+  flex: none;
+  color: var(--muse-ui-muted);
+}
+
+.picture-viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: rgba(24, 30, 46, 0.9);
+  border: 0;
+}
+
+.picture-viewer[open] {
+  display: grid;
+  place-items: center;
+}
+
+.picture-viewer::backdrop {
+  background: none;
+}
+
+.picture-viewer img {
+  grid-area: 1 / 1;
+  max-width: 100vw;
+  max-height: 100dvh;
+  object-fit: contain;
+}
+
+.picture-viewer img:not([src]) {
+  display: none;
+}
+
+.picture-problem {
+  z-index: 1;
+  grid-area: 1 / 1;
+  margin: 1rem;
+  padding: 0.6rem 1rem;
+  color: var(--muse-ui-ink);
+  background: var(--muse-ui-field);
+  border-radius: var(--muse-ui-radius);
+}
+
+.picture-problem:empty {
+  display: none;
+}
+
+.picture-close {
+  position: fixed;
+  top: calc(0.6rem + env(safe-area-inset-top));
+  right: calc(0.6rem + env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  font-size: 1.5rem;
+  color: var(--muse-ui-ink);
+  background: var(--muse-ui-field);
+  border: 1px solid var(--muse-ui-line);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attach-draft .attach-preview {
+    animation: none !important;
+  }
+}

@@ -34,6 +34,13 @@ export interface PreparedEffect {
   play(): EffectHandle;
 }
 
+export interface RoomAudio {
+  context(): AudioContext;
+  volume(): number;
+  speaking(): boolean;
+  subscribe(listener: () => void): () => void;
+}
+
 export interface SpeechOptions {
   muted?: boolean;
   onStart?(): void;
@@ -114,6 +121,8 @@ export class SoundReactor {
   private beat = 0;
   private secondsSinceOnset = Infinity;
   private beatCount = 0;
+  private readonly voices = new Set<AudioBufferSourceNode>();
+  private readonly audioListeners = new Set<() => void>();
 
   constructor(
     private readonly settings: AudioSettings,
@@ -145,6 +154,18 @@ export class SoundReactor {
   unlock(): void {
     const context = this.audioContext();
     if (!isRunning(context)) void context.resume();
+  }
+
+  roomAudio(): RoomAudio {
+    return {
+      context: () => this.audioContext(),
+      volume: () => this.volume,
+      speaking: () => this.voices.size > 0 && !this.speechMuted && this.volume > 0,
+      subscribe: (listener) => {
+        this.audioListeners.add(listener);
+        return () => this.audioListeners.delete(listener);
+      },
+    };
   }
 
   setVolume(volume: number): void {
@@ -198,6 +219,7 @@ export class SoundReactor {
       const speech = { source, channel, gain, finish };
       this.speech = speech;
       source.onended = () => {
+        this.voiceEnded(source);
         source.disconnect();
         gain.disconnect();
         channel.analyser.disconnect();
@@ -207,6 +229,7 @@ export class SoundReactor {
         }
       };
       source.start();
+      this.voiceStarted(source);
       onStart?.();
     });
   }
@@ -274,6 +297,7 @@ export class SoundReactor {
     speech.gain.gain.setValueAtTime(speech.gain.gain.value, now);
     speech.gain.gain.linearRampToValueAtTime(0, now + 0.03);
     speech.source.stop(now + 0.03);
+    this.voiceEnded(speech.source);
     speech.finish();
   }
 
@@ -310,12 +334,15 @@ export class SoundReactor {
     const source = new AudioBufferSourceNode(context, { buffer });
     source.connect(this.speechDestination(context));
     const startAt = context.currentTime + delaySeconds;
+    source.onended = () => this.voiceEnded(source);
     source.start(startAt, offsetSeconds);
+    this.voiceStarted(source);
     return {
       position: () => context.currentTime - startAt + offsetSeconds,
       stop: () => {
         source.stop();
         source.disconnect();
+        this.voiceEnded(source);
       },
     };
   }
@@ -345,6 +372,20 @@ export class SoundReactor {
 
   private applyGain(): void {
     if (this.speechOutput) this.speechOutput.gain.value = this.speechMuted ? 0 : this.volume;
+    this.tellAudioListeners();
+  }
+
+  private voiceStarted(source: AudioBufferSourceNode): void {
+    this.voices.add(source);
+    this.tellAudioListeners();
+  }
+
+  private voiceEnded(source: AudioBufferSourceNode): void {
+    if (this.voices.delete(source)) this.tellAudioListeners();
+  }
+
+  private tellAudioListeners(): void {
+    for (const listener of this.audioListeners) listener();
   }
 
   private speechDestination(context: AudioContext): GainNode {

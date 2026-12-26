@@ -15,6 +15,16 @@ export const contracts = definePrivilegedContracts({
     }),
     timeoutMs: 20_000,
   },
+  readPrerecordedVoice: {
+    request: z.object({
+      name: z.string().length(68).regex(/^[0-9a-f]{64}\.wav$/),
+    }),
+    response: z.object({
+      found: z.boolean(),
+      audio: z.string(),
+    }),
+    timeoutMs: 20_000,
+  },
   readVoiceStatus: {
     request: z.object({}),
     response: z.object({
@@ -86,6 +96,18 @@ function readOptionalText(filePath: string): string | null {
 
 const MAX_VOICE_BYTES = 8 * 1024 * 1024;
 const VOICE_FAILED = '{"state":"error"}';
+const NO_PRERECORDED_VOICE = { found: false, audio: "" };
+
+function readPrerecordedFile(name: string): Buffer | null {
+  if (name.length !== 68 || !/^[0-9a-f]{64}\.wav$/.test(name)) return null;
+  const directory = join(process.cwd(), "shared", "prerecorded-voice");
+  const path = join(directory, name);
+  if (!lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) return null;
+  const entry = lstatSync(path, { throwIfNoEntry: false });
+  if (!entry?.isFile() || entry.size === 0 || entry.size > MAX_VOICE_BYTES) return null;
+  const content = readFileSync(path);
+  return content.length === 0 || content.length > MAX_VOICE_BYTES ? null : content;
+}
 
 function currentStatus(filePath: string, since: number | undefined): string | null {
   const raw = readOptionalText(filePath);
@@ -188,6 +210,15 @@ export const handlers = definePrivilegedHandlers(contracts, {
 
   async readVoiceStatus() {
     return { json: readOptionalText(join(process.cwd(), "shared", "voice", "status.json")) };
+  },
+
+  async readPrerecordedVoice({ name }) {
+    try {
+      const content = readPrerecordedFile(name);
+      return content ? { found: true, audio: content.toString("base64") } : NO_PRERECORDED_VOICE;
+    } catch {
+      return NO_PRERECORDED_VOICE;
+    }
   },
 
   async readUsage() {

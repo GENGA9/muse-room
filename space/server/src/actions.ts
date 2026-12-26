@@ -1,7 +1,19 @@
 import { defineAction, z, type ActionsModule, type Ctx } from "@hatch/space-sdk";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { contracts } from "@space/privileged";
+import {
+  assertSendable,
+  attachmentActions,
+  attachmentIdSchema,
+  type AttachmentInfo,
+  attachmentInfoSchema,
+  attachmentsOfTurn,
+  attachmentsOfTurns,
+  linkAttachments,
+  MAX_TURN_ATTACHMENTS,
+} from "./attachments";
 import { roleplayActions } from "./roleplay-actions";
+import { routineActions } from "./routines";
 import * as schema from "./schema";
 import {
   buildReplyPrompt,
@@ -52,6 +64,7 @@ const turnOutputSchema = z.object({
   repliedAt: z.string().nullable(),
   error: z.string().nullable(),
   segments: z.array(segmentOutputSchema),
+  attachments: z.array(attachmentInfoSchema).optional(),
 });
 
 const usageSampleSchema = z.object({
@@ -195,7 +208,7 @@ function isBeingSent(row: TurnRow): boolean {
   return row.dispatched !== SENT && remaining > 0 && remaining <= TURN_WAKE_LEASE_MS;
 }
 
-function toTurn(row: TurnRow, segments: readonly SegmentRow[]) {
+function toTurn(row: TurnRow, segments: readonly SegmentRow[], attachments: AttachmentInfo[] = []) {
   const ordered = [...segments].sort((a, b) => a.seq - b.seq).map(toSegment);
   return {
     id: row.id,
@@ -206,6 +219,7 @@ function toTurn(row: TurnRow, segments: readonly SegmentRow[]) {
     repliedAt: row.repliedAt ? row.repliedAt.toISOString() : null,
     error: row.error,
     segments: ordered,
+    attachments: attachments.length > 0 ? attachments : undefined,
   };
 }
 
@@ -224,6 +238,8 @@ const SETTING_KEYS = [
   "dialogue-tucked:mobile",
   "text-size:desktop",
   "text-size:mobile",
+  "music:desktop",
+  "music:mobile",
 ] as const;
 
 type SettingKey = (typeof SETTING_KEYS)[number];
@@ -243,6 +259,8 @@ const SETTING_MAX_LENGTH: Readonly<Record<SettingKey, number>> = {
   "dialogue-tucked:mobile": 16,
   "text-size:desktop": 16,
   "text-size:mobile": 16,
+  "music:desktop": 48,
+  "music:mobile": 48,
 };
 
 const MAX_SETTING_VALUE_LENGTH = Math.max(...Object.values(SETTING_MAX_LENGTH));
@@ -461,12 +479,15 @@ async function replyPromptFor(ctx: Ctx, turn: TurnRow): Promise<string> {
     ctx,
     history.map(({ id }) => id),
   );
+  const attachments = await attachmentsOfTurns(ctx, [turn.id, ...history.map(({ id }) => id)]);
   return buildReplyPrompt({
     turnId: turn.id,
     userText: turn.userText,
+    attachments: attachments.get(turn.id) ?? [],
     history: history.map(({ id, userText }) => ({
       userText,
       segments: (segments.get(id) ?? []).map(({ seq, display, text }) => ({ seq, display, text })),
+      attachments: attachments.get(id) ?? [],
     })),
   });
 }
@@ -504,9 +525,19 @@ async function wakeForTurn(ctx: Ctx, turn: TurnRow): Promise<TurnRow> {
   return (await readTurn(ctx, turn.id)) ?? turn;
 }
 
-async function deliverTurn(ctx: Ctx, stored: TurnRow) {
-  const turn = needsWake(stored) ? await wakeForTurn(ctx, stored) : stored;
-  return toTurn(turn, await readSegments(ctx, turn.id));
+async function deliverTurn(ctx: Ctx, stored: TurnRow, attachmentIds: readonly string[]) {
+  if (!needsWake(stored)) return showTurn(ctx, stored);
+  await linkAttachments(ctx, stored.id, attachmentIds);
+  return showTurn(ctx, await wakeForTurn(ctx, stored));
+}
+
+async function showTurn(ctx: Ctx, turn: TurnRow) {
+  return toTurn(turn, await readSegments(ctx, turn.id), await attachmentsOfTurn(ctx, turn.id));
+}
+
+async function carriesSame(ctx: Ctx, turn: TurnRow, attachmentIds: readonly string[]): Promise<boolean> {
+  const carried = await attachmentsOfTurn(ctx, turn.id);
+  return carried.length === attachmentIds.length && carried.every(({ id }, index) => id === attachmentIds[index]);
 }
 
 function sameSentence(row: SegmentRow, sentence: Sentence | undefined): boolean {
@@ -610,6 +641,8 @@ async function wakeForVoice(ctx: Ctx, before: string | undefined, now: number): 
 
 export const Actions = {
   ...roleplayActions,
+  ...attachmentActions,
+  ...routineActions,
 
   getRoomState: defineAction({
     description: "뮤즈 룸의 최근 대화 내역과 저장된 설정을 반환합니다.",
@@ -630,9 +663,13 @@ export const Actions = {
         ctx,
         orderedTurns.map((turn: TurnRow) => turn.id),
       );
+      const attachmentMap = await attachmentsOfTurns(
+        ctx,
+        orderedTurns.map((turn: TurnRow) => turn.id),
+      );
       const settingRows = await db.select().from(schema.roomSettings);
       return {
-        turns: orderedTurns.map((turn: TurnRow) => toTurn(turn, segmentMap.get(turn.id) ?? [])),
+        turns: orderedTurns.map((turn: TurnRow) => toTurn(turn, segmentMap.get(turn.id) ?? [], attachmentMap.get(turn.id))),
         settings: Object.fromEntries(settingRows.map((row: SettingRow) => [row.key, row.value])),
       };
     },
@@ -641,7 +678,8 @@ export const Actions = {
   sendMessage: defineAction({
     description: "사용자의 말을 저장하고 뮤즈 에이전트를 즉시 깨워 글과 음성으로 답하게 합니다.",
     request: z.object({
-      text: z.string().trim().min(1).max(300),
+      text: z.string().trim().max(300),
+      attachments: z.array(attachmentIdSchema).max(MAX_TURN_ATTACHMENTS).optional(),
       clientMessageId: z.string().trim().min(1).max(120).optional(),
       force: z.boolean().optional(),
     }),
@@ -651,22 +689,26 @@ export const Actions = {
     }),
     async handler(ctx, args) {
       const db = ctx.db<typeof schema>();
+      const attachmentIds = args.attachments ?? [];
+      if (!args.text && attachmentIds.length === 0) throw new Error("보낼 말이나 첨부가 없습니다.");
+      await assertSendable(ctx, attachmentIds);
       if (!args.force) {
         const known = args.clientMessageId ? await readTurnOfMessage(ctx, args.clientMessageId) : undefined;
-        if (known) return { turn: await deliverTurn(ctx, known), deduped: true };
+        if (known) return { turn: await deliverTurn(ctx, known, attachmentIds), deduped: true };
         const [latest] = await db.select().from(schema.roomTurns).orderBy(desc(schema.roomTurns.id)).limit(1);
         if (
           latest &&
           latest.userText === args.text &&
           latest.error === null &&
           Date.now() - latest.createdAt.getTime() < DEDUPE_WINDOW_MS &&
-          latest.done === 0
+          latest.done === 0 &&
+          (await carriesSame(ctx, latest, attachmentIds))
         ) {
-          return { turn: await deliverTurn(ctx, latest), deduped: true };
+          return { turn: await deliverTurn(ctx, latest, attachmentIds), deduped: true };
         }
       }
       const { turn, created } = await storeMessage(ctx, args.text, args.clientMessageId);
-      return { turn: await deliverTurn(ctx, turn), deduped: !created };
+      return { turn: await deliverTurn(ctx, turn, attachmentIds), deduped: !created };
     },
   }),
 
@@ -748,7 +790,7 @@ export const Actions = {
     }),
     async handler(ctx, args) {
       const turn = await readTurn(ctx, args.turnId);
-      return { turn: turn ? toTurn(turn, await readSegments(ctx, turn.id)) : null };
+      return { turn: turn ? await showTurn(ctx, turn) : null };
     },
   }),
 
@@ -786,6 +828,21 @@ export const Actions = {
         name: args.name,
         ...(requestedAt ? { since: requestedAt.getTime() } : {}),
       });
+    },
+  }),
+
+  readPrerecordedVoice: defineAction({
+    description: "공유 폴더에서 이름에 해당하는 미리 만든 WAV 음성을 읽어 base64로 반환합니다.",
+    request: z.object({
+      name: z.string().length(68).regex(/^[0-9a-f]{64}\.wav$/),
+    }),
+    response: z.object({
+      found: z.boolean(),
+      audio: z.string(),
+    }),
+    privileged: [contracts.readPrerecordedVoice],
+    async handler(ctx, args) {
+      return ctx.executePrivileged(contracts.readPrerecordedVoice, args);
     },
   }),
 

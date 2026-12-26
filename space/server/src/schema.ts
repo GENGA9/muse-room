@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const roomTurns = sqliteTable("room_turns", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -50,4 +50,63 @@ export const roleplayWorlds = sqliteTable("roleplay_worlds", {
   json: text("json").notNull(),
   summary: text("summary").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export const roomAttachments = sqliteTable("room_attachments", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(),
+  name: text("name").notNull(),
+  mime: text("mime").notNull(),
+  bytes: integer("bytes").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  data: text("data").notNull(),
+  thumb: text("thumb"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export const roomTurnAttachments = sqliteTable(
+  "room_turn_attachments",
+  {
+    turnId: integer("turn_id")
+      .notNull()
+      .references(() => roomTurns.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    attachmentId: text("attachment_id")
+      .notNull()
+      .references(() => roomAttachments.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.turnId, table.position] }),
+    index("room_turn_attachments_attachment_idx").on(table.attachmentId),
+  ],
+);
+
+export const roomRoutines = sqliteTable("room_routines", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  schedule: text("schedule").notNull(),
+  nextRunAt: text("next_run_at"),
+  enabled: integer("enabled").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const roomRoutineState = sqliteTable("room_routine_state", {
+  id: integer("id").primaryKey(),
+  revision: integer("revision").notNull(),
+  checkedAt: integer("checked_at"),
+});
+
+export const roomRoutineRequests = sqliteTable("room_routine_requests", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  kind: text("kind", { enum: ["add", "remove", "refresh"] }).notNull(),
+  content: text("content"),
+  targetId: text("target_id"),
+  status: text("status", { enum: ["awaiting-chat", "running", "chat-running", "succeeded", "failed", "cancelled"] }).notNull(),
+  reason: text("reason"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+  deadlineAt: integer("deadline_at"),
+  baseRevision: integer("base_revision"),
+  result: text("result"),
 });
