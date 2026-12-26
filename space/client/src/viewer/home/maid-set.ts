@@ -9,6 +9,13 @@ export const MAID_KEY = "muse.home.maid";
 export const MAID_SCENES = ["normal", "smile", "shy", "surprised", "sad", "angry", "talk", "blink"] as const;
 export type MaidScene = (typeof MAID_SCENES)[number];
 
+export interface MaidClip {
+  scene: string;
+  revision: string;
+  loop: boolean;
+  bytes: number;
+}
+
 export interface MaidEntry {
   id: string;
   name: string;
@@ -19,6 +26,8 @@ export interface MaidEntry {
   source: string | null;
   author: string | null;
   scenes: string[];
+  clips?: MaidClip[];
+  clipArea?: string;
 }
 
 export interface BrokenMaid {
@@ -34,6 +43,7 @@ export interface MaidList {
 export interface MaidSource {
   list(): Promise<MaidList>;
   picture(entry: MaidEntry, scene: MaidScene): Promise<string>;
+  clip?(entry: MaidEntry, clip: MaidClip): Promise<Blob>;
 }
 
 export interface ChosenMaid {
@@ -101,6 +111,20 @@ export const figureAround = (face: PictureRect): PictureRect => boxAround(face, 
 export const upperBodyAround = (face: PictureRect): PictureRect => boxAround(face, { sides: 2.2, above: 1.4, height: 5.6 });
 export const expressionAround = (face: PictureRect): PictureRect => boxAround(face, { sides: 0.75, above: 0.25, height: 1.5 });
 export const mouthAround = ({ x, y, w, h }: PictureRect): PictureRect => ({ x: x + w * 0.16, y: y + h * 0.56, w: w * 0.68, h: h * 0.5 });
+
+const CLIP_AREAS: Readonly<Record<string, (face: PictureRect) => PictureRect>> = {
+  figure: (face) => boxAround(face, { sides: 3.2, above: 1.3, height: 9 }),
+  upper: upperBodyAround,
+  face: (face) => boxAround(face, { sides: 1.05, above: 0.6, height: 2.1 }),
+};
+
+export function clipAreaAround(face: PictureRect, area = "figure"): PictureRect {
+  const named = CLIP_AREAS[area];
+  if (named) return named(face);
+  const [x = NaN, y = NaN, w = NaN, h = NaN] = area.split(",").map(Number);
+  const fits = Math.min(x, y) >= 0 && Math.min(w, h) > 0 && Math.max(x + w, y + h) <= 1.001;
+  return fits ? { x, y, w, h } : CLIP_AREAS.figure(face);
+}
 
 export function maidManifest({ width, height, face }: MaidEntry): ClipManifest {
   return {

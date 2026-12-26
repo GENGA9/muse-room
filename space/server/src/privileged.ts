@@ -31,6 +31,8 @@ export const contracts = definePrivilegedContracts({
           id: z.string(),
           json: z.string().nullable(),
           files: z.array(z.string()),
+          clipsJson: z.string().nullable(),
+          clipFiles: z.array(z.string()),
         }),
       ),
     }),
@@ -49,6 +51,21 @@ export const contracts = definePrivilegedContracts({
       problem: z.string().nullable(),
     }),
     timeoutMs: 20_000,
+  },
+  readMaidClip: {
+    request: z.object({
+      id: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/),
+      pictures: z.string().regex(/^[0-9a-f]{16}$/),
+      scene: z.string().regex(/^(?:normal|smile|shy|surprised|sad|angry|talk)$/),
+      revision: z.string().regex(/^[0-9a-f]{16}$/),
+    }),
+    response: z.object({
+      found: z.boolean(),
+      type: z.string(),
+      data: z.string(),
+      problem: z.string().nullable(),
+    }),
+    timeoutMs: 30_000,
   },
 });
 
@@ -81,6 +98,9 @@ const MAID_PICTURE_TYPES = ["png", "jpeg", "webp"];
 const MAX_MAIDS = 60;
 const MAX_MAID_JSON_BYTES = 16 * 1024;
 const MAX_PICTURE_BYTES = 8 * 1024 * 1024;
+const MAID_CLIP = /^(?:normal|smile|shy|surprised|sad|angry|talk)-[0-9a-f]{16}\.mp4$/;
+const MAX_CLIP_BYTES = 8 * 1024 * 1024;
+const MAX_CLIPS_JSON_BYTES = 16 * 1024;
 
 const maidsDirectory = () => join(process.cwd(), "shared", "maids");
 
@@ -114,7 +134,15 @@ function maidEntry(id: string) {
   const json = sizeOf(manifest) <= MAX_MAID_JSON_BYTES ? readOptionalText(manifest) : null;
   const revision = json === null ? null : revisionOf(json);
   const files = revision === null ? [] : namesIn(join(home, revision), "file").filter((name) => MAID_PICTURE.test(name));
-  return { id, json, files };
+  return { id, json, files, ...maidClips(home, revision) };
+}
+
+function maidClips(home: string, revision: string | null) {
+  const folder = revision === null ? null : join(home, "clips", revision);
+  const manifest = folder && join(folder, "clips.json");
+  const clipsJson = manifest && sizeOf(manifest) <= MAX_CLIPS_JSON_BYTES ? readOptionalText(manifest) : null;
+  const clipFiles = folder && clipsJson !== null ? namesIn(folder, "file").filter((name) => MAID_CLIP.test(name)) : [];
+  return { clipsJson, clipFiles };
 }
 
 function pictureType(content: Buffer): string | null {
@@ -122,6 +150,10 @@ function pictureType(content: Buffer): string | null {
   if (content.toString("latin1", 0, 3) === "\xff\xd8\xff") return "image/jpeg";
   if (content.toString("latin1", 0, 4) === "RIFF" && content.toString("latin1", 8, 12) === "WEBP") return "image/webp";
   return null;
+}
+
+function isMp4(content: Buffer): boolean {
+  return content.toString("latin1", 4, 8) === "ftyp";
 }
 
 const noPicture = (problem: string) => ({ found: false, type: "", data: "", problem });
@@ -171,5 +203,14 @@ export const handlers = definePrivilegedHandlers(contracts, {
     const type = pictureType(content);
     if (type === null) return noPicture("not-a-picture");
     return { found: true, type, data: content.toString("base64"), problem: null };
+  },
+
+  async readMaidClip({ id, pictures, scene, revision }) {
+    const file = join(maidsDirectory(), id, "clips", pictures, `${scene}-${revision}.mp4`);
+    if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) return noPicture("missing");
+    if (sizeOf(file) > MAX_CLIP_BYTES) return noPicture("too-large");
+    const content = readFileSync(file);
+    if (!isMp4(content)) return noPicture("not-a-video");
+    return { found: true, type: "video/mp4", data: content.toString("base64"), problem: null };
   },
 });

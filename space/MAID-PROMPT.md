@@ -140,3 +140,5 @@ Edit this image. Change only the facial expression. Keep the same person, face s
 | `angry` | `New expression: pouting and a little angry, lowered eyebrows, mouth tightly closed.` |
 | `talk` | `Keep the neutral eyes and eyebrows. Only open the mouth naturally as if speaking a vowel.` |
 | `blink` | `Keep the neutral mouth and eyebrows. Only close both eyes naturally as in a blink.` |
+
+등록을 마친 뒤 사용자가 표정에 짧은 영상을 원하면 [MAID-VIDEO-PROMPT.md](MAID-VIDEO-PROMPT.md)를 읽고 하나씩 넣는다.

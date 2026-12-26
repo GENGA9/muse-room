@@ -207,6 +207,24 @@ button {
   animation: maid-breathe 4.8s ease-in-out infinite;
 }
 
+.maid-figure[data-clip] > .maid-breath {
+  animation-play-state: paused;
+}
+
+.maid-clip {
+  position: absolute;
+  overflow: hidden;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+#clip-layer .maid-clip > video {
+  position: absolute;
+  z-index: auto;
+  max-width: none;
+  object-fit: fill;
+}
+
 @keyframes maid-breathe {
   50% {
     transform: scale(1.0015, 1.004);

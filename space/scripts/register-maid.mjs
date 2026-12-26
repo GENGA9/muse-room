@@ -15,13 +15,13 @@ export const SHORTEST_SIDE = 400;
 export const LONGEST_NAME = 20;
 
 const SCENES = [...REQUIRED_SCENES, ...OPTIONAL_SCENES];
-const MAID_ID = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
+export const MAID_ID = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 const RESERVED_IDS = new Set(["muse", "default"]);
 const PICTURE_FILE = /^[\p{L}\p{N}_][\p{L}\p{N}_.\- ]*\.(?:png|jpe?g|webp)$/iu;
 const CONTROL_CHARACTER = /\p{C}/u;
 const LONGEST_CREDIT = 200;
 const FACE_SIDE = { least: 0.01, most: 0.6 };
-const MANIFEST = "maid.json";
+export const MANIFEST = "maid.json";
 
 export class MaidRejected extends Error {
   constructor(problems) {

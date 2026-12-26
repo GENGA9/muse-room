@@ -3,8 +3,10 @@ import { createElement } from "../desktop/dom";
 import type { PictureRect } from "./clip-manifest";
 import type { Size } from "./cover-geometry";
 import {
+  clipAreaAround,
   expressionAround,
   mouthAround,
+  type MaidClip,
   type MaidEntry,
   type MaidScene,
   type MaidSource,
@@ -104,6 +106,8 @@ export class MaidFigure {
   private readonly layers = new Map<MaidScene, FaceLayer>();
   private readonly reading = new Map<MaidScene, Promise<FaceLayer | null>>();
   private readonly failedAt = new Map<MaidScene, number>();
+  private readonly clipListeners = new Set<() => void>();
+  private offered: Pick<MaidEntry, "clips" | "clipArea">;
 
   private constructor(
     readonly entry: MaidEntry,
@@ -113,7 +117,9 @@ export class MaidFigure {
     readonly opening: string,
     private readonly source: MaidSource,
     private readonly studio: PictureStudio,
-  ) {}
+  ) {
+    this.offered = entry;
+  }
 
   static async read(entry: MaidEntry, source: MaidSource, studio: PictureStudio = browserStudio): Promise<MaidFigure> {
     const room = await MaidFigure.decode(entry, "normal", source, studio);
@@ -136,6 +142,30 @@ export class MaidFigure {
       throw new Error("그림 크기가 등록한 크기와 다릅니다.");
     }
     return image;
+  }
+
+  get clips(): readonly MaidClip[] {
+    return this.source.clip ? (this.offered.clips ?? []) : [];
+  }
+
+  get clipArea(): PictureRect {
+    return clipAreaAround(this.entry.face, this.offered.clipArea);
+  }
+
+  offerClips({ clips, clipArea }: MaidEntry): void {
+    const described = (offer: Pick<MaidEntry, "clips" | "clipArea">) => JSON.stringify([offer.clips ?? [], offer.clipArea]);
+    if (described({ clips, clipArea }) === described(this.offered)) return;
+    this.offered = { clips, clipArea };
+    for (const listener of this.clipListeners) listener();
+  }
+
+  onClips(listener: () => void): () => void {
+    this.clipListeners.add(listener);
+    return () => this.clipListeners.delete(listener);
+  }
+
+  readClip(clip: MaidClip): Promise<Blob> {
+    return this.source.clip ? this.source.clip(this.entry, clip) : Promise.reject(new Error("영상을 읽을 수 없습니다."));
   }
 
   has(scene: MaidScene): boolean {

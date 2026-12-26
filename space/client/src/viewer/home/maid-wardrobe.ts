@@ -9,6 +9,7 @@ export const PORTRAITS_KEY = "muse.home.maid-portraits";
 export const LONGEST_BOOT_WAIT_MS = 8000;
 export const LIST_EVERY_MS = 5000;
 export const RETRY_EVERY_MS = 30_000;
+export const FOLLOW_EVERY_MS = 30_000;
 const MOST_RETRIES = 10;
 const FIGURES_KEPT = 2;
 const PORTRAITS_KEPT = 24;
@@ -98,6 +99,11 @@ function rememberPortraits(portraits: ReadonlyMap<string, string>): void {
   }
 }
 
+function mayShowClips(): boolean {
+  if (globalThis.document?.hidden) return false;
+  return !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
 export class MaidWardrobe {
   private chosen: ChosenMaid | null;
   private worn: MaidFigure | null = null;
@@ -113,6 +119,7 @@ export class MaidWardrobe {
   private bootTimer: ReturnType<typeof setTimeout> | undefined;
   private listTimer: ReturnType<typeof setTimeout> | undefined;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
+  private followTimer: ReturnType<typeof setTimeout> | undefined;
   private listing: Promise<MaidList> | null = null;
   private readonly figures = new Map<string, Promise<MaidFigure>>();
   private readonly portraits = new Map<string, string>(recallPortraits());
@@ -206,7 +213,7 @@ export class MaidWardrobe {
     this.disposed = true;
     this.watching = false;
     this.turn++;
-    for (const timer of [this.bootTimer, this.listTimer, this.retryTimer]) clearTimeout(timer);
+    for (const timer of [this.bootTimer, this.listTimer, this.retryTimer, this.followTimer]) clearTimeout(timer);
     this.finishBoot();
   }
 
@@ -254,7 +261,17 @@ export class MaidWardrobe {
       const outdated = this.worn ? this.worn.entry.revision !== entry.revision : this.problem !== null;
       if (outdated && !this.failedLately(entry)) await this.wear(entry);
     }
+    if (entry && this.worn?.entry.id === entry.id && this.worn.entry.revision === entry.revision) this.worn.offerClips(entry);
     void this.paintPortraits();
+  }
+
+  private follow(): void {
+    clearTimeout(this.followTimer);
+    if (!this.worn || this.disposed) return;
+    this.followTimer = setTimeout(async () => {
+      if (!this.watching && !this.reading && mayShowClips()) await this.refresh();
+      this.follow();
+    }, FOLLOW_EVERY_MS);
   }
 
   private failedLately(entry: MaidEntry): boolean {
@@ -299,6 +316,8 @@ export class MaidWardrobe {
     this.problem = null;
     this.retries = 0;
     this.worn = figure;
+    figure.offerClips(entry);
+    this.follow();
     if (this.chosen?.name !== entry.name) {
       this.chosen = { id: entry.id, name: entry.name };
       if (!this.guessed) writeStored(MAID_KEY, this.chosen);
@@ -312,6 +331,7 @@ export class MaidWardrobe {
   private takeOff(persist: boolean): void {
     this.turn++;
     clearTimeout(this.retryTimer);
+    clearTimeout(this.followTimer);
     const changes = this.worn !== null || this.boot !== null;
     this.chosen = null;
     this.worn = null;

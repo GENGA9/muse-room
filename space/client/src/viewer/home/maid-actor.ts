@@ -3,8 +3,9 @@ import { createElement } from "../desktop/dom";
 import type { ExpressionName } from "../expressions";
 import type { PictureRect } from "./clip-manifest";
 import type { Placement } from "./cover-geometry";
+import { MaidClipPlayer } from "./maid-clip";
 import type { FaceLayer, MaidFigure } from "./maid-picture";
-import { faceOfClip, faceOfExpression, type MaidScene } from "./maid-set";
+import { faceOfClip, faceOfExpression, type MaidClip, type MaidScene } from "./maid-set";
 import type { Wish } from "./reactions";
 
 const FADE_MS = 220;
@@ -17,6 +18,8 @@ const BLINK_MS = 130;
 const BLINK_GAP_MS = { shortest: 2500, longest: 6000 };
 const MOUTH_MS = { shortest: 90, longest: 170 };
 const FIRST_READS: readonly MaidScene[] = ["blink", "talk", "smile"];
+const FIRST_CLIPS: readonly MaidScene[] = ["normal", "talk", "smile"];
+export const SPEECH_GAP_MS = 300;
 
 type Timer = ReturnType<typeof setTimeout> | undefined;
 
@@ -43,7 +46,14 @@ export class MaidActor {
   private actTimer: Timer;
   private blinkTimer: Timer;
   private mouthTimer: Timer;
+  private talkTimer: Timer;
+  private clips: MaidClipPlayer | null = null;
+  private stillsRead = false;
+  private faceDrawn = true;
+  private clipOwed = true;
+  private talking = false;
   private disposed = false;
+  private readonly stopFollowingClips: () => void;
 
   constructor(
     layer: HTMLElement,
@@ -62,6 +72,7 @@ export class MaidActor {
     this.breath.append(body.canvas, this.faces, this.mouth);
     this.element.append(room, this.breath);
     layer.append(this.element);
+    this.stopFollowingClips = figure.onClips(() => this.followClips());
     void this.readAhead();
     this.planBlink();
   }
@@ -83,8 +94,10 @@ export class MaidActor {
     const scene = faceOfClip(wish.clip);
     if (!scene) return this.onWishEnded(wish.id);
     this.actingId = wish.id;
-    const length = this.heldId === wish.id ? ACT_AFTER_HOLD_MS : ACT_MS;
+    const wasHeld = this.heldId === wish.id;
+    const length = wasHeld ? ACT_AFTER_HOLD_MS : ACT_MS;
     this.heldId = null;
+    this.clipOwed ||= !wasHeld;
     this.showFace();
     let started = false;
     const start = () => {
@@ -108,12 +121,18 @@ export class MaidActor {
     this.speaking = on;
     clearTimeout(this.mouthTimer);
     this.mouth.hidden = true;
+    clearTimeout(this.talkTimer);
+    if (on) this.talk(true);
+    else this.talkTimer = setTimeout(() => this.talk(false), SPEECH_GAP_MS);
     if (on && this.moves) this.moveMouth();
   }
 
   dispose(): void {
     this.disposed = true;
+    this.stopFollowingClips();
+    this.clips?.dispose();
     this.stopAct();
+    clearTimeout(this.talkTimer);
     clearTimeout(this.blinkTimer);
     clearTimeout(this.mouthTimer);
     this.element.remove();
@@ -124,6 +143,52 @@ export class MaidActor {
       if (this.disposed) return;
       await this.figure.layer(scene);
     }
+    this.stillsRead = true;
+    this.followClips();
+  }
+
+  private talk(on: boolean): void {
+    this.talking = on;
+    this.followClips();
+  }
+
+  private clipOf(scene: MaidScene): MaidClip | null {
+    return this.figure.clips.find((clip) => clip.scene === scene) ?? null;
+  }
+
+  private get clipNow(): MaidClip | null {
+    if (this.talking) return this.clipOf("talk");
+    const clip = this.faceDrawn ? this.clipOf(this.wanted) : null;
+    return clip && (clip.loop || this.clipOwed) ? clip : null;
+  }
+
+  private get clipToFinish(): boolean {
+    if (this.clips?.busy) return true;
+    const clip = this.talking && this.clipOwed ? this.clipOf(this.wanted) : null;
+    return clip !== null && !clip.loop && (this.clips?.has(clip) ?? false);
+  }
+
+  private followClips(): void {
+    const { figure } = this;
+    if (!this.moves || !this.stillsRead || this.disposed) return;
+    if (!this.clips) {
+      if (figure.clips.length === 0) return;
+      this.clips = new MaidClipPlayer(this.breath, figure.clipArea, {
+        read: (clip) => figure.readClip(clip),
+        onCover: (scene) => {
+          if (scene === null) delete this.element.dataset.clip;
+          else this.element.dataset.clip = scene;
+          if (scene !== null) this.mouth.hidden = true;
+        },
+        onOver: ({ scene }) => {
+          if (scene === this.wanted) this.clipOwed = false;
+          this.followClips();
+        },
+      });
+    }
+    this.clips.offer(figure.clips, figure.clipArea);
+    this.clips.show(this.clipNow);
+    this.clips.prepare(FIRST_CLIPS.flatMap((scene) => this.clipOf(scene) ?? []));
   }
 
   private stopAct(): void {
@@ -135,7 +200,7 @@ export class MaidActor {
     const wait = (ms: number) => {
       this.actTimer = setTimeout(() => {
         const lasted = Date.now() - since;
-        if (this.speaking && lasted < LONGEST_ACT_MS) return wait(SPEECH_CHECK_MS);
+        if ((this.speaking || this.clipToFinish) && lasted < LONGEST_ACT_MS) return wait(SPEECH_CHECK_MS);
         this.stopAct();
         this.onWishEnded(id);
       }, ms);
@@ -145,13 +210,19 @@ export class MaidActor {
 
   private showFace(): void {
     const scene = faceOfClip(this.wish.clip) ?? this.expression;
+    this.clipOwed ||= scene !== this.wanted;
     this.wanted = scene;
-    if (scene === "normal") return this.draw(null);
-    const layer = this.figure.ready(scene);
-    if (layer) return this.draw(layer);
-    void this.figure.layer(scene).then((read) => {
-      if (!this.disposed && this.wanted === scene) this.draw(read);
-    });
+    const layer = scene === "normal" ? null : this.figure.ready(scene);
+    this.faceDrawn = scene === "normal" || layer !== null;
+    if (this.faceDrawn) this.draw(layer);
+    else
+      void this.figure.layer(scene).then((read) => {
+        if (this.disposed || this.wanted !== scene) return;
+        this.draw(read);
+        this.faceDrawn = true;
+        this.followClips();
+      });
+    this.followClips();
   }
 
   private draw(layer: FaceLayer | null): void {
@@ -181,7 +252,7 @@ export class MaidActor {
   private async blink(): Promise<void> {
     const layer = await this.figure.layer("blink");
     if (this.disposed) return;
-    if (layer && this.shown === "normal" && this.faces.children.length === 0) {
+    if (layer && this.shown === "normal" && this.faces.children.length === 0 && !this.clips?.covers) {
       placeIn(layer.canvas, layer.box);
       layer.canvas.className = "maid-face";
       this.faces.append(layer.canvas);
@@ -196,7 +267,8 @@ export class MaidActor {
 
   private moveMouth(): void {
     const layer = this.figure.ready("talk");
-    if (layer) {
+    if (this.clips?.covers) this.mouth.hidden = true;
+    else if (layer) {
       if (layer.canvas.parentElement !== this.mouth) {
         placeIn(layer.canvas, layer.box);
         this.mouth.append(layer.canvas);

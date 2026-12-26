@@ -12,7 +12,7 @@ import type { RoleplayArtFiles } from "../roleplay/art";
 import type { SceneCatalog, SceneSource } from "./scene-choice";
 import { EMOTION_FOLDER, EMOTION_KINDS } from "./emotion-sounds";
 import { VOICE_FOLDER } from "./home-lines";
-import type { MaidList, MaidScene, MaidSource } from "./maid-set";
+import type { MaidClip, MaidEntry, MaidList, MaidScene, MaidSource } from "./maid-set";
 import { frameMaid, frameScene } from "./space-framing";
 import { createSpaceRoleplay, type SpaceRoleplayActions, type SceneVoiceResult } from "./space-roleplay";
 import { currentDeviceKind, readUntilAnswered, SpaceSettingsSync, type DeviceKind } from "./space-settings";
@@ -62,6 +62,12 @@ export interface SpaceActionApi extends Partial<SpaceRoleplayActions> {
   setSetting?(args: { key: string; value: string }): Promise<{ ok: boolean }>;
   listMaids?(args: Record<string, never>): Promise<MaidList>;
   readMaidPicture?(args: { id: string; revision: string; scene: MaidScene }): Promise<{
+    found: boolean;
+    type: string;
+    data: string;
+    problem: string | null;
+  }>;
+  readMaidClip?(args: { id: string; pictures: string; scene: string; revision: string }): Promise<{
     found: boolean;
     type: string;
     data: string;
@@ -175,6 +181,17 @@ export function decodeBase64Bytes(base64: string): Uint8Array {
   return bytes;
 }
 
+const BASE64_SLICE = 1 << 20;
+
+async function decodeInSlices(base64: string, type: string): Promise<Blob> {
+  const parts: BlobPart[] = [];
+  for (let at = 0; at < base64.length; at += BASE64_SLICE) {
+    if (at > 0) await defaultSleep(0);
+    parts.push(decodeBase64Bytes(base64.slice(at, at + BASE64_SLICE)) as Uint8Array<ArrayBuffer>);
+  }
+  return new Blob(parts, { type });
+}
+
 export function wavDurationSeconds(bytes: Uint8Array): number {
   if (bytes.byteLength < 44) return 1.5;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -269,7 +286,7 @@ function decodeDataUrl(dataUrl: string): ArrayBuffer {
   return decodeBase64Bytes(dataUrl.slice(dataUrl.indexOf(",") + 1)).buffer as ArrayBuffer;
 }
 
-export function createMaidSource({ listMaids, readMaidPicture }: Pick<SpaceActionApi, "listMaids" | "readMaidPicture">): MaidSource | null {
+export function createMaidSource({ listMaids, readMaidPicture, readMaidClip }: Pick<SpaceActionApi, "listMaids" | "readMaidPicture" | "readMaidClip">): MaidSource | null {
   if (!listMaids || !readMaidPicture) return null;
   return {
     list: () => listMaids({}),
@@ -278,6 +295,13 @@ export function createMaidSource({ listMaids, readMaidPicture }: Pick<SpaceActio
       if (!found || !data) throw new Error(`메이드 그림을 읽지 못했습니다: ${scene} ${problem ?? ""}`.trim());
       return `data:${type};base64,${data}`;
     },
+    ...(readMaidClip && {
+      async clip({ id, revision: pictures }: MaidEntry, { scene, revision }: MaidClip) {
+        const { found, type, data, problem } = await readMaidClip({ id, pictures, scene, revision });
+        if (!found || !data) throw new Error(`메이드 영상을 읽지 못했습니다: ${scene} ${problem ?? ""}`.trim());
+        return decodeInSlices(data, type);
+      },
+    }),
   };
 }
 
@@ -299,6 +323,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
   const maids = createMaidSource({
     ...(api.listMaids ? { listMaids: (args) => api.listMaids!(args) } : {}),
     ...(api.readMaidPicture ? { readMaidPicture: (args) => api.readMaidPicture!(args) } : {}),
+    ...(api.readMaidClip ? { readMaidClip: (args) => api.readMaidClip!(args) } : {}),
   });
   const settingsSync = new SpaceSettingsSync({
     ...(api.setSetting ? { setSetting: (args) => api.setSetting!(args) } : {}),

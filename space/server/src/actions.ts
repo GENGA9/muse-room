@@ -81,6 +81,17 @@ const maidSchema = z.object({
   }),
 });
 
+const maidClipsSchema = z.object({
+  pictures: z.string().regex(/^[0-9a-f]{16}$/),
+  area: z.string().regex(/^(?:figure|upper|face|(?:0(?:\.\d{1,4})?|1(?:\.0{1,4})?)(?:,(?:0(?:\.\d{1,4})?|1(?:\.0{1,4})?)){3})$/),
+});
+
+const maidClipSchema = z.object({
+  revision: z.string().regex(/^[0-9a-f]{16}$/),
+  loop: z.boolean(),
+  bytes: z.number().int().positive(),
+});
+
 const listedMaidSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -91,6 +102,8 @@ const listedMaidSchema = z.object({
   source: z.string().nullable(),
   author: z.string().nullable(),
   scenes: z.array(z.string()),
+  clipArea: z.string(),
+  clips: z.array(z.object({ scene: z.string(), revision: z.string(), loop: z.boolean(), bytes: z.number() })),
 });
 
 const brokenMaidSchema = z.object({
@@ -108,6 +121,15 @@ interface ListedMaid {
   source: string | null;
   author: string | null;
   scenes: string[];
+  clipArea: string;
+  clips: ListedClip[];
+}
+
+interface ListedClip {
+  scene: string;
+  revision: string;
+  loop: boolean;
+  bytes: number;
 }
 
 interface BrokenMaid {
@@ -119,9 +141,13 @@ interface MaidFiles {
   id: string;
   json: string | null;
   files: string[];
+  clipsJson: string | null;
+  clipFiles: string[];
 }
 
 const REQUIRED_MAID_SCENES = ["normal", "smile", "shy", "surprised", "sad", "angry"] as const;
+const MAID_CLIP_SCENES = [...REQUIRED_MAID_SCENES, "talk"] as const;
+const NO_CLIPS: Pick<ListedMaid, "clipArea" | "clips"> = { clipArea: "figure", clips: [] };
 
 type TurnRow = typeof schema.roomTurns.$inferSelect;
 type SegmentRow = typeof schema.roomTurnSegments.$inferSelect;
@@ -235,7 +261,25 @@ function parseUsageJson(raw: string | null, now: number) {
   }
 }
 
-function parseMaid({ id, json, files }: MaidFiles): { maid: ListedMaid } | { broken: BrokenMaid } {
+function parseMaidClips(pictures: string, json: string | null, files: readonly string[]): Pick<ListedMaid, "clipArea" | "clips"> {
+  if (json === null) return NO_CLIPS;
+  try {
+    const written = JSON.parse(json);
+    const parsed = maidClipsSchema.safeParse(written);
+    if (!parsed.success || parsed.data.pictures !== pictures) return NO_CLIPS;
+    const clips = MAID_CLIP_SCENES.flatMap((scene) => {
+      const clip = maidClipSchema.safeParse(written.clips?.[scene]);
+      if (!clip.success || !files.includes(`${scene}-${clip.data.revision}.mp4`)) return [];
+      const { revision, loop, bytes } = clip.data;
+      return [{ scene, revision, loop, bytes }];
+    });
+    return { clipArea: parsed.data.area, clips };
+  } catch {
+    return NO_CLIPS;
+  }
+}
+
+function parseMaid({ id, json, files, clipsJson, clipFiles }: MaidFiles): { maid: ListedMaid } | { broken: BrokenMaid } {
   const refuse = (reason: string) => ({ broken: { id, reason } });
   let parsed;
   try {
@@ -248,7 +292,7 @@ function parseMaid({ id, json, files }: MaidFiles): { maid: ListedMaid } | { bro
   const scenes = files.map((file) => file.slice(0, file.indexOf(".")));
   const missing = REQUIRED_MAID_SCENES.filter((scene) => !scenes.includes(scene));
   if (missing.length > 0) return refuse(`필수 그림이 빠졌습니다: ${missing.join(", ")}`);
-  return { maid: { id, name, revision, width, height, face, source: credit.source, author: credit.author, scenes } };
+  return { maid: { id, name, revision, width, height, face, source: credit.source, author: credit.author, scenes, ...parseMaidClips(revision, clipsJson, clipFiles) } };
 }
 
 async function groupSegmentsByTurn(
@@ -637,6 +681,26 @@ export const Actions = {
     privileged: [contracts.readMaidPicture],
     async handler(ctx, args) {
       return ctx.executePrivileged(contracts.readMaidPicture, args);
+    },
+  }),
+
+  readMaidClip: defineAction({
+    description: "VM 스크립트 add-maid-clip.mjs가 추가한 메이드의 짧은 표정 영상 하나를 읽어 base64로 반환합니다.",
+    request: z.object({
+      id: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/),
+      pictures: z.string().regex(/^[0-9a-f]{16}$/),
+      scene: z.string().regex(/^(?:normal|smile|shy|surprised|sad|angry|talk)$/),
+      revision: z.string().regex(/^[0-9a-f]{16}$/),
+    }),
+    response: z.object({
+      found: z.boolean(),
+      type: z.string(),
+      data: z.string(),
+      problem: z.string().nullable(),
+    }),
+    privileged: [contracts.readMaidClip],
+    async handler(ctx, args) {
+      return ctx.executePrivileged(contracts.readMaidClip, args);
     },
   }),
 
