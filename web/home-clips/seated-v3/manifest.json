@@ -125,5 +125,18 @@
         }
       ]
     }
-  ]
+  ],
+  "phone": {
+    "area": {
+      "x": 0.25,
+      "y": 0,
+      "w": 0.5,
+      "h": 1
+    },
+    "files": {
+      "welcome-rise.mp4": "welcome-rise-phone.mp4",
+      "welcome-curtsy.mp4": "welcome-curtsy-phone.mp4",
+      "welcome-sit.mp4": "welcome-sit-phone.mp4"
+    }
+  }
 }

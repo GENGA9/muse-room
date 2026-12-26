@@ -28,6 +28,7 @@ export interface PresentationCharacter {
   name: string;
   aliases?: string[];
   portrait: string | null;
+  appearance?: string;
   expressions?: Record<string, string>;
   fallbackExpression?: string;
   voiceId?: string | null;
@@ -213,6 +214,11 @@ function parseCharacters(raw: unknown): PresentationCharacter[] {
       aliases = entry['aliases'].map(alias => alias.trim());
     }
     const portrait = nullableMediaId(entry['portrait'], `characters.${id}.portrait`);
+    const appearance = entry['appearance'];
+    if (appearance !== undefined &&
+        (typeof appearance !== 'string' || !appearance.trim() || appearance.length > 120)) {
+      throw new Error(`등장인물 외모 설명이 올바르지 않습니다 (${id}).`);
+    }
     const expressions = entry['expressions'] !== undefined
       ? parseMediaMap(entry['expressions'], `characters.${id}.expressions`)
       : undefined;
@@ -228,6 +234,7 @@ function parseCharacters(raw: unknown): PresentationCharacter[] {
       name: entry['name'].trim(),
       ...(aliases ? { aliases } : {}),
       portrait,
+      ...(typeof appearance === 'string' ? { appearance: appearance.trim() } : {}),
       ...(expressions ? { expressions } : {}),
       ...(fallbackExpression ? { fallbackExpression } : {}),
       ...(voiceId !== undefined ? { voiceId } : {}),
@@ -506,15 +513,8 @@ export function resolveSegmentPortraits(
   segment: ActorSegment,
 ): string[] {
   if (segment.kind !== 'speech' || !segment.speaker) return [];
-  const characters = presentation?.characters;
-  if (!characters?.length) return [];
-  const speaker = segment.speaker.trim().toLowerCase();
-  const matches = characters.filter(item =>
-    item.name.trim().toLowerCase() === speaker ||
-    (item.aliases?.some(alias => alias.trim().toLowerCase() === speaker) ?? false),
-  );
-  const [character] = matches;
-  if (!character || matches.length !== 1) return [];
+  const character = resolvePresentationSpeaker(presentation, segment.speaker);
+  if (!character) return [];
   const candidates = [
     character.expressions?.[segment.expression],
     character.fallbackExpression ? character.expressions?.[character.fallbackExpression] : undefined,
@@ -522,6 +522,20 @@ export function resolveSegmentPortraits(
     character.portrait,
   ];
   return [...new Set(candidates.filter((id): id is string => Boolean(id)))];
+}
+
+export function resolvePresentationSpeaker(
+  presentation: WorldPresentation | undefined,
+  name: string,
+): PresentationCharacter | undefined {
+  const characters = presentation?.characters;
+  if (!characters?.length) return undefined;
+  const speaker = name.trim().toLowerCase();
+  const matches = characters.filter(item =>
+    item.name.trim().toLowerCase() === speaker ||
+    (item.aliases?.some(alias => alias.trim().toLowerCase() === speaker) ?? false),
+  );
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 function isEmptyValue(value: EngineValue): boolean {

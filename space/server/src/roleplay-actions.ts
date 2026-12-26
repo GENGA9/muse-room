@@ -48,6 +48,10 @@ function bundledWorlds(): readonly RoleplayWorld[] {
   return worldsFromCardPack(ROLEPLAY_CARD_PACK);
 }
 
+function latestWorlds(): readonly RoleplayWorld[] {
+  return [...BUILTIN_WORLDS, ...bundledWorlds()];
+}
+
 function savedSummaryParts(json: string): Pick<WorldSummary, "author" | "coverArt"> {
   try {
     const saved = JSON.parse(json) as Partial<RoleplayWorld>;
@@ -128,7 +132,7 @@ function sessionStore(ctx: Ctx): SessionStore {
 }
 
 function screenView(session: RoleplaySession, now = Date.now()): SessionView {
-  const view = viewSessionWithLatestArt(session, [...BUILTIN_WORLDS, ...bundledWorlds()]);
+  const view = viewSessionWithLatestArt(session, latestWorlds());
   return {
     ...view,
     overdue: view.state === "waiting" && now - session.updatedAt >= ROLEPLAY_REPLY_TIMEOUT_MS,
@@ -172,6 +176,7 @@ async function askMuse(ctx: Ctx, store: SessionStore, pending: RoleplaySession):
   let problem: string | null = null;
   try {
     const prompt = buildActorPrompt(pending, {
+      latestWorlds: latestWorlds(),
       submitInstruction: buildRoleplaySubmitInstruction({
         sessionId: pending.id,
         revision: pending.revision,

@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { HOME_SCENES } from "../home-scenes.mjs";
 import { createElement } from "../desktop/dom";
-import type { ClipManifest, PictureRect, Scenery } from "./clip-manifest";
+import type { ClipManifest, PhoneFiles, PictureRect, Scenery } from "./clip-manifest";
 import { ClipPlayer, type ClipPlayerEvents, type ClipVitals, type ShowRecord } from "./clip-player";
 import { ClipScene, type ClipStep } from "./clip-scene";
 import type { ReadFailure } from "./clip-supply";
@@ -17,6 +17,7 @@ import type { ExpressionName } from "../expressions";
 import { MaidActor } from "./maid-actor";
 import type { MaidFigure } from "./maid-picture";
 import { clipOnMaid, maidManifest } from "./maid-set";
+import { cutFillsView, usableCut } from "./phone-cut";
 import { isPhoneViewport } from "./phone-screen";
 import { SceneryLayer } from "./scenery-layer";
 import { sceneFileAddress, type FileAddress, type SceneSource } from "./scene-choice";
@@ -79,7 +80,8 @@ export class CharacterStage {
   private readonly resizeObserver: ResizeObserver;
   private readonly onReducedMotionChange = () => this.updateMotion();
   private readonly scenery: SceneryLayer;
-  private active: { manifest: ClipManifest; fileAddress: FileAddress } | null = null;
+  private active: { manifest: ClipManifest; fileAddress: FileAddress; cut: PhoneFiles | null } | null = null;
+  private cut: PhoneFiles | null = null;
   private hasSettledScene = false;
   private opening: { id: string; poster: OpeningPoster; size: Size; maid: boolean } | null = null;
   private maid: MaidFigure | null = null;
@@ -99,6 +101,7 @@ export class CharacterStage {
   private sceneries: Scenery[] = [];
   private playback: Playback = freshPlayback();
   private keptShow: ShowRecord | null = null;
+  private keptPastShow: ShowRecord | null = null;
 
   constructor(
     private readonly element: HTMLElement,
@@ -169,6 +172,10 @@ export class CharacterStage {
 
   get lastShow(): ShowRecord | null {
     return this.player?.showRecord ?? this.keptShow;
+  }
+
+  get previousShow(): ShowRecord | null {
+    return this.player?.showRecord ? (this.player.pastShowRecord ?? this.keptShow) : this.keptPastShow;
   }
 
   warmClip(clip: string): void {
@@ -278,7 +285,8 @@ export class CharacterStage {
       delete this.element.dataset.maid;
       this.maid = null;
     } else this.fadeFromPrevious(id);
-    this.active = source && fileAddress ? { manifest: source.manifest, fileAddress } : null;
+    const hasFile = (file: string) => source?.files?.has(file) ?? true;
+    this.active = source && fileAddress ? { manifest: source.manifest, fileAddress, cut: usableCut(source.manifest, hasFile) } : null;
     this.opening = null;
     this.hasSettledScene = true;
     this.element.dataset.scene = id;
@@ -290,7 +298,7 @@ export class CharacterStage {
   private wear(id: string, maid: MaidFigure): void {
     this.clearFade();
     this.maid = maid;
-    this.active = { manifest: maidManifest(maid.entry), fileAddress: () => maid.room.src };
+    this.active = { manifest: maidManifest(maid.entry), fileAddress: () => maid.room.src, cut: null };
     this.opening = null;
     this.hasSettledScene = true;
     this.element.dataset.scene = id;
@@ -305,7 +313,8 @@ export class CharacterStage {
     this.actor = null;
     this.waiting = null;
     this.player?.dispose();
-    this.keptShow = this.lastShow;
+    [this.keptShow, this.keptPastShow] = [this.lastShow, this.previousShow];
+    this.cut = null;
     this.player = null;
     this.scene = null;
     this.faceButton.hidden = true;
@@ -452,6 +461,8 @@ export class CharacterStage {
     }
 
     const wholeClips = keepsWholeClips();
+    this.cut = wholeClips ? (this.active?.cut ?? null) : null;
+    const cuts = this.cut ? [{ files: this.cut.files, wanted: this.placeCut(this.cut) }] : [];
     this.playback = freshPlayback();
     const isShown = () => this.manifest === manifest;
     const update = (change: Partial<Playback>) => {
@@ -493,7 +504,7 @@ export class CharacterStage {
     };
     const loadsAtOnce = wholeClips ? PHONE_LOADS_AT_ONCE : DESKTOP_LOADS_AT_ONCE;
     const bridge = createPoseBridge(this.clipLayer, manifest);
-    this.player = new ClipPlayer(this.clipLayer, manifest, fileAddress, events, bridge, undefined, loadsAtOnce, wholeClips, !wholeClips);
+    this.player = new ClipPlayer(this.clipLayer, manifest, fileAddress, events, bridge, undefined, loadsAtOnce, wholeClips, !wholeClips, ...cuts);
     this.scene = this.createScene(manifest);
     this.react(this.wish);
     this.reportClips();
@@ -560,6 +571,16 @@ export class CharacterStage {
     this.element.style.setProperty("--cover-position", `${left}px ${top}px`);
   }
 
+  private placeCut({ area }: PhoneFiles): boolean {
+    if (!this.placed) return false;
+    const view = { width: this.element.clientWidth, height: this.element.clientHeight };
+    const { left, top, width, height } = projectHitArea(area, this.placed);
+    const fills = cutFillsView(area, this.placed, view);
+    this.clipLayer.toggleAttribute("data-cut-boxed", !fills);
+    for (const [name, pixels] of Object.entries({ left, top, width, height })) this.clipLayer.style.setProperty(`--cut-${name}`, `${pixels}px`);
+    return fills;
+  }
+
   private placeOpening(): void {
     if (this.opening) {
       const { id, poster, size, maid } = this.opening;
@@ -581,6 +602,7 @@ export class CharacterStage {
     this.actor?.place(placed);
     this.scenery.place(placed);
     this.setCoverPosition(placed);
+    if (this.cut) this.player?.useCut(this.placeCut(this.cut));
     this.faceButton.toggleAttribute("data-placed", face !== undefined);
     if (!face) return;
     const { left, top, width, height } = projectHitArea(includeHair(face), placed);

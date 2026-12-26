@@ -183,6 +183,20 @@ button {
   z-index: -1;
 }
 
+#clip-layer > video[data-cut] {
+  object-position: var(--cut-left, 50%) var(--cut-top, 50%);
+}
+
+#clip-layer[data-cut-boxed] > video[data-cut] {
+  inset: auto;
+  top: var(--cut-top);
+  left: var(--cut-left);
+  width: var(--cut-width);
+  height: var(--cut-height);
+  object-fit: fill;
+  object-position: 0 0;
+}
+
 #clip-layer > .maid-figure {
   inset: auto;
   z-index: 1;

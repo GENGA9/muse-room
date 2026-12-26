@@ -71,6 +71,17 @@ function isBundledAsset(url: string): boolean {
   return (protocol === "http:" || protocol === "https:") && origin === new URL(location.href).origin;
 }
 
+export interface FileOrigin {
+  scheme: string;
+  own: boolean;
+}
+
+function originOf(url: string): FileOrigin | undefined {
+  if (typeof location === "undefined") return undefined;
+  const address = new URL(url, location.href);
+  return { scheme: address.protocol.replace(":", ""), own: address.origin !== "null" && address.origin === new URL(location.href).origin };
+}
+
 export class ClipSupply {
   private started = false;
   private waiting = false;
@@ -109,6 +120,10 @@ export class ClipSupply {
 
   get fetchesWhole(): boolean {
     return this.wholeFile !== null && isBundledAsset(this.url);
+  }
+
+  get origin(): FileOrigin | undefined {
+    return originOf(this.url);
   }
 
   get begun(): boolean {

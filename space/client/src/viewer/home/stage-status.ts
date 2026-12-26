@@ -1,6 +1,6 @@
 // @ts-nocheck
-import type { ClipVitals, FileWay, ShowRecord } from "./clip-player";
-import type { ReadFailure } from "./clip-supply";
+import type { ClipVitals, FileWay, PartBuffer, ShowRecord, ShowSupply, StallCount } from "./clip-player";
+import type { FileOrigin, ReadFailure } from "./clip-supply";
 import type { GreetingEnd } from "./welcome";
 
 export type StageStatus =
@@ -60,7 +60,7 @@ export function describeGreetings(count: number): string {
 
 const FILE_WAYS: Readonly<Record<FileWay, string>> = { whole: "통째로 받기", direct: "바로 재생", cutOff: "통째로 받다 실패" };
 
-export function describeVitals({ file, paused, readyState, quietMs, refusal, files, bytes, way, attached, running }: ClipVitals, visit: number | null, greetings: number, last: LastGreeting | null = null): string {
+export function describeVitals({ file, paused, readyState, quietMs, refusal, files, bytes, way, attached, running, address }: ClipVitals, visit: number | null, greetings: number, last: LastGreeting | null = null): string {
   return [
     `앞 영상 ${file?.replace(/\.\w+$/, "") ?? "없음"}`,
     paused ? "멈춤" : "재생 중",
@@ -72,15 +72,19 @@ export function describeVitals({ file, paused, readyState, quietMs, refusal, fil
     ...(visit === null ? [] : [`방 ${visit}번째`]),
     describeGreetings(greetings),
     ...(last === null ? [] : describeLastGreeting(last)),
+    ...(address ? [describeOrigin(address)] : []),
   ].join(" · ");
 }
 
 export interface LastGreeting {
   end: GreetingEnd | null;
   show: ShowRecord | null;
+  before?: ShowRecord | null;
 }
 
 const inSeconds = (ms: number): string => `${(ms / 1000).toFixed(1)}초`;
+
+const describeOrigin = ({ scheme, own }: FileOrigin): string => `영상 주소 ${scheme}(${own ? "방과 같은 곳" : "방과 다른 곳"})`;
 
 function describeEnd({ end, show }: LastGreeting): string {
   if (end) return `${end.seated ? "앉아서 말함" : "멈춤"}(${end.reason})`;
@@ -88,7 +92,37 @@ function describeEnd({ end, show }: LastGreeting): string {
   return show?.running ? "재생 중" : "중간에 바뀜";
 }
 
+function describePart({ seconds, duration, whole }: PartBuffer): string {
+  if (whole) return "전부";
+  return `${seconds.toFixed(1)}/${duration === null ? "?" : duration.toFixed(1)}초`;
+}
+
+const describeStall = ({ times, ms }: StallCount): string => (times === 0 ? "없음" : `${times}번 ${inSeconds(ms)}`);
+
+function describeSupply({ cut, prepared, starved, choked }: ShowSupply): string[] {
+  return [
+    cut ? "휴대폰용 영상" : "원본 영상",
+    `시작 때 받아 둔 것 ${prepared.map(describePart).join("+")}`,
+    `데이터가 모자라 멈춤 ${describeStall(starved)}`,
+    `데이터가 있는데 멈춤 ${describeStall(choked)}`,
+  ];
+}
+
+const isUnderway = ({ end, show }: LastGreeting): boolean => end === null && (show === null || (show.running && !show.finished));
+
 function describeLastGreeting(last: LastGreeting): string[] {
+  const { before } = last;
+  const lines = describeGreeting(last);
+  if (!isUnderway(last)) return lines;
+  const elapsed = last.show?.elapsedMs;
+  return [
+    ...lines,
+    ...(elapsed === undefined ? [] : [`아직 끝나지 않은 값(시작 ${inSeconds(elapsed)} 뒤)`]),
+    ...(before ? ["그 앞 인사", ...describeGreeting({ end: null, show: before }).map((line) => line.replace("마지막 인사 ", ""))] : []),
+  ];
+}
+
+function describeGreeting(last: LastGreeting): string[] {
   const { show } = last;
   return [
     `마지막 인사 ${describeEnd(last)}`,
@@ -100,6 +134,7 @@ function describeLastGreeting(last: LastGreeting): string[] {
       `시계 멈춤 ${inSeconds(show.clockStoppedMs)}`,
       `처리 막힘 ${inSeconds(show.longestBlockMs)}`,
       `연결 영상 ${show.connected}개`,
+      ...(show.supply ? describeSupply(show.supply) : []),
     ]),
   ];
 }

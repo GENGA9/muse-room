@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { renameWaitingForReaders } from "./space-files.mjs";
+import { isPresent, StagingFolder } from "./staging-folder.mjs";
 
 export const MAX_BUNDLE_FILE_BYTES = 16_777_216;
 export const MAX_TOTAL_MEDIA_BYTES = 2_000_000_000;
@@ -25,9 +26,7 @@ const SPOKEN_LINE_FILE = new RegExp(`^(?:${SPOKEN_LINE_GROUPS.join("|")})-\\d+\\
 
 export const EMOTION_KINDS = ["laugh", "giggle", "surprise", "shy", "think", "content", "sigh", "hum"];
 export const STAGING_FOLDER = ".muse-room-stage";
-const OWNER_FILE = "owner.json";
-const JOURNAL_FILE = "swapping.json";
-const LONGEST_RUN_MS = 30 * 60_000;
+export const UPDATE_FOLDER = ".muse-room-update";
 export const PRERECORDED_VOICE_FOLDER = "prerecorded-voice";
 export const MAX_PRERECORDED_VOICE_BYTES = 8 * 1024 * 1024;
 export const GENERATED_NAMES = ["media", "scene-voice", "line-voice", "emotion-voice", "scene-media.ts", "line-voice.ts", "emotion-voice.ts"];
@@ -199,13 +198,15 @@ function manifestFileNames(manifest) {
     names.push(clip.file, ...(clip.variants ?? []), clip.enter, clip.exit);
     names.push(...(clip.lines ?? []).flatMap(({ cues }) => cues.map(({ voice }) => voice)));
   }
+  names.push(...Object.values(manifest.phone?.files ?? {}));
   return [...new Set(names.filter((name) => typeof name === "string" && name.length > 0))];
 }
 
 function onlyIdle(manifest) {
-  const idle = manifest.clips?.idle;
+  const { phone, ...base } = manifest;
+  const idle = base.clips?.idle;
   if (!idle) throw new Error("manifest에 idle 클립이 없습니다.");
-  return { ...manifest, clips: { idle } };
+  return { ...base, clips: { idle } };
 }
 
 function smallerStill(stillsRoot, index, folder, name, original) {
@@ -277,141 +278,8 @@ function sceneMediaModule(scenes) {
   return `${imports.join("\n")}\n\n${EMPTY_SCENE_MEDIA.replace("= [];\n", `= [\n${entries.join("\n")}\n];\n`)}`;
 }
 
-const isPresent = (path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
-const remove = (path) => rmSync(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
-
-function readJsonIfWhole(file) {
-  try {
-    return readJson(file);
-  } catch {
-    return null;
-  }
-}
-
-const copyWhole = (from, to) => cpSync(from, to, { recursive: true, verbatimSymlinks: true });
-
-function movedByRename(from, to, rename) {
-  try {
-    renameWaitingForReaders(from, to, rename);
-    return true;
-  } catch (error) {
-    if (error.code !== "EXDEV") throw error;
-    return false;
-  }
-}
-
-function moveIntoStaging(from, to, rename) {
-  if (movedByRename(from, to, rename)) return;
-  copyWhole(from, `${to}.partial`);
-  renameSync(`${to}.partial`, to);
-  remove(from);
-}
-
-function moveOutOfStaging(from, to, rename) {
-  if (movedByRename(from, to, rename)) return;
-  copyWhole(from, to);
-  renameSync(from, `${from}.gone`);
-  remove(`${from}.gone`);
-}
-
-class StagingFolder {
-  constructor(space, client, rename) {
-    this.root = join(space, STAGING_FOLDER);
-    this.next = join(this.root, "next");
-    this.previous = join(this.root, "previous");
-    this.journal = join(this.root, JOURNAL_FILE);
-    this.client = client;
-    this.rename = rename;
-  }
-
-  replaceGenerated(build) {
-    mkdirSync(this.root);
-    let result;
-    try {
-      writeFileSync(join(this.root, OWNER_FILE), JSON.stringify({ pid: process.pid, startedAt: Date.now() }));
-      mkdirSync(this.next);
-      mkdirSync(this.previous);
-      result = build(this.next);
-      this.swapIn();
-    } catch (error) {
-      if (!existsSync(this.journal)) this.clearQuietly();
-      throw error;
-    }
-    return { result, leftover: this.clearQuietly() ? null : this.root };
-  }
-
-  clear() {
-    remove(this.next);
-    remove(this.previous);
-    remove(this.root);
-  }
-
-  clearQuietly() {
-    try {
-      this.clear();
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  swapIn() {
-    const absent = GENERATED_NAMES.filter((name) => !isPresent(join(this.client, name)));
-    writeFileSync(this.journal, JSON.stringify({ absent }), { flush: true });
-    try {
-      for (const name of GENERATED_NAMES) {
-        const target = join(this.client, name);
-        const kept = join(this.previous, name);
-        const made = join(this.next, name);
-        if (!absent.includes(name)) moveIntoStaging(target, kept, this.rename);
-        if (isPresent(made)) moveOutOfStaging(made, target, this.rename);
-      }
-      rmSync(this.journal);
-    } catch (error) {
-      this.restoreAfter(error);
-      throw error;
-    }
-  }
-
-  restoreAfter(failure) {
-    try {
-      this.restorePrevious();
-    } catch (error) {
-      throw new Error(`바꿔 넣다가 실패했고(${failure.message}) 이전 파일도 다 되돌리지 못했습니다(${error.message}). ${this.root}를 지우지 말고 같은 명령을 다시 실행하면 먼저 되돌립니다.`, { cause: failure });
-    }
-  }
-
-  restorePrevious() {
-    const { absent = [] } = readJsonIfWhole(this.journal) ?? {};
-    for (const name of GENERATED_NAMES) {
-      const target = join(this.client, name);
-      const kept = join(this.previous, name);
-      if (isPresent(kept)) {
-        remove(target);
-        moveOutOfStaging(kept, target, this.rename);
-      } else if (absent.includes(name)) remove(target);
-    }
-    rmSync(this.journal);
-  }
-
-  clearInterruptedRun() {
-    if (!isPresent(this.root)) return;
-    const ownerFile = join(this.root, OWNER_FILE);
-    if (!existsSync(ownerFile) && readdirSync(this.root).length) throw new Error(`이 스크립트가 만들지 않은 폴더가 있어 멈춥니다. 내용을 확인하고 옮겨 주세요: ${this.root}`);
-    if (this.isInUse(readJsonIfWhole(ownerFile))) throw new Error(`다른 stage-videos.mjs가 아직 실행 중입니다. 끝난 뒤 다시 실행하세요: ${this.root}`);
-    if (existsSync(this.journal)) this.restorePrevious();
-    this.clear();
-  }
-
-  isInUse(owner) {
-    if (!Number.isInteger(owner?.pid) || owner.pid === process.pid || Date.now() - owner.startedAt > LONGEST_RUN_MS) return false;
-    try {
-      process.kill(owner.pid, 0);
-      return true;
-    } catch (error) {
-      return error.code === "EPERM";
-    }
-  }
+export function generatedFilesStaging(space, rename = renameSync) {
+  return new StagingFolder({ root: join(space, STAGING_FOLDER), base: join(space, "client", "src"), names: GENERATED_NAMES, rename });
 }
 
 function copySceneFiles(scenes, media) {
@@ -434,7 +302,10 @@ export function stageVideos({ stage, space, source = defaultSource(), stills = j
   if (plan.length && !existsSync(sourceRoot)) throw new Error(`영상 폴더가 없습니다: ${sourceRoot}`);
   const client = join(resolve(space), "client", "src");
   if (!existsSync(client)) throw new Error(`스페이스의 client/src 폴더가 없습니다: ${client}`);
-  const staging = new StagingFolder(resolve(space), client, rename);
+  if (isPresent(join(resolve(space), UPDATE_FOLDER))) {
+    throw new Error("파일을 바꾸던 update-space.mjs가 중간에 끊긴 흔적이 있어 멈춥니다. update-space.mjs --recover로 먼저 되돌리세요.");
+  }
+  const staging = generatedFilesStaging(resolve(space), rename);
   staging.clearInterruptedRun();
   const emotionKinds = placedEmotionKinds(placement);
   const stillsRoot = resolve(stills);
@@ -450,7 +321,7 @@ export function stageVideos({ stage, space, source = defaultSource(), stills = j
   }
   scenes.sort((left, right) => SCENE_ORDER.indexOf(left.id) - SCENE_ORDER.indexOf(right.id));
 
-  const { result, leftover } = staging.replaceGenerated((next) => {
+  const { result, leftover } = staging.replace((next) => {
     copySceneFiles(scenes, join(next, "media"));
     const contents = new Map();
     const sceneVoices = collectSceneVoices(scenes, contents);

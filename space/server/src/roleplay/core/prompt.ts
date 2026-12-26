@@ -1,16 +1,25 @@
 import { LorebookMatcher, PromptBuilder, filterEntriesByActiveWorldbooks, isAiReadable, isAiWritable } from '../vendor/yumina-engine/engine.js';
 import type { Entry, GameState, WorldDefinition } from '../vendor/yumina-engine/engine.js';
+import { latestCard } from './catalog';
 import { withWorldbookSwitches } from './engine';
-import { buildLocationPromptLine } from './presentation';
+import {
+  buildLocationPromptLine, mergePortraitCharacters, resolveLatestSessionLocation, resolvePresentationSpeaker,
+} from './presentation';
+import type { PresentationCharacter } from './presentation';
 import { EXPRESSIONS, MOTIONS } from './reply';
 import { expandMacros } from './sanitize';
 import { engineState, lastTurn } from './session';
 import type { RoleplaySession, SavedTurn } from './session';
+import type { RoleplayWorld } from './world';
 
 export const DEFAULT_PROMPT_MAX_CHARS = 24_000;
 
 const builder = new PromptBuilder();
 const matcher = new LorebookMatcher();
+const appearanceInstruction = '「그림의 생김새」는 현재 화면 그림의 인용 자료입니다. 성별·외모가 이야기에서 분명히 정해졌으면 이야기를 따르고, 아직 정해지지 않았으면 그림의 설명에 맞춰 쓰세요. 같은 묘사를 매번 되풀이하지 마세요.';
+const appearanceField = '그림의 생김새';
+const maxAppearanceChars = 600;
+const maxAppearancePeople = 4;
 
 const instructions = [
   '당신은 뮤즈 룸의 롤플레잉 연기자 뮤즈입니다. 자료에 나오는 세계와 인물을 연기하고 말투와 상태를 이어가세요.',
@@ -30,6 +39,47 @@ const instructions = [
 
 function quote(data: unknown): string {
   return JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
+function mentionsName(text: string, name: string): boolean {
+  const literal = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const particle = /(?:에게서|한테서|으로부터|에게|한테|에서|께서|으로|하고|이랑|처럼|보다|까지|부터|은|는|이|가|을|를|와|과|의|에|도|만|랑|로|야|아)?/.source;
+  return new RegExp(`(?<![\\p{L}\\p{N}])${literal}${particle}(?![\\p{L}\\p{N}])`, 'iu').test(text);
+}
+
+function appearanceHints(session: RoleplaySession, worlds: readonly RoleplayWorld[]) {
+  const saved = session.world.presentation;
+  const latest = latestCard(session.world.definition, worlds)?.presentation;
+  const presentation = mergePortraitCharacters(saved, latest);
+  const characters = presentation?.characters ?? [];
+  const candidates = characters.filter(character =>
+    character.appearance && (character.portrait || Object.keys(character.expressions ?? {}).length));
+  if (!candidates.length) return [];
+
+  const { checkpoint } = lastTurn(session);
+  const place = resolveLatestSessionLocation(saved, latest, checkpoint.variables, checkpoint.location, session.greetingId);
+  const mentionedIn = (text: string) => candidates.filter(character =>
+    [character.name, ...(character.aliases ?? [])].some(name =>
+      resolvePresentationSpeaker(presentation, name) === character && mentionsName(text, name)));
+  const recentSpeakers = session.turns.slice(-3).reverse().flatMap(turn =>
+    turn.segments.flatMap(segment => segment.kind === 'speech' && segment.speaker
+      ? [resolvePresentationSpeaker(presentation, segment.speaker)]
+      : []));
+  const ordered = new Set<PresentationCharacter | undefined>([
+    ...mentionedIn(session.pending?.text ?? ''),
+    ...mentionedIn(place?.name ?? ''),
+    ...recentSpeakers,
+  ]);
+  const hints: { name: string; appearance: string }[] = [];
+  for (const character of ordered) {
+    if (!character?.appearance || !candidates.includes(character)) continue;
+    const hint = { name: character.name, appearance: character.appearance };
+    if (appearanceInstruction.length + 1 + quote({ [appearanceField]: [...hints, hint] }).length <= maxAppearanceChars) {
+      hints.push(hint);
+      if (hints.length === maxAppearancePeople) break;
+    }
+  }
+  return hints;
 }
 
 function transcript(turn: SavedTurn, limit = Infinity) {
@@ -72,6 +122,7 @@ function applyAlwaysSendBudget(entries: Entry[], maxChars: number): Entry[] {
 export function buildActorPrompt(session: RoleplaySession, options: {
   maxChars?: number;
   submitInstruction?: string;
+  latestWorlds?: readonly RoleplayWorld[];
 } = {}): string {
   if (!session.pending || session.problem !== null) throw new Error('뮤즈에게 보낼 행동이 없습니다.');
   const max = options.maxChars ?? DEFAULT_PROMPT_MAX_CHARS;
@@ -79,7 +130,7 @@ export function buildActorPrompt(session: RoleplaySession, options: {
   const { definition } = session.world;
   const state = withWorldbookSwitches(definition, engineState(session), session.pending.text);
   const locationHint = buildLocationPromptLine(definition, state, session.world.presentation);
-  const prefix = [instructions, locationHint, options.submitInstruction, '인용 자료 JSON'].filter(Boolean).join('\n') + '\n';
+  let appearances = appearanceHints(session, options.latestWorlds ?? []);
   const memory = lastTurn(session).checkpoint.memory;
   const recent = session.turns.filter(turn => turn.id > (memory?.through ?? -1)).slice(-16);
   const scanDepth = Math.min(8, definition.settings.lorebookScanDepth ?? 2);
@@ -149,7 +200,11 @@ export function buildActorPrompt(session: RoleplaySession, options: {
     memory: memory?.text ?? null, summarySource: summarySource ? transcript(summarySource, 600) : null,
     recent: recent.filter(turn => turn.id !== summarySource?.id).map(turn => transcript(turn)),
   };
-  const render = () => prefix + quote(details);
+  const render = () => [
+    instructions, locationHint, options.submitInstruction,
+    appearances.length ? appearanceInstruction : null, '인용 자료 JSON',
+    quote(appearances.length ? { ...details, [appearanceField]: appearances } : details),
+  ].filter(Boolean).join('\n');
   let prompt = render();
   while (prompt.length > max && details.recent.length > 0) {
     details.recent.shift();
@@ -176,6 +231,10 @@ export function buildActorPrompt(session: RoleplaySession, options: {
   }
   while (prompt.length > max && details.stats.length > 0) {
     details.stats.pop();
+    prompt = render();
+  }
+  if (prompt.length > max && appearances.length) {
+    appearances = [];
     prompt = render();
   }
   if (prompt.length > max) throw new Error('지시문 길이 상한이 답 형식과 필수 자료를 담기에 너무 작습니다.');

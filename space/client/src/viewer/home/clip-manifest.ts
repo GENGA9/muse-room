@@ -41,6 +41,11 @@ export interface Clip {
   lines?: ClipLine[];
 }
 
+export interface PhoneFiles {
+  area: PictureRect;
+  files: ReadonlyMap<string, string>;
+}
+
 export interface ClipManifest {
   width: number;
   height: number;
@@ -49,5 +54,6 @@ export interface ClipManifest {
   hitAreas: HitArea[];
   figure?: PictureRect;
   scenery?: Scenery[];
+  phone?: PhoneFiles;
   clips: Map<string, Clip>;
 }

@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { createElement } from "../desktop/dom";
-import type { ClipManifest, HitArea } from "./clip-manifest";
+import type { ClipManifest, HitArea, PictureRect } from "./clip-manifest";
 import { ease, FACE_ONLY_CHANGE, faceMoves, looksAlike, movesOnePartAlone, planChange, type PoseChange, progressOf, shiftsShoes } from "./pose-change";
 import {
   differenceOf,
@@ -133,6 +133,8 @@ function createPicture(gl: WebGL2RenderingContext, width: number, height: number
   return { texture, frame, width, height };
 }
 
+const isCut = (source: unknown): source is HTMLVideoElement => source instanceof HTMLVideoElement && source.dataset?.cut !== undefined;
+
 function listSpots(): Float32Array {
   const spots = new Float32Array(FLOW_COLUMNS * FLOW_ROWS * 2);
   for (let node = 0; node < FLOW_COLUMNS * FLOW_ROWS; node++) {
@@ -170,6 +172,7 @@ class MeshPainter {
     private readonly width: number,
     private readonly height: number,
     face: HitArea | undefined,
+    private readonly cutArea: PictureRect | null,
   ) {
     this.program = compile(gl);
     gl.useProgram(this.program);
@@ -185,11 +188,13 @@ class MeshPainter {
     [this.leaving, this.spare, this.coming] = [0, 1, 2].map(() => createPicture(gl, width, height));
   }
 
-  takeLeaving(source: HTMLVideoElement | ImageBitmap): void {
+  takeLeaving(source: HTMLVideoElement | ImageBitmap, around: HTMLVideoElement | null = null): void {
+    if (around && isCut(source)) this.upload(this.leaving, around);
     this.upload(this.leaving, source);
   }
 
-  takeComing(video: HTMLVideoElement): void {
+  takeComing(video: HTMLVideoElement, around: HTMLVideoElement | null = null): void {
+    if (around && isCut(video)) this.upload(this.coming, around);
     this.upload(this.coming, video);
   }
 
@@ -266,6 +271,12 @@ class MeshPainter {
   private upload(picture: Picture, source: HTMLVideoElement | ImageBitmap): void {
     if (source instanceof HTMLVideoElement && source.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
     const { gl } = this;
+    if (isCut(source)) {
+      const { x, y } = this.cutArea ?? { x: 0, y: 0 };
+      this.fitPicture(picture);
+      gl.bindTexture(gl.TEXTURE_2D, picture.texture);
+      return gl.texSubImage2D(gl.TEXTURE_2D, 0, Math.round(x * this.width), Math.round(y * this.height), gl.RGBA, gl.UNSIGNED_BYTE, source);
+    }
     gl.bindTexture(gl.TEXTURE_2D, picture.texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     const width = source instanceof HTMLVideoElement ? source.videoWidth : source.width;
@@ -302,8 +313,9 @@ class CanvasPoseBridge implements PoseBridge {
     private readonly gl: WebGL2RenderingContext,
     private readonly face: HitArea | undefined,
     private readonly shoes: HitArea | undefined,
+    private readonly cutArea: PictureRect | null,
   ) {
-    const prepare = () => new MeshPainter(gl, canvas.width, canvas.height, face);
+    const prepare = () => new MeshPainter(gl, canvas.width, canvas.height, face, cutArea);
     this.painter = prepare();
     this.painter.sample();
     canvas.addEventListener("webglcontextlost", (event) => {
@@ -336,7 +348,7 @@ class CanvasPoseBridge implements PoseBridge {
 
   private tryCarry(from: HTMLVideoElement, to: HTMLVideoElement, onArrived: () => void, cutsWhenTorn: boolean): boolean {
     const { painter } = this;
-    if (!painter || document.hidden) {
+    if (!painter || document.hidden || (isCut(from) && isCut(to)) || ![from, to].every((video) => this.fits(video))) {
       this.release();
       return false;
     }
@@ -345,8 +357,8 @@ class CanvasPoseBridge implements PoseBridge {
     const { crossing, returning } = this;
     if (crossing) painter.keepPainted(this.lookOf(crossing, startedAt));
     else if (returning?.next) this.keepReturnedFace(painter, returning.next, startedAt);
-    else if (!returning) painter.takeLeaving(from);
-    painter.takeComing(to);
+    else if (!returning) painter.takeLeaving(from, to);
+    painter.takeComing(to, from);
 
     const [leaving, coming] = painter.sample();
     if (!crossing && !returning) {
@@ -377,6 +389,12 @@ class CanvasPoseBridge implements PoseBridge {
     this.painter = null;
     this.canvas.remove();
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+
+  private fits(video: HTMLVideoElement): boolean {
+    if (!isCut(video)) return true;
+    const { canvas, cutArea } = this;
+    return cutArea !== null && video.videoWidth === Math.round(cutArea.w * canvas.width) && video.videoHeight === Math.round(cutArea.h * canvas.height);
   }
 
   private wouldShowDouble(leaving: Shade, coming: Shade): boolean {
@@ -490,13 +508,13 @@ class CanvasPoseBridge implements PoseBridge {
   }
 }
 
-export function createPoseBridge(layer: HTMLElement, { width, height, hitAreas }: ClipManifest): PoseBridge | null {
+export function createPoseBridge(layer: HTMLElement, { width, height, hitAreas, phone }: ClipManifest): PoseBridge | null {
   const canvas = createElement("canvas", { width, height });
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
   if (!gl) return null;
   try {
     const area = (name: string) => hitAreas.find(({ id }) => id === name);
-    const bridge = new CanvasPoseBridge(canvas, gl, area("face"), area("shoes"));
+    const bridge = new CanvasPoseBridge(canvas, gl, area("face"), area("shoes"), phone?.area ?? null);
     layer.append(canvas);
     return bridge;
   } catch (error) {

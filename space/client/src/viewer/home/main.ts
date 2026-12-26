@@ -591,7 +591,8 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     describeVitals: () => {
       const { vitals } = stage;
       const show = stage.lastShow;
-      const last = welcome.greetings === 0 ? null : { end: welcome.lastEnd, show: show !== null && show.startedAt >= welcome.lastStart ? show : null };
+      const isLatest = show !== null && show.startedAt >= welcome.lastStart;
+      const last = welcome.greetings === 0 ? null : { end: welcome.lastEnd, show: isLatest ? show : null, before: isLatest ? stage.previousShow : show };
       const summary = vitals ? describeVitals(vitals, visit, welcome.greetings, last) : describeGreetings(welcome.greetings);
       return welcome.previewIssue ? `${summary} · ${welcome.previewIssue}` : summary;
     },

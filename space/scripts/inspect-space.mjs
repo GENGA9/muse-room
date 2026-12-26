@@ -12,12 +12,12 @@ import { GENERATED_NAMES } from "./stage-videos.mjs";
 export const EXIT = { clean: 0, failed: 1, atRisk: 3, wrongRelease: 4, damaged: 5 };
 export const RECORD = "record.json";
 
-const INSTALLED_FOLDERS = ["client/src", "server/src", "drizzle"];
+export const INSTALLED_FOLDERS = ["client/src", "server/src", "drizzle"];
 const REPLACED_FOLDERS = ["client/src/viewer/", "client/src/art/", "server/src/roleplay/"];
 const GENERATED = GENERATED_NAMES.map((name) => `client/src/${name}`);
-const SETTINGS = "server/src/config.json";
+export const SETTINGS = "server/src/config.json";
 const SETTINGS_OF_THIS_INSTALL = /^(?:install\.|spaceSlug$)/;
-const TEMPLATE_FILES = new Set(["client/src/main.tsx", "client/src/api.ts", "client/src/spaceTarget.ts", "client/src/theme.css"]);
+export const TEMPLATE_FILES = new Set(["client/src/main.tsx", "client/src/api.ts", "client/src/spaceTarget.ts", "client/src/theme.css"]);
 const STAGE_SOURCES = ["space/scripts", "space/stills", "space/client/src/viewer/home/emotion-placement.json", "web/home-clips", "web/home-voice"];
 const RELEASES_TO_COMPARE = 30;
 const REVISION = /^[0-9a-f]{16}$/;
@@ -25,13 +25,13 @@ const PICTURE = /^([a-z]+)\.(?:png|jpeg|jpg|webp)$/;
 
 export class WrongRelease extends Error {}
 
-const defaultRepo = fileURLToPath(new URL("../../", import.meta.url));
+export const defaultRepo = fileURLToPath(new URL("../../", import.meta.url));
 const toPosix = (path) => path.split(sep).join("/");
-const sha256 = (content) => createHash("sha256").update(content).digest("hex");
+export const sha256 = (content) => createHash("sha256").update(content).digest("hex");
 const blobId = (content) => createHash("sha1").update(`blob ${content.length}\0`).update(content).digest("hex");
-const contentOf = (file) => (lstatSync(file).isSymbolicLink() ? Buffer.from(`link:${readlinkSync(file)}`) : readFileSync(file));
+export const contentOf = (file) => (lstatSync(file).isSymbolicLink() ? Buffer.from(`link:${readlinkSync(file)}`) : readFileSync(file));
 
-function filesUnder(root, folder = root) {
+export function filesUnder(root, folder = root) {
   if (!lstatSync(folder, { throwIfNoEntry: false })?.isDirectory()) return [];
   return readdirSync(folder, { withFileTypes: true })
     .flatMap((entry) => (entry.isDirectory() ? filesUnder(root, join(folder, entry.name)) : [toPosix(relative(root, join(folder, entry.name)))]))
@@ -42,7 +42,7 @@ function git(repo, args, options = {}) {
   return execFileSync("git", ["-C", repo, "-c", "core.autocrlf=false", ...args], { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...options });
 }
 
-function fullCommit(repo, name) {
+export function fullCommit(repo, name) {
   try {
     return git(repo, ["rev-parse", "--verify", "--quiet", `${name}^{commit}`], { encoding: "utf8" }).trim();
   } catch {
@@ -50,7 +50,7 @@ function fullCommit(repo, name) {
   }
 }
 
-function releaseFiles(repo, commit) {
+export function releaseFiles(repo, commit) {
   const listed = git(repo, ["ls-tree", "-r", "-z", "--full-tree", commit, "--", ...INSTALLED_FOLDERS.map((folder) => `space/${folder}`)], { encoding: "utf8" });
   return new Map(
     listed.split("\0").filter(Boolean).map((line) => {
@@ -61,7 +61,7 @@ function releaseFiles(repo, commit) {
 }
 
 const isGenerated = (path) => GENERATED.some((name) => path === name || path.startsWith(`${name}/`));
-const isReplacedByUpdate = (path) => REPLACED_FOLDERS.some((folder) => path.startsWith(folder));
+export const isReplacedByUpdate = (path) => REPLACED_FOLDERS.some((folder) => path.startsWith(folder));
 const isCompared = (path) => !path.startsWith("drizzle/") && path !== SETTINGS && !isGenerated(path);
 
 function differenceCount(release, installed) {
@@ -183,7 +183,7 @@ function classify(installed, released, generated) {
   const expected = new Map([...[...released].filter(([path]) => !isGenerated(path)), ...generated]);
   const report = { atRisk: [], outside: [], template: [], missing: [] };
   for (const [path, { blob, sha256: hash }] of installed) {
-    if (path === SETTINGS || expected.get(path) === blob) continue;
+    if (path === SETTINGS || expected.get(path) === blob || (isGenerated(path) && released.get(path) === blob)) continue;
     const entry = { path, change: expected.has(path) ? "modified" : "added", sha256: hash };
     const overwritten = expected.has(path) ? !path.startsWith("drizzle/") : isReplacedByUpdate(path) || isGenerated(path);
     if (overwritten) report.atRisk.push(entry);
@@ -204,13 +204,13 @@ function realLocation(path) {
   return existsSync(full) ? realpathSync(full) : join(realLocation(dirname(full)), basename(full));
 }
 
-function copyChecked(from, to, hash) {
+export function copyChecked(from, to, hash) {
   mkdirSync(dirname(to), { recursive: true });
   cpSync(from, to, { verbatimSymlinks: true, errorOnExist: true, force: false });
   if (sha256(contentOf(to)) !== hash) throw new Error(`보관한 파일이 원본과 다릅니다: ${to}`);
 }
 
-function assertKeepFolder(space, keep) {
+export function assertKeepFolder(space, keep) {
   if (isInside(realpathSync(space), realLocation(keep))) throw new Error(`보관 폴더는 스페이스 밖에 있어야 합니다: ${keep}`);
   if (existsSync(keep) && readdirSync(keep).length) throw new Error(`보관 폴더가 비어 있지 않습니다. 새 폴더를 쓰세요: ${keep}`);
 }

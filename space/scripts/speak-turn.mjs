@@ -8,6 +8,7 @@ import { loadVoiceModules } from "./lib-paths.mjs";
 import { writeFileAtomically, writeFileIfChanged, writeVoiceStatus } from "./space-files.mjs";
 import { runUsageSync } from "./sync-usage.mjs";
 import { openVoiceBackend, SecondEngineRefused } from "./voice-backend.mjs";
+import { stopVoiceDaemon } from "./voice-stop.mjs";
 
 const DEFAULT_PORT = 47134;
 const KEEP_MS = 24 * 60 * 60 * 1000;
@@ -131,6 +132,7 @@ async function main() {
       port: { type: "string", default: String(DEFAULT_PORT) },
       decoder: { type: "string", default: "" },
       setup: { type: "boolean", default: false },
+      stop: { type: "boolean", default: false },
       install: { type: "boolean", default: false },
       "second-engine": { type: "boolean", default: false },
       reference: { type: "string", default: "" },
@@ -145,6 +147,11 @@ async function main() {
   const spaceDir = resolve(options.space);
   const homeDir = resolve(options.home);
   const voiceDir = join(spaceDir, "shared", "voice");
+  if (options.stop) {
+    if (options.setup || options.install || options.turn || options.roleplay) throw new Error("--stop은 --setup·--install·--turn·--roleplay와 함께 쓰지 않습니다.");
+    console.log(JSON.stringify({ ok: true, ...(await stopVoiceDaemon({ homeDir, spaceDir, port: Number(options.port) || DEFAULT_PORT })) }));
+    return;
+  }
   const prefix = options.setup ? "" : voiceFilePrefix(options);
   const segments = options.setup ? [] : parseTurnInput(await readStandardInput());
   try {

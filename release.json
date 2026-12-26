@@ -1,7 +1,7 @@
 {
  "name": "muse-room",
- "source": "272aea0",
- "builtAt": "2026-12-26T15:26:59.574Z",
+ "source": "16738cd",
+ "builtAt": "2026-12-26T17:16:04.608Z",
  "generated": [
   ".gitattributes",
   "voice/voicedesign_a.wav",
@@ -34,10 +34,13 @@
   "web/home-clips/seated-v3/talk.mp4",
   "web/home-clips/seated-v3/think.mp4",
   "web/home-clips/seated-v3/wave.mp4",
+  "web/home-clips/seated-v3/welcome-curtsy-phone.mp4",
   "web/home-clips/seated-v3/welcome-curtsy.mp4",
   "web/home-clips/seated-v3/welcome-line1.wav",
   "web/home-clips/seated-v3/welcome-line2.wav",
+  "web/home-clips/seated-v3/welcome-rise-phone.mp4",
   "web/home-clips/seated-v3/welcome-rise.mp4",
+  "web/home-clips/seated-v3/welcome-sit-phone.mp4",
   "web/home-clips/seated-v3/welcome-sit.mp4",
   "web/home-clips/seated-v3/wink.mp4",
   "web/home-clips/v2/base.png",
@@ -205,8 +208,8 @@
   },
   {
    "path": "web/home-clips/seated-v3/manifest.json",
-   "size": 2300,
-   "sha256": "a49cd6e48c8db1f7da588f8ea7b85c2009bfdd2bd456214f917b55c8fa1481bf"
+   "size": 2577,
+   "sha256": "4b270fd529ad4b557b09c784394f93e0629dae772eb69c9964276029fdf1a22d"
   },
   {
    "path": "web/home-clips/seated-v3/pat-enter.mp4",
@@ -259,6 +262,11 @@
    "sha256": "0bdfdf830689ad5a704c936506c82ad9b0e7d3926cd636d0b86e15691bdca059"
   },
   {
+   "path": "web/home-clips/seated-v3/welcome-curtsy-phone.mp4",
+   "size": 12543192,
+   "sha256": "d6ddc3604c6e277f3fe4c2e1f36f96cd1e08063e388910c29cbbfae9c4fd347d"
+  },
+  {
    "path": "web/home-clips/seated-v3/welcome-curtsy.mp4",
    "size": 15914375,
    "sha256": "2fc5f311feb966f18c7c43e0df00ea93e2520df2fd36cfe0c9393844bec1b4c2"
@@ -274,9 +282,19 @@
    "sha256": "c8c2d20c2634769578176e4b3212e1281bb23b90383840162814bf5ed5002104"
   },
   {
+   "path": "web/home-clips/seated-v3/welcome-rise-phone.mp4",
+   "size": 5892510,
+   "sha256": "0a213584ab23a39903611cd60572576a85c190c77eea485a7684a0ece25fd06a"
+  },
+  {
    "path": "web/home-clips/seated-v3/welcome-rise.mp4",
    "size": 7888678,
    "sha256": "aec10edc0e0575811c64e203d1487f013388661fe090f92fd56bfd1a94e51567"
+  },
+  {
+   "path": "web/home-clips/seated-v3/welcome-sit-phone.mp4",
+   "size": 5466910,
+   "sha256": "410ac09318fef8cdaa6aa4397f2c1a5e10cc33ef6299f799d0a2cb72ff1dd678"
   },
   {
    "path": "web/home-clips/seated-v3/welcome-sit.mp4",

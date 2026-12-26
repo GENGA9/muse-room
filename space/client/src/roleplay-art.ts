@@ -243,167 +243,173 @@ import portraits165 from "./art/portraits/poison-kishimoto-shy.webp";
 import portraits166 from "./art/portraits/poison-kishimoto-smile.webp";
 import portraits167 from "./art/portraits/poison-kishimoto-surprised.webp";
 import portraits168 from "./art/portraits/poison-kono-haruka-angry.webp";
-import portraits169 from "./art/portraits/poison-kono-haruka-normal.webp";
-import portraits170 from "./art/portraits/poison-kono-haruka-sad.webp";
-import portraits171 from "./art/portraits/poison-kono-haruka-shy.webp";
-import portraits172 from "./art/portraits/poison-kono-haruka-smile.webp";
-import portraits173 from "./art/portraits/poison-kono-haruka-surprised.webp";
-import portraits174 from "./art/portraits/poison-kurien-angry.webp";
-import portraits175 from "./art/portraits/poison-kurien-normal.webp";
-import portraits176 from "./art/portraits/poison-kurien-sad.webp";
-import portraits177 from "./art/portraits/poison-kurien-shy.webp";
-import portraits178 from "./art/portraits/poison-kurien-smile.webp";
-import portraits179 from "./art/portraits/poison-kurien-surprised.webp";
-import portraits180 from "./art/portraits/poison-kuroki-ao-angry.webp";
-import portraits181 from "./art/portraits/poison-kuroki-ao-normal.webp";
-import portraits182 from "./art/portraits/poison-kuroki-ao-sad.webp";
-import portraits183 from "./art/portraits/poison-kuroki-ao-shy.webp";
-import portraits184 from "./art/portraits/poison-kuroki-ao-smile.webp";
-import portraits185 from "./art/portraits/poison-kuroki-ao-surprised.webp";
-import portraits186 from "./art/portraits/poison-maeda-ren-angry.webp";
-import portraits187 from "./art/portraits/poison-maeda-ren-normal.webp";
-import portraits188 from "./art/portraits/poison-maeda-ren-sad.webp";
-import portraits189 from "./art/portraits/poison-maeda-ren-shy.webp";
-import portraits190 from "./art/portraits/poison-maeda-ren-smile.webp";
-import portraits191 from "./art/portraits/poison-maeda-ren-surprised.webp";
-import portraits192 from "./art/portraits/poison-maruyama-toru-angry.webp";
-import portraits193 from "./art/portraits/poison-maruyama-toru-normal.webp";
-import portraits194 from "./art/portraits/poison-maruyama-toru-sad.webp";
-import portraits195 from "./art/portraits/poison-maruyama-toru-shy.webp";
-import portraits196 from "./art/portraits/poison-maruyama-toru-smile.webp";
-import portraits197 from "./art/portraits/poison-maruyama-toru-surprised.webp";
-import portraits198 from "./art/portraits/poison-matsumoto-yuya-angry.webp";
-import portraits199 from "./art/portraits/poison-matsumoto-yuya-normal.webp";
-import portraits200 from "./art/portraits/poison-matsumoto-yuya-sad.webp";
-import portraits201 from "./art/portraits/poison-matsumoto-yuya-shy.webp";
-import portraits202 from "./art/portraits/poison-matsumoto-yuya-smile.webp";
-import portraits203 from "./art/portraits/poison-matsumoto-yuya-surprised.webp";
-import portraits204 from "./art/portraits/poison-miyake-yui-angry.webp";
-import portraits205 from "./art/portraits/poison-miyake-yui-normal.webp";
-import portraits206 from "./art/portraits/poison-miyake-yui-sad.webp";
-import portraits207 from "./art/portraits/poison-miyake-yui-shy.webp";
-import portraits208 from "./art/portraits/poison-miyake-yui-smile.webp";
-import portraits209 from "./art/portraits/poison-miyake-yui-surprised.webp";
-import portraits210 from "./art/portraits/poison-miyashita-serina-angry.webp";
-import portraits211 from "./art/portraits/poison-miyashita-serina-normal.webp";
-import portraits212 from "./art/portraits/poison-miyashita-serina-sad.webp";
-import portraits213 from "./art/portraits/poison-miyashita-serina-shy.webp";
-import portraits214 from "./art/portraits/poison-miyashita-serina-smile.webp";
-import portraits215 from "./art/portraits/poison-miyashita-serina-surprised.webp";
-import portraits216 from "./art/portraits/poison-nagase-kirihito-angry.webp";
-import portraits217 from "./art/portraits/poison-nagase-kirihito-normal.webp";
-import portraits218 from "./art/portraits/poison-nagase-kirihito-sad.webp";
-import portraits219 from "./art/portraits/poison-nagase-kirihito-shy.webp";
-import portraits220 from "./art/portraits/poison-nagase-kirihito-smile.webp";
-import portraits221 from "./art/portraits/poison-nagase-kirihito-surprised.webp";
-import portraits222 from "./art/portraits/poison-nakajima-haruka-angry.webp";
-import portraits223 from "./art/portraits/poison-nakajima-haruka-normal.webp";
-import portraits224 from "./art/portraits/poison-nakajima-haruka-sad.webp";
-import portraits225 from "./art/portraits/poison-nakajima-haruka-shy.webp";
-import portraits226 from "./art/portraits/poison-nakajima-haruka-smile.webp";
-import portraits227 from "./art/portraits/poison-nakajima-haruka-surprised.webp";
-import portraits228 from "./art/portraits/poison-nishimura-yuzuki-angry.webp";
-import portraits229 from "./art/portraits/poison-nishimura-yuzuki-normal.webp";
-import portraits230 from "./art/portraits/poison-nishimura-yuzuki-sad.webp";
-import portraits231 from "./art/portraits/poison-nishimura-yuzuki-shy.webp";
-import portraits232 from "./art/portraits/poison-nishimura-yuzuki-smile.webp";
-import portraits233 from "./art/portraits/poison-nishimura-yuzuki-surprised.webp";
-import portraits234 from "./art/portraits/poison-noguchi-hina-angry.webp";
-import portraits235 from "./art/portraits/poison-noguchi-hina-normal.webp";
-import portraits236 from "./art/portraits/poison-noguchi-hina-sad.webp";
-import portraits237 from "./art/portraits/poison-noguchi-hina-shy.webp";
-import portraits238 from "./art/portraits/poison-noguchi-hina-smile.webp";
-import portraits239 from "./art/portraits/poison-noguchi-hina-surprised.webp";
-import portraits240 from "./art/portraits/poison-onodera-angry.webp";
-import portraits241 from "./art/portraits/poison-onodera-normal.webp";
-import portraits242 from "./art/portraits/poison-onodera-sad.webp";
-import portraits243 from "./art/portraits/poison-onodera-shy.webp";
-import portraits244 from "./art/portraits/poison-onodera-smile.webp";
-import portraits245 from "./art/portraits/poison-onodera-surprised.webp";
-import portraits246 from "./art/portraits/poison-osawa-ritsu-angry.webp";
-import portraits247 from "./art/portraits/poison-osawa-ritsu-normal.webp";
-import portraits248 from "./art/portraits/poison-osawa-ritsu-sad.webp";
-import portraits249 from "./art/portraits/poison-osawa-ritsu-shy.webp";
-import portraits250 from "./art/portraits/poison-osawa-ritsu-smile.webp";
-import portraits251 from "./art/portraits/poison-osawa-ritsu-surprised.webp";
-import portraits252 from "./art/portraits/poison-otori-angry.webp";
-import portraits253 from "./art/portraits/poison-otori-normal.webp";
-import portraits254 from "./art/portraits/poison-otori-sad.webp";
-import portraits255 from "./art/portraits/poison-otori-shy.webp";
-import portraits256 from "./art/portraits/poison-otori-smile.webp";
-import portraits257 from "./art/portraits/poison-otori-surprised.webp";
-import portraits258 from "./art/portraits/poison-saito-akira-angry.webp";
-import portraits259 from "./art/portraits/poison-saito-akira-normal.webp";
-import portraits260 from "./art/portraits/poison-saito-akira-sad.webp";
-import portraits261 from "./art/portraits/poison-saito-akira-shy.webp";
-import portraits262 from "./art/portraits/poison-saito-akira-smile.webp";
-import portraits263 from "./art/portraits/poison-saito-akira-surprised.webp";
-import portraits264 from "./art/portraits/poison-sakamoto-wataru-angry.webp";
-import portraits265 from "./art/portraits/poison-sakamoto-wataru-normal.webp";
-import portraits266 from "./art/portraits/poison-sakamoto-wataru-sad.webp";
-import portraits267 from "./art/portraits/poison-sakamoto-wataru-shy.webp";
-import portraits268 from "./art/portraits/poison-sakamoto-wataru-smile.webp";
-import portraits269 from "./art/portraits/poison-sakamoto-wataru-surprised.webp";
-import portraits270 from "./art/portraits/poison-sakurai-angry.webp";
-import portraits271 from "./art/portraits/poison-sakurai-normal.webp";
-import portraits272 from "./art/portraits/poison-sakurai-sad.webp";
-import portraits273 from "./art/portraits/poison-sakurai-shy.webp";
-import portraits274 from "./art/portraits/poison-sakurai-smile.webp";
-import portraits275 from "./art/portraits/poison-sakurai-surprised.webp";
-import portraits276 from "./art/portraits/poison-sano-angry.webp";
-import portraits277 from "./art/portraits/poison-sano-normal.webp";
-import portraits278 from "./art/portraits/poison-sano-sad.webp";
-import portraits279 from "./art/portraits/poison-sano-shy.webp";
-import portraits280 from "./art/portraits/poison-sano-smile.webp";
-import portraits281 from "./art/portraits/poison-sano-surprised.webp";
-import portraits282 from "./art/portraits/poison-sawamura-angry.webp";
-import portraits283 from "./art/portraits/poison-sawamura-normal.webp";
-import portraits284 from "./art/portraits/poison-sawamura-sad.webp";
-import portraits285 from "./art/portraits/poison-sawamura-shy.webp";
-import portraits286 from "./art/portraits/poison-sawamura-smile.webp";
-import portraits287 from "./art/portraits/poison-sawamura-surprised.webp";
-import portraits288 from "./art/portraits/poison-shiiba-angry.webp";
-import portraits289 from "./art/portraits/poison-shiiba-normal.webp";
-import portraits290 from "./art/portraits/poison-shiiba-sad.webp";
-import portraits291 from "./art/portraits/poison-shiiba-shy.webp";
-import portraits292 from "./art/portraits/poison-shiiba-smile.webp";
-import portraits293 from "./art/portraits/poison-shiiba-surprised.webp";
-import portraits294 from "./art/portraits/poison-tamura-soma-angry.webp";
-import portraits295 from "./art/portraits/poison-tamura-soma-normal.webp";
-import portraits296 from "./art/portraits/poison-tamura-soma-sad.webp";
-import portraits297 from "./art/portraits/poison-tamura-soma-shy.webp";
-import portraits298 from "./art/portraits/poison-tamura-soma-smile.webp";
-import portraits299 from "./art/portraits/poison-tamura-soma-surprised.webp";
-import portraits300 from "./art/portraits/poison-tatebayashi-angry.webp";
-import portraits301 from "./art/portraits/poison-tatebayashi-normal.webp";
-import portraits302 from "./art/portraits/poison-tatebayashi-sad.webp";
-import portraits303 from "./art/portraits/poison-tatebayashi-shy.webp";
-import portraits304 from "./art/portraits/poison-tatebayashi-smile.webp";
-import portraits305 from "./art/portraits/poison-tatebayashi-surprised.webp";
-import portraits306 from "./art/portraits/poison-tsuchiya-shu-angry.webp";
-import portraits307 from "./art/portraits/poison-tsuchiya-shu-normal.webp";
-import portraits308 from "./art/portraits/poison-tsuchiya-shu-sad.webp";
-import portraits309 from "./art/portraits/poison-tsuchiya-shu-shy.webp";
-import portraits310 from "./art/portraits/poison-tsuchiya-shu-smile.webp";
-import portraits311 from "./art/portraits/poison-tsuchiya-shu-surprised.webp";
-import portraits312 from "./art/portraits/poison-tsurugi-angry.webp";
-import portraits313 from "./art/portraits/poison-tsurugi-normal.webp";
-import portraits314 from "./art/portraits/poison-tsurugi-sad.webp";
-import portraits315 from "./art/portraits/poison-tsurugi-shy.webp";
-import portraits316 from "./art/portraits/poison-tsurugi-smile.webp";
-import portraits317 from "./art/portraits/poison-tsurugi-surprised.webp";
-import portraits318 from "./art/portraits/poison-uehara-chihiro-angry.webp";
-import portraits319 from "./art/portraits/poison-uehara-chihiro-normal.webp";
-import portraits320 from "./art/portraits/poison-uehara-chihiro-sad.webp";
-import portraits321 from "./art/portraits/poison-uehara-chihiro-shy.webp";
-import portraits322 from "./art/portraits/poison-uehara-chihiro-smile.webp";
-import portraits323 from "./art/portraits/poison-uehara-chihiro-surprised.webp";
-import portraits324 from "./art/portraits/poison-yaginuma-rin-angry.webp";
-import portraits325 from "./art/portraits/poison-yaginuma-rin-normal.webp";
-import portraits326 from "./art/portraits/poison-yaginuma-rin-sad.webp";
-import portraits327 from "./art/portraits/poison-yaginuma-rin-shy.webp";
-import portraits328 from "./art/portraits/poison-yaginuma-rin-smile.webp";
-import portraits329 from "./art/portraits/poison-yaginuma-rin-surprised.webp";
+import portraits169 from "./art/portraits/poison-kono-haruka-hairpin-angry.webp";
+import portraits170 from "./art/portraits/poison-kono-haruka-hairpin-normal.webp";
+import portraits171 from "./art/portraits/poison-kono-haruka-hairpin-sad.webp";
+import portraits172 from "./art/portraits/poison-kono-haruka-hairpin-shy.webp";
+import portraits173 from "./art/portraits/poison-kono-haruka-hairpin-smile.webp";
+import portraits174 from "./art/portraits/poison-kono-haruka-hairpin-surprised.webp";
+import portraits175 from "./art/portraits/poison-kono-haruka-normal.webp";
+import portraits176 from "./art/portraits/poison-kono-haruka-sad.webp";
+import portraits177 from "./art/portraits/poison-kono-haruka-shy.webp";
+import portraits178 from "./art/portraits/poison-kono-haruka-smile.webp";
+import portraits179 from "./art/portraits/poison-kono-haruka-surprised.webp";
+import portraits180 from "./art/portraits/poison-kurien-angry.webp";
+import portraits181 from "./art/portraits/poison-kurien-normal.webp";
+import portraits182 from "./art/portraits/poison-kurien-sad.webp";
+import portraits183 from "./art/portraits/poison-kurien-shy.webp";
+import portraits184 from "./art/portraits/poison-kurien-smile.webp";
+import portraits185 from "./art/portraits/poison-kurien-surprised.webp";
+import portraits186 from "./art/portraits/poison-kuroki-ao-angry.webp";
+import portraits187 from "./art/portraits/poison-kuroki-ao-normal.webp";
+import portraits188 from "./art/portraits/poison-kuroki-ao-sad.webp";
+import portraits189 from "./art/portraits/poison-kuroki-ao-shy.webp";
+import portraits190 from "./art/portraits/poison-kuroki-ao-smile.webp";
+import portraits191 from "./art/portraits/poison-kuroki-ao-surprised.webp";
+import portraits192 from "./art/portraits/poison-maeda-ren-angry.webp";
+import portraits193 from "./art/portraits/poison-maeda-ren-normal.webp";
+import portraits194 from "./art/portraits/poison-maeda-ren-sad.webp";
+import portraits195 from "./art/portraits/poison-maeda-ren-shy.webp";
+import portraits196 from "./art/portraits/poison-maeda-ren-smile.webp";
+import portraits197 from "./art/portraits/poison-maeda-ren-surprised.webp";
+import portraits198 from "./art/portraits/poison-maruyama-toru-angry.webp";
+import portraits199 from "./art/portraits/poison-maruyama-toru-normal.webp";
+import portraits200 from "./art/portraits/poison-maruyama-toru-sad.webp";
+import portraits201 from "./art/portraits/poison-maruyama-toru-shy.webp";
+import portraits202 from "./art/portraits/poison-maruyama-toru-smile.webp";
+import portraits203 from "./art/portraits/poison-maruyama-toru-surprised.webp";
+import portraits204 from "./art/portraits/poison-matsumoto-yuya-angry.webp";
+import portraits205 from "./art/portraits/poison-matsumoto-yuya-normal.webp";
+import portraits206 from "./art/portraits/poison-matsumoto-yuya-sad.webp";
+import portraits207 from "./art/portraits/poison-matsumoto-yuya-shy.webp";
+import portraits208 from "./art/portraits/poison-matsumoto-yuya-smile.webp";
+import portraits209 from "./art/portraits/poison-matsumoto-yuya-surprised.webp";
+import portraits210 from "./art/portraits/poison-miyake-yui-angry.webp";
+import portraits211 from "./art/portraits/poison-miyake-yui-normal.webp";
+import portraits212 from "./art/portraits/poison-miyake-yui-sad.webp";
+import portraits213 from "./art/portraits/poison-miyake-yui-shy.webp";
+import portraits214 from "./art/portraits/poison-miyake-yui-smile.webp";
+import portraits215 from "./art/portraits/poison-miyake-yui-surprised.webp";
+import portraits216 from "./art/portraits/poison-miyashita-serina-angry.webp";
+import portraits217 from "./art/portraits/poison-miyashita-serina-normal.webp";
+import portraits218 from "./art/portraits/poison-miyashita-serina-sad.webp";
+import portraits219 from "./art/portraits/poison-miyashita-serina-shy.webp";
+import portraits220 from "./art/portraits/poison-miyashita-serina-smile.webp";
+import portraits221 from "./art/portraits/poison-miyashita-serina-surprised.webp";
+import portraits222 from "./art/portraits/poison-nagase-kirihito-angry.webp";
+import portraits223 from "./art/portraits/poison-nagase-kirihito-normal.webp";
+import portraits224 from "./art/portraits/poison-nagase-kirihito-sad.webp";
+import portraits225 from "./art/portraits/poison-nagase-kirihito-shy.webp";
+import portraits226 from "./art/portraits/poison-nagase-kirihito-smile.webp";
+import portraits227 from "./art/portraits/poison-nagase-kirihito-surprised.webp";
+import portraits228 from "./art/portraits/poison-nakajima-haruka-angry.webp";
+import portraits229 from "./art/portraits/poison-nakajima-haruka-normal.webp";
+import portraits230 from "./art/portraits/poison-nakajima-haruka-sad.webp";
+import portraits231 from "./art/portraits/poison-nakajima-haruka-shy.webp";
+import portraits232 from "./art/portraits/poison-nakajima-haruka-smile.webp";
+import portraits233 from "./art/portraits/poison-nakajima-haruka-surprised.webp";
+import portraits234 from "./art/portraits/poison-nishimura-yuzuki-angry.webp";
+import portraits235 from "./art/portraits/poison-nishimura-yuzuki-normal.webp";
+import portraits236 from "./art/portraits/poison-nishimura-yuzuki-sad.webp";
+import portraits237 from "./art/portraits/poison-nishimura-yuzuki-shy.webp";
+import portraits238 from "./art/portraits/poison-nishimura-yuzuki-smile.webp";
+import portraits239 from "./art/portraits/poison-nishimura-yuzuki-surprised.webp";
+import portraits240 from "./art/portraits/poison-noguchi-hina-angry.webp";
+import portraits241 from "./art/portraits/poison-noguchi-hina-normal.webp";
+import portraits242 from "./art/portraits/poison-noguchi-hina-sad.webp";
+import portraits243 from "./art/portraits/poison-noguchi-hina-shy.webp";
+import portraits244 from "./art/portraits/poison-noguchi-hina-smile.webp";
+import portraits245 from "./art/portraits/poison-noguchi-hina-surprised.webp";
+import portraits246 from "./art/portraits/poison-onodera-angry.webp";
+import portraits247 from "./art/portraits/poison-onodera-normal.webp";
+import portraits248 from "./art/portraits/poison-onodera-sad.webp";
+import portraits249 from "./art/portraits/poison-onodera-shy.webp";
+import portraits250 from "./art/portraits/poison-onodera-smile.webp";
+import portraits251 from "./art/portraits/poison-onodera-surprised.webp";
+import portraits252 from "./art/portraits/poison-osawa-ritsu-angry.webp";
+import portraits253 from "./art/portraits/poison-osawa-ritsu-normal.webp";
+import portraits254 from "./art/portraits/poison-osawa-ritsu-sad.webp";
+import portraits255 from "./art/portraits/poison-osawa-ritsu-shy.webp";
+import portraits256 from "./art/portraits/poison-osawa-ritsu-smile.webp";
+import portraits257 from "./art/portraits/poison-osawa-ritsu-surprised.webp";
+import portraits258 from "./art/portraits/poison-otori-angry.webp";
+import portraits259 from "./art/portraits/poison-otori-normal.webp";
+import portraits260 from "./art/portraits/poison-otori-sad.webp";
+import portraits261 from "./art/portraits/poison-otori-shy.webp";
+import portraits262 from "./art/portraits/poison-otori-smile.webp";
+import portraits263 from "./art/portraits/poison-otori-surprised.webp";
+import portraits264 from "./art/portraits/poison-saito-akira-angry.webp";
+import portraits265 from "./art/portraits/poison-saito-akira-normal.webp";
+import portraits266 from "./art/portraits/poison-saito-akira-sad.webp";
+import portraits267 from "./art/portraits/poison-saito-akira-shy.webp";
+import portraits268 from "./art/portraits/poison-saito-akira-smile.webp";
+import portraits269 from "./art/portraits/poison-saito-akira-surprised.webp";
+import portraits270 from "./art/portraits/poison-sakamoto-wataru-angry.webp";
+import portraits271 from "./art/portraits/poison-sakamoto-wataru-normal.webp";
+import portraits272 from "./art/portraits/poison-sakamoto-wataru-sad.webp";
+import portraits273 from "./art/portraits/poison-sakamoto-wataru-shy.webp";
+import portraits274 from "./art/portraits/poison-sakamoto-wataru-smile.webp";
+import portraits275 from "./art/portraits/poison-sakamoto-wataru-surprised.webp";
+import portraits276 from "./art/portraits/poison-sakurai-angry.webp";
+import portraits277 from "./art/portraits/poison-sakurai-normal.webp";
+import portraits278 from "./art/portraits/poison-sakurai-sad.webp";
+import portraits279 from "./art/portraits/poison-sakurai-shy.webp";
+import portraits280 from "./art/portraits/poison-sakurai-smile.webp";
+import portraits281 from "./art/portraits/poison-sakurai-surprised.webp";
+import portraits282 from "./art/portraits/poison-sano-angry.webp";
+import portraits283 from "./art/portraits/poison-sano-normal.webp";
+import portraits284 from "./art/portraits/poison-sano-sad.webp";
+import portraits285 from "./art/portraits/poison-sano-shy.webp";
+import portraits286 from "./art/portraits/poison-sano-smile.webp";
+import portraits287 from "./art/portraits/poison-sano-surprised.webp";
+import portraits288 from "./art/portraits/poison-sawamura-angry.webp";
+import portraits289 from "./art/portraits/poison-sawamura-normal.webp";
+import portraits290 from "./art/portraits/poison-sawamura-sad.webp";
+import portraits291 from "./art/portraits/poison-sawamura-shy.webp";
+import portraits292 from "./art/portraits/poison-sawamura-smile.webp";
+import portraits293 from "./art/portraits/poison-sawamura-surprised.webp";
+import portraits294 from "./art/portraits/poison-shiiba-angry.webp";
+import portraits295 from "./art/portraits/poison-shiiba-normal.webp";
+import portraits296 from "./art/portraits/poison-shiiba-sad.webp";
+import portraits297 from "./art/portraits/poison-shiiba-shy.webp";
+import portraits298 from "./art/portraits/poison-shiiba-smile.webp";
+import portraits299 from "./art/portraits/poison-shiiba-surprised.webp";
+import portraits300 from "./art/portraits/poison-tamura-soma-angry.webp";
+import portraits301 from "./art/portraits/poison-tamura-soma-normal.webp";
+import portraits302 from "./art/portraits/poison-tamura-soma-sad.webp";
+import portraits303 from "./art/portraits/poison-tamura-soma-shy.webp";
+import portraits304 from "./art/portraits/poison-tamura-soma-smile.webp";
+import portraits305 from "./art/portraits/poison-tamura-soma-surprised.webp";
+import portraits306 from "./art/portraits/poison-tatebayashi-angry.webp";
+import portraits307 from "./art/portraits/poison-tatebayashi-normal.webp";
+import portraits308 from "./art/portraits/poison-tatebayashi-sad.webp";
+import portraits309 from "./art/portraits/poison-tatebayashi-shy.webp";
+import portraits310 from "./art/portraits/poison-tatebayashi-smile.webp";
+import portraits311 from "./art/portraits/poison-tatebayashi-surprised.webp";
+import portraits312 from "./art/portraits/poison-tsuchiya-shu-angry.webp";
+import portraits313 from "./art/portraits/poison-tsuchiya-shu-normal.webp";
+import portraits314 from "./art/portraits/poison-tsuchiya-shu-sad.webp";
+import portraits315 from "./art/portraits/poison-tsuchiya-shu-shy.webp";
+import portraits316 from "./art/portraits/poison-tsuchiya-shu-smile.webp";
+import portraits317 from "./art/portraits/poison-tsuchiya-shu-surprised.webp";
+import portraits318 from "./art/portraits/poison-tsurugi-angry.webp";
+import portraits319 from "./art/portraits/poison-tsurugi-normal.webp";
+import portraits320 from "./art/portraits/poison-tsurugi-sad.webp";
+import portraits321 from "./art/portraits/poison-tsurugi-shy.webp";
+import portraits322 from "./art/portraits/poison-tsurugi-smile.webp";
+import portraits323 from "./art/portraits/poison-tsurugi-surprised.webp";
+import portraits324 from "./art/portraits/poison-uehara-chihiro-angry.webp";
+import portraits325 from "./art/portraits/poison-uehara-chihiro-normal.webp";
+import portraits326 from "./art/portraits/poison-uehara-chihiro-sad.webp";
+import portraits327 from "./art/portraits/poison-uehara-chihiro-shy.webp";
+import portraits328 from "./art/portraits/poison-uehara-chihiro-smile.webp";
+import portraits329 from "./art/portraits/poison-uehara-chihiro-surprised.webp";
+import portraits330 from "./art/portraits/poison-yaginuma-rin-angry.webp";
+import portraits331 from "./art/portraits/poison-yaginuma-rin-normal.webp";
+import portraits332 from "./art/portraits/poison-yaginuma-rin-sad.webp";
+import portraits333 from "./art/portraits/poison-yaginuma-rin-shy.webp";
+import portraits334 from "./art/portraits/poison-yaginuma-rin-smile.webp";
+import portraits335 from "./art/portraits/poison-yaginuma-rin-surprised.webp";
 import music0 from "./art/music/campus-beach.m4a";
 import music1 from "./art/music/campus-home.m4a";
 import music2 from "./art/music/campus-library.m4a";
@@ -676,167 +682,173 @@ export const roleplayArt: RoleplayArtFiles = {
     "poison-kishimoto-smile": portraits166,
     "poison-kishimoto-surprised": portraits167,
     "poison-kono-haruka-angry": portraits168,
-    "poison-kono-haruka-normal": portraits169,
-    "poison-kono-haruka-sad": portraits170,
-    "poison-kono-haruka-shy": portraits171,
-    "poison-kono-haruka-smile": portraits172,
-    "poison-kono-haruka-surprised": portraits173,
-    "poison-kurien-angry": portraits174,
-    "poison-kurien-normal": portraits175,
-    "poison-kurien-sad": portraits176,
-    "poison-kurien-shy": portraits177,
-    "poison-kurien-smile": portraits178,
-    "poison-kurien-surprised": portraits179,
-    "poison-kuroki-ao-angry": portraits180,
-    "poison-kuroki-ao-normal": portraits181,
-    "poison-kuroki-ao-sad": portraits182,
-    "poison-kuroki-ao-shy": portraits183,
-    "poison-kuroki-ao-smile": portraits184,
-    "poison-kuroki-ao-surprised": portraits185,
-    "poison-maeda-ren-angry": portraits186,
-    "poison-maeda-ren-normal": portraits187,
-    "poison-maeda-ren-sad": portraits188,
-    "poison-maeda-ren-shy": portraits189,
-    "poison-maeda-ren-smile": portraits190,
-    "poison-maeda-ren-surprised": portraits191,
-    "poison-maruyama-toru-angry": portraits192,
-    "poison-maruyama-toru-normal": portraits193,
-    "poison-maruyama-toru-sad": portraits194,
-    "poison-maruyama-toru-shy": portraits195,
-    "poison-maruyama-toru-smile": portraits196,
-    "poison-maruyama-toru-surprised": portraits197,
-    "poison-matsumoto-yuya-angry": portraits198,
-    "poison-matsumoto-yuya-normal": portraits199,
-    "poison-matsumoto-yuya-sad": portraits200,
-    "poison-matsumoto-yuya-shy": portraits201,
-    "poison-matsumoto-yuya-smile": portraits202,
-    "poison-matsumoto-yuya-surprised": portraits203,
-    "poison-miyake-yui-angry": portraits204,
-    "poison-miyake-yui-normal": portraits205,
-    "poison-miyake-yui-sad": portraits206,
-    "poison-miyake-yui-shy": portraits207,
-    "poison-miyake-yui-smile": portraits208,
-    "poison-miyake-yui-surprised": portraits209,
-    "poison-miyashita-serina-angry": portraits210,
-    "poison-miyashita-serina-normal": portraits211,
-    "poison-miyashita-serina-sad": portraits212,
-    "poison-miyashita-serina-shy": portraits213,
-    "poison-miyashita-serina-smile": portraits214,
-    "poison-miyashita-serina-surprised": portraits215,
-    "poison-nagase-kirihito-angry": portraits216,
-    "poison-nagase-kirihito-normal": portraits217,
-    "poison-nagase-kirihito-sad": portraits218,
-    "poison-nagase-kirihito-shy": portraits219,
-    "poison-nagase-kirihito-smile": portraits220,
-    "poison-nagase-kirihito-surprised": portraits221,
-    "poison-nakajima-haruka-angry": portraits222,
-    "poison-nakajima-haruka-normal": portraits223,
-    "poison-nakajima-haruka-sad": portraits224,
-    "poison-nakajima-haruka-shy": portraits225,
-    "poison-nakajima-haruka-smile": portraits226,
-    "poison-nakajima-haruka-surprised": portraits227,
-    "poison-nishimura-yuzuki-angry": portraits228,
-    "poison-nishimura-yuzuki-normal": portraits229,
-    "poison-nishimura-yuzuki-sad": portraits230,
-    "poison-nishimura-yuzuki-shy": portraits231,
-    "poison-nishimura-yuzuki-smile": portraits232,
-    "poison-nishimura-yuzuki-surprised": portraits233,
-    "poison-noguchi-hina-angry": portraits234,
-    "poison-noguchi-hina-normal": portraits235,
-    "poison-noguchi-hina-sad": portraits236,
-    "poison-noguchi-hina-shy": portraits237,
-    "poison-noguchi-hina-smile": portraits238,
-    "poison-noguchi-hina-surprised": portraits239,
-    "poison-onodera-angry": portraits240,
-    "poison-onodera-normal": portraits241,
-    "poison-onodera-sad": portraits242,
-    "poison-onodera-shy": portraits243,
-    "poison-onodera-smile": portraits244,
-    "poison-onodera-surprised": portraits245,
-    "poison-osawa-ritsu-angry": portraits246,
-    "poison-osawa-ritsu-normal": portraits247,
-    "poison-osawa-ritsu-sad": portraits248,
-    "poison-osawa-ritsu-shy": portraits249,
-    "poison-osawa-ritsu-smile": portraits250,
-    "poison-osawa-ritsu-surprised": portraits251,
-    "poison-otori-angry": portraits252,
-    "poison-otori-normal": portraits253,
-    "poison-otori-sad": portraits254,
-    "poison-otori-shy": portraits255,
-    "poison-otori-smile": portraits256,
-    "poison-otori-surprised": portraits257,
-    "poison-saito-akira-angry": portraits258,
-    "poison-saito-akira-normal": portraits259,
-    "poison-saito-akira-sad": portraits260,
-    "poison-saito-akira-shy": portraits261,
-    "poison-saito-akira-smile": portraits262,
-    "poison-saito-akira-surprised": portraits263,
-    "poison-sakamoto-wataru-angry": portraits264,
-    "poison-sakamoto-wataru-normal": portraits265,
-    "poison-sakamoto-wataru-sad": portraits266,
-    "poison-sakamoto-wataru-shy": portraits267,
-    "poison-sakamoto-wataru-smile": portraits268,
-    "poison-sakamoto-wataru-surprised": portraits269,
-    "poison-sakurai-angry": portraits270,
-    "poison-sakurai-normal": portraits271,
-    "poison-sakurai-sad": portraits272,
-    "poison-sakurai-shy": portraits273,
-    "poison-sakurai-smile": portraits274,
-    "poison-sakurai-surprised": portraits275,
-    "poison-sano-angry": portraits276,
-    "poison-sano-normal": portraits277,
-    "poison-sano-sad": portraits278,
-    "poison-sano-shy": portraits279,
-    "poison-sano-smile": portraits280,
-    "poison-sano-surprised": portraits281,
-    "poison-sawamura-angry": portraits282,
-    "poison-sawamura-normal": portraits283,
-    "poison-sawamura-sad": portraits284,
-    "poison-sawamura-shy": portraits285,
-    "poison-sawamura-smile": portraits286,
-    "poison-sawamura-surprised": portraits287,
-    "poison-shiiba-angry": portraits288,
-    "poison-shiiba-normal": portraits289,
-    "poison-shiiba-sad": portraits290,
-    "poison-shiiba-shy": portraits291,
-    "poison-shiiba-smile": portraits292,
-    "poison-shiiba-surprised": portraits293,
-    "poison-tamura-soma-angry": portraits294,
-    "poison-tamura-soma-normal": portraits295,
-    "poison-tamura-soma-sad": portraits296,
-    "poison-tamura-soma-shy": portraits297,
-    "poison-tamura-soma-smile": portraits298,
-    "poison-tamura-soma-surprised": portraits299,
-    "poison-tatebayashi-angry": portraits300,
-    "poison-tatebayashi-normal": portraits301,
-    "poison-tatebayashi-sad": portraits302,
-    "poison-tatebayashi-shy": portraits303,
-    "poison-tatebayashi-smile": portraits304,
-    "poison-tatebayashi-surprised": portraits305,
-    "poison-tsuchiya-shu-angry": portraits306,
-    "poison-tsuchiya-shu-normal": portraits307,
-    "poison-tsuchiya-shu-sad": portraits308,
-    "poison-tsuchiya-shu-shy": portraits309,
-    "poison-tsuchiya-shu-smile": portraits310,
-    "poison-tsuchiya-shu-surprised": portraits311,
-    "poison-tsurugi-angry": portraits312,
-    "poison-tsurugi-normal": portraits313,
-    "poison-tsurugi-sad": portraits314,
-    "poison-tsurugi-shy": portraits315,
-    "poison-tsurugi-smile": portraits316,
-    "poison-tsurugi-surprised": portraits317,
-    "poison-uehara-chihiro-angry": portraits318,
-    "poison-uehara-chihiro-normal": portraits319,
-    "poison-uehara-chihiro-sad": portraits320,
-    "poison-uehara-chihiro-shy": portraits321,
-    "poison-uehara-chihiro-smile": portraits322,
-    "poison-uehara-chihiro-surprised": portraits323,
-    "poison-yaginuma-rin-angry": portraits324,
-    "poison-yaginuma-rin-normal": portraits325,
-    "poison-yaginuma-rin-sad": portraits326,
-    "poison-yaginuma-rin-shy": portraits327,
-    "poison-yaginuma-rin-smile": portraits328,
-    "poison-yaginuma-rin-surprised": portraits329,
+    "poison-kono-haruka-hairpin-angry": portraits169,
+    "poison-kono-haruka-hairpin-normal": portraits170,
+    "poison-kono-haruka-hairpin-sad": portraits171,
+    "poison-kono-haruka-hairpin-shy": portraits172,
+    "poison-kono-haruka-hairpin-smile": portraits173,
+    "poison-kono-haruka-hairpin-surprised": portraits174,
+    "poison-kono-haruka-normal": portraits175,
+    "poison-kono-haruka-sad": portraits176,
+    "poison-kono-haruka-shy": portraits177,
+    "poison-kono-haruka-smile": portraits178,
+    "poison-kono-haruka-surprised": portraits179,
+    "poison-kurien-angry": portraits180,
+    "poison-kurien-normal": portraits181,
+    "poison-kurien-sad": portraits182,
+    "poison-kurien-shy": portraits183,
+    "poison-kurien-smile": portraits184,
+    "poison-kurien-surprised": portraits185,
+    "poison-kuroki-ao-angry": portraits186,
+    "poison-kuroki-ao-normal": portraits187,
+    "poison-kuroki-ao-sad": portraits188,
+    "poison-kuroki-ao-shy": portraits189,
+    "poison-kuroki-ao-smile": portraits190,
+    "poison-kuroki-ao-surprised": portraits191,
+    "poison-maeda-ren-angry": portraits192,
+    "poison-maeda-ren-normal": portraits193,
+    "poison-maeda-ren-sad": portraits194,
+    "poison-maeda-ren-shy": portraits195,
+    "poison-maeda-ren-smile": portraits196,
+    "poison-maeda-ren-surprised": portraits197,
+    "poison-maruyama-toru-angry": portraits198,
+    "poison-maruyama-toru-normal": portraits199,
+    "poison-maruyama-toru-sad": portraits200,
+    "poison-maruyama-toru-shy": portraits201,
+    "poison-maruyama-toru-smile": portraits202,
+    "poison-maruyama-toru-surprised": portraits203,
+    "poison-matsumoto-yuya-angry": portraits204,
+    "poison-matsumoto-yuya-normal": portraits205,
+    "poison-matsumoto-yuya-sad": portraits206,
+    "poison-matsumoto-yuya-shy": portraits207,
+    "poison-matsumoto-yuya-smile": portraits208,
+    "poison-matsumoto-yuya-surprised": portraits209,
+    "poison-miyake-yui-angry": portraits210,
+    "poison-miyake-yui-normal": portraits211,
+    "poison-miyake-yui-sad": portraits212,
+    "poison-miyake-yui-shy": portraits213,
+    "poison-miyake-yui-smile": portraits214,
+    "poison-miyake-yui-surprised": portraits215,
+    "poison-miyashita-serina-angry": portraits216,
+    "poison-miyashita-serina-normal": portraits217,
+    "poison-miyashita-serina-sad": portraits218,
+    "poison-miyashita-serina-shy": portraits219,
+    "poison-miyashita-serina-smile": portraits220,
+    "poison-miyashita-serina-surprised": portraits221,
+    "poison-nagase-kirihito-angry": portraits222,
+    "poison-nagase-kirihito-normal": portraits223,
+    "poison-nagase-kirihito-sad": portraits224,
+    "poison-nagase-kirihito-shy": portraits225,
+    "poison-nagase-kirihito-smile": portraits226,
+    "poison-nagase-kirihito-surprised": portraits227,
+    "poison-nakajima-haruka-angry": portraits228,
+    "poison-nakajima-haruka-normal": portraits229,
+    "poison-nakajima-haruka-sad": portraits230,
+    "poison-nakajima-haruka-shy": portraits231,
+    "poison-nakajima-haruka-smile": portraits232,
+    "poison-nakajima-haruka-surprised": portraits233,
+    "poison-nishimura-yuzuki-angry": portraits234,
+    "poison-nishimura-yuzuki-normal": portraits235,
+    "poison-nishimura-yuzuki-sad": portraits236,
+    "poison-nishimura-yuzuki-shy": portraits237,
+    "poison-nishimura-yuzuki-smile": portraits238,
+    "poison-nishimura-yuzuki-surprised": portraits239,
+    "poison-noguchi-hina-angry": portraits240,
+    "poison-noguchi-hina-normal": portraits241,
+    "poison-noguchi-hina-sad": portraits242,
+    "poison-noguchi-hina-shy": portraits243,
+    "poison-noguchi-hina-smile": portraits244,
+    "poison-noguchi-hina-surprised": portraits245,
+    "poison-onodera-angry": portraits246,
+    "poison-onodera-normal": portraits247,
+    "poison-onodera-sad": portraits248,
+    "poison-onodera-shy": portraits249,
+    "poison-onodera-smile": portraits250,
+    "poison-onodera-surprised": portraits251,
+    "poison-osawa-ritsu-angry": portraits252,
+    "poison-osawa-ritsu-normal": portraits253,
+    "poison-osawa-ritsu-sad": portraits254,
+    "poison-osawa-ritsu-shy": portraits255,
+    "poison-osawa-ritsu-smile": portraits256,
+    "poison-osawa-ritsu-surprised": portraits257,
+    "poison-otori-angry": portraits258,
+    "poison-otori-normal": portraits259,
+    "poison-otori-sad": portraits260,
+    "poison-otori-shy": portraits261,
+    "poison-otori-smile": portraits262,
+    "poison-otori-surprised": portraits263,
+    "poison-saito-akira-angry": portraits264,
+    "poison-saito-akira-normal": portraits265,
+    "poison-saito-akira-sad": portraits266,
+    "poison-saito-akira-shy": portraits267,
+    "poison-saito-akira-smile": portraits268,
+    "poison-saito-akira-surprised": portraits269,
+    "poison-sakamoto-wataru-angry": portraits270,
+    "poison-sakamoto-wataru-normal": portraits271,
+    "poison-sakamoto-wataru-sad": portraits272,
+    "poison-sakamoto-wataru-shy": portraits273,
+    "poison-sakamoto-wataru-smile": portraits274,
+    "poison-sakamoto-wataru-surprised": portraits275,
+    "poison-sakurai-angry": portraits276,
+    "poison-sakurai-normal": portraits277,
+    "poison-sakurai-sad": portraits278,
+    "poison-sakurai-shy": portraits279,
+    "poison-sakurai-smile": portraits280,
+    "poison-sakurai-surprised": portraits281,
+    "poison-sano-angry": portraits282,
+    "poison-sano-normal": portraits283,
+    "poison-sano-sad": portraits284,
+    "poison-sano-shy": portraits285,
+    "poison-sano-smile": portraits286,
+    "poison-sano-surprised": portraits287,
+    "poison-sawamura-angry": portraits288,
+    "poison-sawamura-normal": portraits289,
+    "poison-sawamura-sad": portraits290,
+    "poison-sawamura-shy": portraits291,
+    "poison-sawamura-smile": portraits292,
+    "poison-sawamura-surprised": portraits293,
+    "poison-shiiba-angry": portraits294,
+    "poison-shiiba-normal": portraits295,
+    "poison-shiiba-sad": portraits296,
+    "poison-shiiba-shy": portraits297,
+    "poison-shiiba-smile": portraits298,
+    "poison-shiiba-surprised": portraits299,
+    "poison-tamura-soma-angry": portraits300,
+    "poison-tamura-soma-normal": portraits301,
+    "poison-tamura-soma-sad": portraits302,
+    "poison-tamura-soma-shy": portraits303,
+    "poison-tamura-soma-smile": portraits304,
+    "poison-tamura-soma-surprised": portraits305,
+    "poison-tatebayashi-angry": portraits306,
+    "poison-tatebayashi-normal": portraits307,
+    "poison-tatebayashi-sad": portraits308,
+    "poison-tatebayashi-shy": portraits309,
+    "poison-tatebayashi-smile": portraits310,
+    "poison-tatebayashi-surprised": portraits311,
+    "poison-tsuchiya-shu-angry": portraits312,
+    "poison-tsuchiya-shu-normal": portraits313,
+    "poison-tsuchiya-shu-sad": portraits314,
+    "poison-tsuchiya-shu-shy": portraits315,
+    "poison-tsuchiya-shu-smile": portraits316,
+    "poison-tsuchiya-shu-surprised": portraits317,
+    "poison-tsurugi-angry": portraits318,
+    "poison-tsurugi-normal": portraits319,
+    "poison-tsurugi-sad": portraits320,
+    "poison-tsurugi-shy": portraits321,
+    "poison-tsurugi-smile": portraits322,
+    "poison-tsurugi-surprised": portraits323,
+    "poison-uehara-chihiro-angry": portraits324,
+    "poison-uehara-chihiro-normal": portraits325,
+    "poison-uehara-chihiro-sad": portraits326,
+    "poison-uehara-chihiro-shy": portraits327,
+    "poison-uehara-chihiro-smile": portraits328,
+    "poison-uehara-chihiro-surprised": portraits329,
+    "poison-yaginuma-rin-angry": portraits330,
+    "poison-yaginuma-rin-normal": portraits331,
+    "poison-yaginuma-rin-sad": portraits332,
+    "poison-yaginuma-rin-shy": portraits333,
+    "poison-yaginuma-rin-smile": portraits334,
+    "poison-yaginuma-rin-surprised": portraits335,
   },
   music: {
     tracks: {

@@ -91,7 +91,7 @@ const server = createServer(async (request, response) => {
     if (request.method === "GET" && request.url === "/health") {
       const current = engine.status();
       if (current.state === "ready") updateStatus("ready", "");
-      return sendJson(200, { ok: current.state === "ready", ...current });
+      return sendJson(200, { ok: current.state === "ready", ...current, home: homeDir, space: spaceDir });
     }
     if (request.method === "POST" && request.url === "/speak") {
       const body = await readJsonBody(request);

@@ -1,9 +1,10 @@
 {
  "name": "muse-room-space-repo",
- "source": "272aea0",
- "builtAt": "2026-12-26T15:27:59.705Z",
+ "source": "16738cd",
+ "builtAt": "2026-12-26T17:17:14.456Z",
  "generated": [
   ".gitattributes",
+  "CHECKS.md",
   "client/src/App.tsx",
   "client/src/art/backgrounds/adventurers-guild.webp",
   "client/src/art/backgrounds/awakening-cave.webp",
@@ -272,6 +273,12 @@
   "client/src/art/portraits/poison-kishimoto-smile.webp",
   "client/src/art/portraits/poison-kishimoto-surprised.webp",
   "client/src/art/portraits/poison-kono-haruka-angry.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-angry.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-normal.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-sad.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-shy.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-smile.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-surprised.webp",
   "client/src/art/portraits/poison-kono-haruka-normal.webp",
   "client/src/art/portraits/poison-kono-haruka-sad.webp",
   "client/src/art/portraits/poison-kono-haruka-shy.webp",
@@ -466,6 +473,7 @@
   "client/src/viewer/home/app-id.ts",
   "client/src/viewer/home/app-registry.ts",
   "client/src/viewer/home/autonomy.ts",
+  "client/src/viewer/home/buffer-gauge.ts",
   "client/src/viewer/home/byte-text.ts",
   "client/src/viewer/home/character-stage.ts",
   "client/src/viewer/home/chat-attachments.css",
@@ -523,6 +531,7 @@
   "client/src/viewer/home/opening-posters.ts",
   "client/src/viewer/home/page-lifecycle.ts",
   "client/src/viewer/home/passing-notice.ts",
+  "client/src/viewer/home/phone-cut.ts",
   "client/src/viewer/home/phone-screen.ts",
   "client/src/viewer/home/pose-bridge.ts",
   "client/src/viewer/home/pose-change.ts",
@@ -617,12 +626,15 @@
   "drizzle/0003_muse_roleplay.sql",
   "drizzle/0004_muse_attachments.sql",
   "drizzle/0005_muse_routines.sql",
+  "INSTALL-CHECKS.md",
   "INSTALL-PROMPT.txt",
+  "INSTALL.md",
   "MAID-PROMPT.md",
   "MAID-VIDEO-PROMPT.md",
   "NOTICE.md",
   "package.json",
   "reference/seated-room.png",
+  "ROLLBACK.md",
   "scripts/add-maid-clip.mjs",
   "scripts/clip-video.mjs",
   "scripts/inspect-space.mjs",
@@ -641,9 +653,12 @@
   "scripts/space-files.mjs",
   "scripts/speak-turn.mjs",
   "scripts/stage-videos.mjs",
+  "scripts/staging-folder.mjs",
   "scripts/sync-usage.mjs",
+  "scripts/update-space.mjs",
   "scripts/voice-backend.mjs",
   "scripts/voice-daemon.mjs",
+  "scripts/voice-stop.mjs",
   "server/src/actions.ts",
   "server/src/attachments.ts",
   "server/src/config.json",
@@ -677,11 +692,15 @@
   "server/src/routines.ts",
   "server/src/schema.ts",
   "SKILL.md",
+  "SSH-LINK.md",
+  "STAGES.md",
   "stills/index.json",
   "stills/prone-v2/poster.webp",
   "stills/seated-v3/poster.webp",
   "stills/v2/base.webp",
-  "UPDATE-PROMPT.txt"
+  "TROUBLESHOOTING.md",
+  "UPDATE-PROMPT.txt",
+  "UPDATE.md"
  ],
  "files": [
   {
@@ -2030,6 +2049,36 @@
    "sha256": "e5747175fc3b7739a420518243e6d026d3e337cd01cff03f60be29c5df34a7d0"
   },
   {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-angry.webp",
+   "size": 174320,
+   "sha256": "0cd4aecaedb072041e447f23df643b2637e57dc2a2d17a1094745e9ddc0187ec"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-normal.webp",
+   "size": 173618,
+   "sha256": "a39f70dc93d34e4a50d47867a23733afa0dea0172aae4c72e8013ea948184f03"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-sad.webp",
+   "size": 174376,
+   "sha256": "e40fe1ee44dcb95c6882a46a6746e3b44cdeb92838387ee16c3df1cb6421a0d2"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-shy.webp",
+   "size": 174246,
+   "sha256": "62b1f6594b262720b7bca71c5679388697b6295f9b74234c2e6a046b017ccfcb"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-smile.webp",
+   "size": 173844,
+   "sha256": "5ebcb21e947bba9690af9100b5bc2dfabc185e3bdf76d33e18897b779fa196f1"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-surprised.webp",
+   "size": 173780,
+   "sha256": "bd275aa30af54c757753403a3a407d8dbf715236af5ac527823927debe8e6d01"
+  },
+  {
    "path": "client/src/art/portraits/poison-kono-haruka-normal.webp",
    "size": 117106,
    "sha256": "122fc5eeab8851aaf7b08b87c69d55553efaf46a68f7fbf67bb0c5cd3189b76f"
@@ -2851,8 +2900,8 @@
   },
   {
    "path": "client/src/roleplay-art.ts",
-   "size": 53261,
-   "sha256": "e02a38a6a9c77216d8fab513e698cead659978fa9ef2955a76796354224a7bfd"
+   "size": 54079,
+   "sha256": "c2c7e58f4cee81ef6508c7760981500a2ce42f7460be30ed16aca86002787e6b"
   },
   {
    "path": "client/src/scene-media.ts",
@@ -3000,14 +3049,19 @@
    "sha256": "c5d4bbb9f233b392bd78abb01071ebf3f1d9cb07437bcdfddb05c307d47d0ea5"
   },
   {
+   "path": "client/src/viewer/home/buffer-gauge.ts",
+   "size": 1846,
+   "sha256": "29d2ca2904d5c90ef8c9566a86ebfd7f39557006d21010b0532911d9727858bb"
+  },
+  {
    "path": "client/src/viewer/home/byte-text.ts",
    "size": 187,
    "sha256": "54040033fdfd5ead53eeb26351c42d3f8b4f492b778410e4090e5ec3fa8c6bb6"
   },
   {
    "path": "client/src/viewer/home/character-stage.ts",
-   "size": 22385,
-   "sha256": "f477e3bb6a676302fd0ee3f1c4834040dd2ec588b223dc003ab471cd622f29e8"
+   "size": 23677,
+   "sha256": "6400691a42d7d76ae0bf3b8b597e7f254340c2fe7ec9d72f6a449e8648c47b08"
   },
   {
    "path": "client/src/viewer/home/chat-attachments.css",
@@ -3051,18 +3105,18 @@
   },
   {
    "path": "client/src/viewer/home/clip-manifest.mjs",
-   "size": 5471,
-   "sha256": "1aec0d4af4e705ef7eaa6a24cb0d2e300c5f51d0a731e435ce2401bdf6be0f5e"
+   "size": 5912,
+   "sha256": "bc35a968d38297dbbdb9a3bc1f0aa2f01eb5793bceb189585a2b415d21f0eb52"
   },
   {
    "path": "client/src/viewer/home/clip-manifest.ts",
-   "size": 855,
-   "sha256": "3576140b7c22829c762af218fec01a46726e03fd5f6d9fa85166efa3c25d28dc"
+   "size": 969,
+   "sha256": "de90cb25bc77d55ddbf82b241d10ef779ac43380d8e49e06cc6e18e50f3dabb4"
   },
   {
    "path": "client/src/viewer/home/clip-player.ts",
-   "size": 65883,
-   "sha256": "e59272b20d9d50f1e54c3385fe2e3174c6d28272c332fe6cccf4a24a85a9f23a"
+   "size": 75955,
+   "sha256": "0886b7f728587e4144801f487c656e759bc67be9c96aac54b4f496d42f1ac859"
   },
   {
    "path": "client/src/viewer/home/clip-rotation.ts",
@@ -3081,8 +3135,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-supply.ts",
-   "size": 12361,
-   "sha256": "9df5fe2e9ea79c9d255486a7f420493ca7b3ba1f43977f6988a685c0764468fc"
+   "size": 12809,
+   "sha256": "88aa09053609a841dc991190205f78a97380fc904e4cda60aa95d4bb5bf81bf9"
   },
   {
    "path": "client/src/viewer/home/clock.ts",
@@ -3181,8 +3235,8 @@
   },
   {
    "path": "client/src/viewer/home/home.css",
-   "size": 35463,
-   "sha256": "2c8b2a9bb7fec672c39ed9274b85a70713638b3985bd328493e30a17b9a8bf2a"
+   "size": 35773,
+   "sha256": "1726da914ca395c015fa7bb265d20ae02331de463830ec2f3f4d3b8de9d6979a"
   },
   {
    "path": "client/src/viewer/home/icons.ts",
@@ -3236,8 +3290,8 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 36823,
-   "sha256": "3ff83d1d56416bfc0b75776ad2ef430eceea6f491434af34acd27efe69df59fe"
+   "size": 36902,
+   "sha256": "f19fd864ff824e473d8978b014b8837c4a07a91b7c443548e68fe4fcbcf09598"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -3285,14 +3339,19 @@
    "sha256": "90bce86764a494d19fd00b8c42cc939df665ec339e4cd2a8e41d0634a4ca0ff3"
   },
   {
+   "path": "client/src/viewer/home/phone-cut.ts",
+   "size": 1157,
+   "sha256": "f3b0658395bda69fe32f19b1bdead91960d13bdf1809023fa47190f8c2059f79"
+  },
+  {
    "path": "client/src/viewer/home/phone-screen.ts",
    "size": 1125,
    "sha256": "4226bfa2502ff77349ce33f9d64927989df987293f331c8e577b2ca38b06f730"
   },
   {
    "path": "client/src/viewer/home/pose-bridge.ts",
-   "size": 18540,
-   "sha256": "23271a9f37cebb033621a3da99af7e9fdb3c9154bc572377ef68bc53fc86790e"
+   "size": 19727,
+   "sha256": "e0bcb200d0c530ded232f7fa1768edf2b7bcd8f669380682c196b043f8b84e1e"
   },
   {
    "path": "client/src/viewer/home/pose-change.ts",
@@ -3416,8 +3475,8 @@
   },
   {
    "path": "client/src/viewer/home/stage-status.ts",
-   "size": 4914,
-   "sha256": "6b3052826eca9ff2aa56906c4d5f827ecbbd5cb7580e2b84aa15bf2610a62765"
+   "size": 6540,
+   "sha256": "855f726d2c892b02d3cbad7179b2bc8a71c1f450707a9a0e25e41459c1b12678"
   },
   {
    "path": "client/src/viewer/home/status-panel.ts",
@@ -3756,8 +3815,8 @@
   },
   {
    "path": "INSTALL-PROMPT.txt",
-   "size": 4947,
-   "sha256": "4ff108b4fdca93f8ffc7f4524380d62dc8197372f2d146e180a0e633eb1a8183"
+   "size": 5240,
+   "sha256": "a46833fd054b939f198549fec2bca6f08531b23d164cc170e143bb2bf808f68e"
   },
   {
    "path": "package.json",
@@ -3781,8 +3840,8 @@
   },
   {
    "path": "scripts/inspect-space.mjs",
-   "size": 17043,
-   "sha256": "d82684caacf77e1b47d1b27ad36caef3ef984d0d0b9368efad5466d3ac6797a0"
+   "size": 17181,
+   "sha256": "9466dcb35b0e3a6845490cc7d5862e64479df5dda4c23c30b6e3b76760072e4c"
   },
   {
    "path": "scripts/lib/irodori.js",
@@ -3851,18 +3910,28 @@
   },
   {
    "path": "scripts/speak-turn.mjs",
-   "size": 9195,
-   "sha256": "f8ace54a67f330d3e7a379fd3a9b0e917164ba0b0165220006286b743c51c94e"
+   "size": 9654,
+   "sha256": "8a00cd62d6bbb99acdc3975d5c3785bcc8301feeca3a17d5b22480e3d5a4e7cf"
   },
   {
    "path": "scripts/stage-videos.mjs",
-   "size": 21344,
-   "sha256": "8721084723848fe41468eec3cf0e1c096a2907e525d6cc6b5c9946d69e1f87e0"
+   "size": 17600,
+   "sha256": "34f292e3875ffe821d9136b22326af314d9441754ed24fefae993f937f31079e"
+  },
+  {
+   "path": "scripts/staging-folder.mjs",
+   "size": 5334,
+   "sha256": "4aab79e50f4cd51a8b3cb633f095f3450292914e22587decca61a74426bdf97c"
   },
   {
    "path": "scripts/sync-usage.mjs",
    "size": 4055,
    "sha256": "209132895004a297aaa2cee18d4578c8fbacfb1a6230a460eaf0d8ce3ea31c08"
+  },
+  {
+   "path": "scripts/update-space.mjs",
+   "size": 15057,
+   "sha256": "3a7669f8e497cbd784bc0b3f92faf781d3d57c792a2e2b0d46095c8c78ab771b"
   },
   {
    "path": "scripts/voice-backend.mjs",
@@ -3871,8 +3940,13 @@
   },
   {
    "path": "scripts/voice-daemon.mjs",
-   "size": 4841,
-   "sha256": "dbe8965b2578a8c561668013eb993a815434d7b33f81b2bd77f85c87a95e276f"
+   "size": 4873,
+   "sha256": "17e138742104beb040471cefdae87536ca9560cbe9fedfbde5d29b3e504f2660"
+  },
+  {
+   "path": "scripts/voice-stop.mjs",
+   "size": 2804,
+   "sha256": "a6d873106e88e3a1af0f5a17f7856c209ee3062a610eef814b1b55a62d02505c"
   },
   {
    "path": "server/src/actions.ts",
@@ -3936,13 +4010,13 @@
   },
   {
    "path": "server/src/roleplay/core/presentation.ts",
-   "size": 33240,
-   "sha256": "44e10f96de0b319f5ed779fe99356a591848972e5df92aefd22e1fce0a2ec84e"
+   "size": 33842,
+   "sha256": "f0f09c61dfa20801760a3c0dc7109e204bd31ab283bf83b9b29151b95bf03559"
   },
   {
    "path": "server/src/roleplay/core/prompt.ts",
-   "size": 10305,
-   "sha256": "db4f610ea0f3b73f32be474a0ec958fc6583cefcbc77a48ceb1327c58f87d0d9"
+   "size": 13538,
+   "sha256": "4bdadafe3a1b89249294517658d07fa909d6969bc28f249389f014a3360dbac6"
   },
   {
    "path": "server/src/roleplay/core/reply.ts",
@@ -4011,13 +4085,13 @@
   },
   {
    "path": "server/src/roleplay-actions.ts",
-   "size": 20287,
-   "sha256": "939b04d4480d7c4484df506a7b94c93597dfdd4a765f311a01de63c28af4e312"
+   "size": 20403,
+   "sha256": "ec56e77351baf5ff02488689b8820383c23c4e701fa136b10a327ff716d5f208"
   },
   {
    "path": "server/src/roleplay-card-pack.ts",
-   "size": 1041822,
-   "sha256": "b2ff137f5e8d3f93d1b6e07b0126846074eee835ce06e7e41da08da00d99f46c"
+   "size": 1054034,
+   "sha256": "13d3f3c7bf7b112f9172e1cb3a0e7c0ad9d56f1a68fcd75d36e62f93f56b6559"
   },
   {
    "path": "server/src/roleplay-core.ts",
@@ -4056,8 +4130,8 @@
   },
   {
    "path": "UPDATE-PROMPT.txt",
-   "size": 11264,
-   "sha256": "acb3c3f9c1d91d4519723cb102abe45ac86900f5e46c4b6bd3c04ccfd9e1fbaf"
+   "size": 4115,
+   "sha256": "fdaa9eedb7abb76d9121e4583ae8670d47f61895092066d54e37dc72943a8d3e"
   }
  ]
 }

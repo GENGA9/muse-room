@@ -66,6 +66,12 @@ function parseLines(value, parts, name) {
   });
 }
 
+function parsePhone(value) {
+  if (!isRecord(value) || !isRecord(value.files)) throw new Error("phone 항목이 잘못됐습니다");
+  const files = Object.entries(value.files).map(([wide, cut]) => [requireFileName(wide, "phone files"), requireFileName(cut, `phone files ${wide}`)]);
+  return { area: parseRect(value.area, "phone area"), files: new Map(files) };
+}
+
 function parseClip(name, value) {
   if (!isRecord(value) || typeof value.loop !== "boolean") throw new Error(`clips ${name} 항목이 잘못됐습니다`);
   const { file, loop, variants = [], enter, exit, from, rest, lines } = value;
@@ -99,6 +105,7 @@ export function parseManifest(value) {
     hitAreas: value.hitAreas.map(parseHitArea),
     ...(value.figure !== undefined && { figure: parseRect(value.figure, "figure") }),
     ...(value.scenery !== undefined && { scenery: parseSceneryList(value.scenery) }),
+    ...(value.phone !== undefined && { phone: parsePhone(value.phone) }),
     clips: new Map(Object.entries(value.clips).map(([name, clip]) => [name, parseClip(name, clip)])),
   };
 }
