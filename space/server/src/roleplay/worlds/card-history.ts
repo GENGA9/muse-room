@@ -6,12 +6,14 @@ export const CARD_HISTORY: CardHistory = {
     ['7a9565878ddd19ede741587f51579beb', '3f976b8b1aca07b0cc8bd8cba7672a64'],
     ['7a9565878ddd19ede741587f51579beb', 'b133c667f168ed87ccc654530751bb3f'],
     ['7a9565878ddd19ede741587f51579beb', '16a999121aeaf6e519ce1193610222d9'],
+    ['7a9565878ddd19ede741587f51579beb', 'c7d65320539abe6808ddc01b487178f1'],
   ],
   "cf-pw5-hina-chan-v1": [
     ['37b28745181a8ddcc76b2e0dda5a46f5', '32667b828eb03689b3cf33a03090d1cf'],
     ['37b28745181a8ddcc76b2e0dda5a46f5', '56986a118c3ff7a33013804a6b7a546b'],
     ['37b28745181a8ddcc76b2e0dda5a46f5', '6fddeafe68dc354d568c67ea5f73ed3d'],
     ['37b28745181a8ddcc76b2e0dda5a46f5', 'ce3d07686f4f514778c8db40fe3da999'],
+    ['37b28745181a8ddcc76b2e0dda5a46f5', '21c517cc14e919ef93b32080216baabb'],
   ],
   "fog-harbor": [
     ['cc54fdf4996899ce92be4d9e694e7b53', '41507df07b5bc02a3c934e4972b41a49'],
@@ -27,6 +29,7 @@ export const CARD_HISTORY: CardHistory = {
     ['e438a4a251817e61ff84d72731e54a6a', '368a89e44869949e3d6eb63d75b9db08'],
     ['e438a4a251817e61ff84d72731e54a6a', '2656c82aeb77f750714ec41e4b8ff57e'],
     ['e438a4a251817e61ff84d72731e54a6a', '0ad216261313a679d9f77933f7001fcf'],
+    ['e438a4a251817e61ff84d72731e54a6a', 'ddc2302aa82170942f0dbe3534ab225f'],
   ],
   "rainy-manor": [
     ['a41d639b3b816b4fe1c924563524a85b', 'ff74642e0fbf4926bdaccc07defeb2b8'],
@@ -36,5 +39,6 @@ export const CARD_HISTORY: CardHistory = {
     ['3c08ed2feb4eec117c29b204f9d9e325', 'c055f377ce632bbafcfbc7d95d90ad1f'],
     ['6454a00a863b3a72109c047d420d5a2a', 'c7b2c3f257ac7e23e24bfc0749916354'],
     ['4423886e2053b9a0bbfd66c663016503', '914a79795c1f4b32201c0457bb4f0ed8'],
+    ['4423886e2053b9a0bbfd66c663016503', 'cd2ecfcbd8fcedd1900c4dfebb75595d'],
   ],
 };

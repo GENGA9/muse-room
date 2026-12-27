@@ -5,13 +5,18 @@ import {
 } from '../vendor/yumina-engine/engine.js';
 import type { Effect, EngineValue, GameState, Variable, WorldDefinition } from '../vendor/yumina-engine/engine.js';
 import { safeJson } from './data';
-import type { SurvivalState } from './survival';
 import { validValue } from './world';
 import type { BoundedVariable } from './world';
 
 export interface RejectedDirective {
   text: string;
   reason: 'syntax' | 'unknown-variable' | 'read-only' | 'invalid-value' | 'out-of-range' | 'once-true';
+}
+
+export interface SurvivalLedger {
+  countId: string;
+  reconcile(values: Record<string, EngineValue>): Record<string, EngineValue>;
+  recordsFor(values: Record<string, EngineValue>): Effect[];
 }
 
 const parser = new ResponseParser();
@@ -97,10 +102,18 @@ function applyDirectives(
   return rejected;
 }
 
+function applyRecords(world: WorldDefinition, manager: GameStateManager, effects: readonly Effect[]): void {
+  for (const effect of effects) {
+    const variable = world.variables.find(item => item.id === effect.variableId);
+    const old = variable && manager.get(variable.id);
+    if (variable && old !== undefined && checkValue(variable, effect, old, false) === null) manager.applyEffects([effect]);
+  }
+}
+
 export function runEngine(world: WorldDefinition, state: GameState, input: {
   random: () => number;
   turn?: { directives: string[]; playerText: string; actorText: string };
-  survival?: SurvivalState | undefined;
+  survival?: SurvivalLedger | undefined;
 }) {
   const turn = input.turn;
   const manager = new GameStateManager(world, turn ? withWorldbookSwitches(world, state, turn.playerText) : state);
@@ -108,6 +121,7 @@ export function runEngine(world: WorldDefinition, state: GameState, input: {
   const survival = input.survival;
   const rejected = turn ? applyDirectives(world, manager, turn.directives, survival?.countId) : [];
   if (survival) {
+    applyRecords(world, manager, survival.recordsFor(manager.getSnapshot().variables));
     const { variables } = manager.getSnapshot();
     const reconciled = survival.reconcile(variables);
     const count = reconciled[survival.countId];

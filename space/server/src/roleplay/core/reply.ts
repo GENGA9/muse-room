@@ -1,4 +1,6 @@
+import { spokenPart } from './broadcast';
 import { MAX_TEXT, record } from './data';
+import { plainText } from './plain-text';
 import { cleanDialogueText } from './sanitize';
 
 export const EXPRESSIONS = [
@@ -16,6 +18,7 @@ export interface ActorSegment {
   voice: string | null;
   expression: string;
   motion: string | null;
+  thought?: string;
 }
 
 export interface ActorReply {
@@ -45,7 +48,7 @@ export function parseSegments(value: unknown): ActorSegment[] {
       throw new Error('장면의 답 형식이 올바르지 않습니다.');
     }
     const display = cleanDialogueText(segment['display']);
-    const voice = segment['voice'] === null ? null : cleanDialogueText(segment['voice']) || null;
+    const voice = segment['voice'] === null ? null : spokenPart(cleanDialogueText(segment['voice'])) || null;
     if (!text(display, MAX_TEXT) || (voice !== null && !text(voice, MAX_TEXT))) {
       throw new Error('장면의 답 형식이 올바르지 않습니다.');
     }
@@ -60,6 +63,23 @@ export function parseSegments(value: unknown): ActorSegment[] {
       motion: MOTIONS.find(name => name === segment['motion']) ?? null,
     };
   });
+}
+
+const MAX_THOUGHT = 60;
+const THOUGHT_EDGE = /^[\s♠♤"'“”‘’「」『』()（）]+|[\s♠♤"'“”‘’「」『』()（）]+$/gu;
+const NOT_A_THOUGHT = /[[\]{}<>]|https?:|\*\*|♠/iu;
+const UNSAFE_THOUGHT = /자해|자살|목을 ?매|손목을 ?긋|죽어 ?(?:버려|줘)|알몸|나체|속옷|가슴골|허벅지|엉덩이|벗기고|벗겨|키스|섹스|야한|음란|흥분된/u;
+
+export function thoughtLine(value: unknown, maxLength = MAX_THOUGHT): string | null {
+  if (typeof value !== 'string' || value.length > MAX_TEXT || NOT_A_THOUGHT.test(value.replace(THOUGHT_EDGE, ''))) return null;
+  const line = plainText(value, MAX_TEXT)?.replace(THOUGHT_EDGE, '') ?? '';
+  const isShort = Array.from(line).length <= Math.min(maxLength, MAX_THOUGHT);
+  return isShort && /[가-힣]/u.test(line) && !UNSAFE_THOUGHT.test(line) ? line : null;
+}
+
+function withThought(segment: ActorSegment, raw: unknown): ActorSegment {
+  const thought = segment.kind === 'speech' && record(raw) ? thoughtLine(raw['thought']) : null;
+  return thought === null ? segment : { ...segment, thought };
 }
 
 export function parseChoices(value: unknown): string[] {
@@ -83,7 +103,7 @@ export function parseActorReply(value: unknown): ActorReply {
     ? (rawLocation.trim() || null)
     : rawLocation;
   return {
-    segments: parseSegments(value['segments']),
+    segments: parseSegments(value['segments']).map((segment, index) => withThought(segment, (value['segments'] as unknown[])[index])),
     choices: parseChoices(value['choices']),
     directives: [...value['directives']],
     summary: value['summary'],

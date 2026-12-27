@@ -1,20 +1,25 @@
-import type { SessionSummary, SessionView, Stat, StatChange } from '../contract';
+import type { SessionSummary, SessionView, StartAnswer, Stat, StatChange, Turn } from '../contract';
 import type { EngineValue, GameState, RuleState } from '../vendor/yumina-engine/engine.js';
 import { GameStateManager, isAiReadable } from '../vendor/yumina-engine/engine.js';
-import { latestPictures, type LatestPictures } from './catalog';
+import { latestPictures, ownScreen, type LatestPictures, type PanelScreen } from './catalog';
+import { readableBroadcasts } from './broadcast';
 import type { CardHistory } from './fingerprint';
 import { withCheckpointChanges, withWholeCheckpoints } from './checkpoint-changes';
 import { copy, MAX_TEXT, parseJson, record } from './data';
 import { runEngine } from './engine';
 import type { RejectedDirective } from './engine';
+import type { LayoutPanel } from './layout';
+import { readOwnWriting, withOwnWriting, withoutBorrowedIds, type OwnWriting } from './own';
+import { killBroadcasts, sessionPanels, shownNotices, type PanelSource } from './panels';
 import {
   buildPresentedStats, formatPresentedChange, resolveInitialLocation, resolveNextLocation,
   placeNameOf, presentSavedChanges,
-  resolveSegmentPortraits, resolveSessionLocation,
+  resolveSegmentPortraits, resolveSessionLocation, type WorldPresentation,
 } from './presentation';
-import { parseActorReply, parseChoices, parseSegments } from './reply';
+import { parseActorReply, parseChoices, parseSegments, thoughtLine } from './reply';
 import type { ActorSegment } from './reply';
 import { cleanDialogueText, expandMacros } from './sanitize';
+import { startFormValues, type StartFormDeclaration } from './start-form';
 import { playerNameVariableId, survivalState, type SurvivalState } from './survival';
 import { summarizeWorld, validValue, validateWorld } from './world';
 import type { RoleplayWorld } from './world';
@@ -22,6 +27,9 @@ import type { RoleplayWorld } from './world';
 export const RECENT_TURNS = 4;
 
 const WHOLE_CHECKPOINTS_MAX_CHARS = 1_000_000;
+const MAX_NOTICES = 8;
+const MAX_NOTICE = 240;
+const BROADCAST_ONLY_TEXT = '킬 방송이 울렸다.';
 
 export interface TurnInputs {
   now: number;
@@ -51,6 +59,7 @@ export interface SavedTurn {
   createdAt: number;
   checkpoint: Checkpoint;
   revision?: number;
+  notices?: string[];
 }
 
 interface PendingTurn {
@@ -72,6 +81,7 @@ export interface RoleplaySession {
   pending: PendingTurn | null;
   seen: string[];
   turns: SavedTurn[];
+  own?: OwnWriting;
 }
 
 export function lastTurn(session: RoleplaySession): SavedTurn {
@@ -80,13 +90,27 @@ export function lastTurn(session: RoleplaySession): SavedTurn {
   return turn;
 }
 
+function shownVariables(
+  session: RoleplaySession, variables: Record<string, EngineValue>, survival: SurvivalState | null | undefined,
+): Record<string, EngineValue> {
+  return withOwnWriting(session.own, survival?.reconcile(variables) ?? variables, session.world.definition, sameStudent(survival));
+}
+
+export function sameStudent(survival: SurvivalState | null | undefined): (left: string, right: string) => boolean {
+  return (left, right) => {
+    if (left === right) return true;
+    const found = survival?.characterNamed(left);
+    return found !== undefined && found === survival?.characterNamed(right);
+  };
+}
+
 export function engineState(session: RoleplaySession, survival: SurvivalState | null = survivalState(session) ?? null): GameState {
   const checkpoint = copy(lastTurn(session).checkpoint);
   return {
     worldId: session.world.definition.id,
     activeGreetingId: session.greetingId,
     turnCount: session.turns.length - 1,
-    variables: survival?.reconcile(checkpoint.variables) ?? checkpoint.variables,
+    variables: shownVariables(session, checkpoint.variables, survival),
     metadata: {},
     ...(checkpoint.rules ? { ruleState: checkpoint.rules } : {}),
   };
@@ -129,14 +153,20 @@ export function startSession(world: RoleplayWorld, input: TurnInputs & {
   id: string;
   greetingId?: string;
   playerName?: string;
+  form?: readonly StartAnswer[];
+  startForm?: StartFormDeclaration | undefined;
 }): RoleplaySession {
   const opening = input.greetingId === undefined ? world.openings[0] : world.openings.find(item => item.id === input.greetingId);
   if (!opening) throw new Error('시작 장면을 찾을 수 없습니다.');
-  const playerName = input.playerName?.trim() || world.definition.settings.playerName?.trim() || '플레이어';
+  const formValues = startFormValues(input.startForm ?? world.presentation?.start, input.form ?? [], input.random);
+  const formName = formValues[playerNameVariableId];
+  const playerName = (typeof formName === 'string' && formName) || input.playerName?.trim() || world.definition.settings.playerName?.trim() || '플레이어';
   if (playerName.length > 120 || !input.id.trim()) throw new Error('세션 정보가 올바르지 않습니다.');
   const now = timestamp(input.now);
   const defaults = new GameStateManager(world.definition).getSnapshot();
-  const variables: Record<string, EngineValue> = { ...defaults.variables, ...opening.initialValues };
+  const variables: Record<string, EngineValue> = { ...defaults.variables, ...opening.initialValues, ...formValues };
+  const unusable = world.definition.variables.find(variable => variable.id in formValues && !validValue(variable, variables[variable.id]));
+  if (unusable) throw new Error(`시작 양식의 값이 올바르지 않습니다 (${unusable.name}).`);
   const playerNameVar = world.definition.variables.find(item => item.id === playerNameVariableId && item.type === 'string');
   if (playerNameVar && variables[playerNameVariableId] === '' && validValue(playerNameVar, playerName)) {
     variables[playerNameVariableId] = playerName;
@@ -170,6 +200,7 @@ export function startSession(world: RoleplayWorld, input: TurnInputs & {
     revision: 0, nextTurnId: 1, problem: null, pending: null, seen: [],
     turns: [{
       id: 0, playerText: null, clientMessageId: null, segments, changes: [], createdAt: now,
+      ...noticesOf(initial.rules.notifications),
       checkpoint: makeCheckpoint(
         initial.state,
         initial.rules.contextMessages.map(item => item.message),
@@ -179,6 +210,11 @@ export function startSession(world: RoleplayWorld, input: TurnInputs & {
       ),
     }],
   };
+}
+
+function noticesOf(notifications: readonly { message: string }[]): Pick<SavedTurn, 'notices'> {
+  const notices = notifications.map(item => item.message.slice(0, MAX_NOTICE)).slice(0, MAX_NOTICES);
+  return notices.length ? { notices } : {};
 }
 
 function markPending(session: RoleplaySession, text: string, clientMessageId: string, now: number): RoleplaySession {
@@ -239,6 +275,8 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
   revision: number;
   reply: unknown;
   narrateDeadSpeakers?: boolean | undefined;
+  latestWorlds?: readonly RoleplayWorld[] | undefined;
+  cardHistory?: CardHistory | undefined;
 }): ApplyResult {
   const output: ApplyResult = { session, status: 'stale', rejected: [], firedRules: [], notifications: [] };
   const pending = session.pending;
@@ -250,7 +288,8 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
     const world = session.world.definition;
     const survival = survivalState(session);
     const problems: string[] = [];
-    const segments = reply.segments.map((segment, index): ActorSegment => {
+    const play = screenOf(session, input.latestWorlds, input.cardHistory)?.play;
+    const segments = reply.segments.map(segment => withAllowedThought(segment, play?.thoughts?.maxLength, session.playerName)).map((segment, index): ActorSegment => {
       if (segment.kind !== 'speech' || segment.speaker === null) return segment;
       const deceased = survival?.deadSpeaker(segment.speaker);
       if (!deceased) return segment;
@@ -268,12 +307,15 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
     const original = engineState(session, survival ?? null);
     const result = runEngine(world, { ...original, turnCount: original.turnCount + 1 }, {
       random: input.random,
-      survival,
+      survival: survival && { countId: survival.countId, ...survival.withReply(segments) },
       turn: {
         directives: reply.directives, playerText: pending.text,
         actorText: segments.map(segment => segment.display).join('\n'),
       },
     });
+    const markers = session.own?.markers ?? play?.markers;
+    const written = markers ? withoutBorrowedIds(result.state.variables, markers.variable, session.own) : result.state.variables;
+    result.state.variables = withOwnWriting(session.own, written, world, sameStudent(survival));
     const presentation = session.world.presentation;
     const changes = world.variables.filter(variable => !variable.internal).flatMap<StatChange>(variable => {
       const before = original.variables[variable.id];
@@ -291,6 +333,7 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
     const turn: SavedTurn = {
       id: session.nextTurnId, playerText: pending.text, clientMessageId: pending.clientMessageId,
       segments, changes, createdAt: now, revision: input.revision,
+      ...noticesOf(result.rules.notifications),
       checkpoint: makeCheckpoint(
         result.state,
         result.rules.contextMessages.map(item => item.message),
@@ -315,6 +358,13 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
   }
 }
 
+function withAllowedThought(segment: ActorSegment, maxLength: number | undefined, playerName: string): ActorSegment {
+  if (segment.thought === undefined) return segment;
+  const { thought, ...spoken } = segment;
+  const isPlayer = segment.speaker?.trim() === playerName.trim();
+  return maxLength !== undefined && !isPlayer && thoughtLine(thought, maxLength) !== null ? segment : spoken;
+}
+
 export function serializeSession(session: RoleplaySession): string {
   const whole = JSON.stringify(session);
   if (whole.length <= WHOLE_CHECKPOINTS_MAX_CHARS) return whole;
@@ -335,7 +385,9 @@ export function restoreSession(json: string): RoleplaySession {
       !Array.isArray(data['seen']) || !data['seen'].every(item => typeof item === 'string') ||
       !Array.isArray(data['turns']) || data['turns'].length === 0) throw new Error('지원하는 세션 저장 형식이 아닙니다.');
   const turns = data['version'] === 2 ? withWholeCheckpoints(data['turns']) : data['turns'];
-  const saved = { ...data, version: 1, turns } as unknown as RoleplaySession;
+  const { own: rawOwn, ...kept } = data;
+  const own = readOwnWriting(rawOwn);
+  const saved = { ...kept, version: 1, turns, ...(own ? { own } : {}) } as unknown as RoleplaySession;
   const world = validateWorld(saved.world.definition, saved.world);
   const ids = new Set<number>();
   for (const [index, turn] of saved.turns.entries()) {
@@ -379,10 +431,8 @@ function savedRules(value: unknown): boolean {
       .every(map => record(map) && Object.values(map).every(item => typeof item === 'boolean'));
 }
 
-function sessionStats(session: RoleplaySession): Stat[] {
+function sessionStats(session: RoleplaySession, variables: Record<string, EngineValue>): Stat[] {
   const { definition, presentation } = session.world;
-  const checkpoint = lastTurn(session).checkpoint;
-  const variables = survivalState(session)?.reconcile(checkpoint.variables) ?? checkpoint.variables;
   if (presentation?.stats) {
     return buildPresentedStats(definition, variables, presentation);
   }
@@ -427,6 +477,60 @@ export function viewSession(session: RoleplaySession): SessionView {
   return renderSession(session);
 }
 
+function visibleTurn(turn: SavedTurn, source: PanelSource | undefined, parts: ReadonlyMap<string, LayoutPanel>) {
+  const notices = parts.get('notices');
+  const shown: Pick<Turn, 'broadcasts' | 'notices'> = {};
+  if (notices?.part === 'notices') {
+    const lines = shownNotices(turn.notices, notices.messages);
+    if (lines.length) shown.notices = lines;
+  }
+  const survival = parts.has('broadcast') ? source?.survival : undefined;
+  const broadcasts = survival?.broadcastsOf(turn.id) ?? [];
+  if (source && broadcasts.length) shown.broadcasts = killBroadcasts(source, broadcasts);
+  const texts = survival?.textsWithoutBroadcasts(turn.id) ?? turn.segments.map(segment => segment.display);
+  const readable = readableBroadcasts(turn.segments.map((segment, seq) => texts[seq] ?? segment.display));
+  const spoken = turn.segments.map((segment, seq) => ({ segment, seq, text: readable[seq] ?? segment.display }));
+  const kept = spoken.filter(({ text }) => text);
+  return {
+    shown,
+    lines: kept.length ? kept : spoken.slice(0, 1).map(({ segment, seq }) => ({
+      seq, text: BROADCAST_ONLY_TEXT, segment: { ...segment, kind: 'narration' as const, speaker: null, voice: null },
+    })),
+  };
+}
+
+function savedThought(segment: ActorSegment): { thought?: string } {
+  const thought = segment.kind === 'speech' ? thoughtLine(segment.thought) : null;
+  return thought === null ? {} : { thought };
+}
+
+function renderTurn(
+  session: RoleplaySession,
+  turn: SavedTurn,
+  portraits: WorldPresentation | undefined,
+  { lines, shown }: ReturnType<typeof visibleTurn>,
+): Turn {
+  return {
+    id: turn.id, playerText: turn.playerText, createdAt: turn.createdAt,
+    changes: presentSavedChanges(session.world.presentation, turn.changes),
+    voiceKey: turn.revision === undefined ? null : `${session.id}-${turn.revision}`,
+    segments: lines.map(({ segment, seq, text }) => ({
+      seq, kind: segment.kind, speaker: segment.speaker, text,
+      expression: segment.expression, motion: segment.motion, hasVoice: segment.voice !== null,
+      ...savedThought(segment),
+      ...(portraits !== undefined ? portraitFields(resolveSegmentPortraits(portraits, segment)) : {}),
+    })),
+    ...shown,
+  };
+}
+
+export function screenOf(
+  session: RoleplaySession, worlds: readonly RoleplayWorld[] = [], history?: CardHistory,
+): PanelScreen | undefined {
+  const latest = latestPictures(session.world, worlds, history);
+  return latest ? latest.screen : ownScreen(session.world);
+}
+
 function renderSession(session: RoleplaySession, latest?: LatestPictures): SessionView {
   const presentation = session.world.presentation;
   const checkpoint = lastTurn(session).checkpoint;
@@ -434,24 +538,25 @@ function renderSession(session: RoleplaySession, latest?: LatestPictures): Sessi
     ? latest.locationAt(checkpoint.variables, checkpoint.location, session.greetingId)
     : resolveSessionLocation(presentation, checkpoint.variables, checkpoint.location);
   const portraits = latest ? latest.characters : presentation;
-  const world = summarizeWorld(session.world);
+  const { startForm: _startForm, ...world } = summarizeWorld(session.world);
+  const survival = survivalState(session);
+  const variables = shownVariables(session, checkpoint.variables, survival);
+  const screen = latest ? latest.screen : ownScreen(session.world);
+  const source: PanelSource | undefined = screen && {
+    definition: session.world.definition, variables, labels: screen.labels, pictures: portraits, survival,
+    location: location ? { id: location.id, name: location.name } : null, play: screen.play, own: session.own,
+  };
+  const parts = new Map(screen?.layout.panels.map(panel => [panel.part as string, panel]));
   return {
     id: session.id, world: latest?.covered(world) ?? world, revision: session.revision,
     state: session.problem !== null ? 'failed' : session.pending ? 'waiting' : 'idle',
     problem: session.problem, pendingText: session.pending?.text ?? null,
     playerName: session.playerName,
     ...(location !== undefined ? { location } : {}),
-    stats: sessionStats(session),
+    stats: sessionStats(session, variables),
+    ...(screen && source ? { panels: sessionPanels(screen.layout, source) } : {}),
     choices: [...checkpoint.choices],
-    turns: session.turns.map(turn => ({
-      id: turn.id, playerText: turn.playerText, createdAt: turn.createdAt, changes: presentSavedChanges(presentation, turn.changes),
-      voiceKey: turn.revision === undefined ? null : `${session.id}-${turn.revision}`,
-      segments: turn.segments.map((segment, seq) => ({
-        seq, kind: segment.kind, speaker: segment.speaker, text: segment.display,
-        expression: segment.expression, motion: segment.motion, hasVoice: segment.voice !== null,
-        ...(portraits !== undefined ? portraitFields(resolveSegmentPortraits(portraits, segment)) : {}),
-      })),
-    })),
+    turns: session.turns.map(turn => renderTurn(session, turn, portraits, visibleTurn(turn, source, parts))),
   };
 }
 
@@ -461,6 +566,6 @@ export function summarizeSession(session: RoleplaySession): SessionSummary {
     id: session.id, worldId: world.id, worldName: world.name,
     title: session.world.openings.find(opening => opening.id === session.greetingId)?.title ?? world.name,
     updatedAt: session.updatedAt, turnCount: session.turns.length - 1,
-    lastLine: lastTurn(session).segments.at(-1)?.display ?? '',
+    lastLine: readableBroadcasts(lastTurn(session).segments.map(segment => segment.display)).at(-1) ?? '',
   };
 }

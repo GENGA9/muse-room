@@ -1,6 +1,6 @@
 // @ts-nocheck
 import type { RoleplayArt } from "../roleplay/art";
-import type { RoleplayApi, SessionView, WorldSummary } from "../roleplay/contract";
+import type { PlayerEditInput, RoleplayApi, SessionView, WorldSummary } from "../roleplay/contract";
 
 type PictureKind = "backgrounds" | "portraits";
 
@@ -90,6 +90,7 @@ export function createAddedPictures(actions: AddedPictureActions, bundled: Rolep
       act: (input) => withSessionPictures(api.act(input)),
       retry: (input) => withSessionPictures(api.retry(input)),
       rewind: (input) => withSessionPictures(api.rewind(input)),
+      ...(api.edit ? { edit: (input: PlayerEditInput) => withSessionPictures(api.edit!(input)) } : {}),
     }),
   };
 }

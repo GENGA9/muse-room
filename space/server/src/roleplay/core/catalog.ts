@@ -1,11 +1,14 @@
-import type { SessionLocation, WorldSummary } from '../contract';
+import type { SessionLocation, StartForm, WorldSummary } from '../contract';
 import type { EngineValue } from '../vendor/yumina-engine/engine.js';
 import { contentFingerprint, pictureFingerprint, type CardHistory } from './fingerprint';
+import { fitLayout, type PanelLayout } from './layout';
 import {
   coverArtOf, fillMissingPortraits, mergePortraitCharacters, resolveFilledSessionLocation, resolveLatestSessionLocation,
 } from './presentation';
 import type { WorldPresentation } from './presentation';
-import { summarizeWorld, type RoleplayWorld } from './world';
+import { fitPlay, type PlayDeclaration } from './play';
+import { parseStartForm, publicStartForm, type StartFormDeclaration, type StartLook } from './start-form';
+import { summarizeWorld, validValue, type RoleplayWorld } from './world';
 
 const SHIPPED_PREFIX = 'shipped:';
 
@@ -58,7 +61,14 @@ export function matchShipped(
   return { shipped, sameContent, shippedPictures };
 }
 
+export interface PanelScreen {
+  layout: PanelLayout;
+  labels: WorldPresentation;
+  play?: PlayDeclaration;
+}
+
 export interface LatestPictures {
+  screen: PanelScreen | undefined;
   characters: WorldPresentation | undefined;
   locationAt(
     variables: Record<string, EngineValue>,
@@ -66,6 +76,59 @@ export interface LatestPictures {
     greetingId: string,
   ): SessionLocation | null | undefined;
   covered(summary: WorldSummary): WorldSummary;
+}
+
+export function ownScreen({ definition, presentation }: RoleplayWorld): PanelScreen | undefined {
+  const layout = presentation?.layout && fitLayout(presentation.layout, definition, presentation);
+  return layout && withPlay({ layout, labels: presentation }, presentation.play, definition);
+}
+
+function withPlay(screen: PanelScreen, declared: PlayDeclaration | undefined, definition: RoleplayWorld['definition']): PanelScreen {
+  const { play: _play, ...shown } = screen;
+  const play = declared && fitPlay(declared, definition, screen.layout);
+  return play ? { ...shown, play } : shown;
+}
+
+function latestScreen(card: RoleplayWorld, { shipped, sameContent, shippedPictures }: ShippedMatch): PanelScreen | undefined {
+  const own = ownScreen(card);
+  const latest = shipped.presentation;
+  if (!sameContent || !latest) return own;
+  if (!latest.layout || (own && !shippedPictures)) return own && withPlay(own, latest.play ?? card.presentation?.play, card.definition);
+  const locations = latest.locations ?? card.presentation?.locations;
+  const labels: WorldPresentation = {
+    ...(locations ? { locations } : {}),
+    stats: { ...latest.stats, ...card.presentation?.stats },
+  };
+  const layout = fitLayout(latest.layout, card.definition, labels);
+  return layout ? withPlay({ layout, labels }, latest.play ?? card.presentation?.play, card.definition) : own;
+}
+
+interface StartScreen {
+  form: StartFormDeclaration;
+  look: StartLook | undefined;
+}
+
+export function startFormOf(
+  card: RoleplayWorld,
+  worlds: readonly RoleplayWorld[],
+  history: CardHistory = {},
+): StartFormDeclaration | undefined {
+  return startScreenOf(card, worlds, history)?.form;
+}
+
+function startScreenOf(card: RoleplayWorld, worlds: readonly RoleplayWorld[], history: CardHistory = {}): StartScreen | undefined {
+  const own = card.presentation?.start && { form: card.presentation.start, look: card.presentation.startLook };
+  const match = matchShipped(card, worlds, history);
+  const latest = match?.sameContent ? match.shipped.presentation : undefined;
+  if (!latest?.start || (own && !match?.shippedPictures)) return own;
+  const form = parseStartForm(latest.start, card.definition, validValue);
+  return form ? { form, look: latest.startLook } : own;
+}
+
+function withStartForm(summary: WorldSummary, start: StartScreen | undefined): WorldSummary {
+  if (!start) return summary;
+  const startForm: StartForm = publicStartForm(start.form, start.look);
+  return { ...summary, startForm };
 }
 
 export function latestPictures(
@@ -82,6 +145,7 @@ export function latestPictures(
   const latest = shipped.presentation;
   const locate = replaces ? resolveLatestSessionLocation : resolveFilledSessionLocation;
   return {
+    screen: latestScreen(card, match),
     characters: replaces ? mergePortraitCharacters(saved, latest) : fillMissingPortraits(saved, latest, sameContent),
     locationAt: (variables, savedLocation, greetingId) => locate(saved, latest, variables, savedLocation, greetingId),
     covered: summary => withShippedCover(summary, shipped, { ownCover: !(replaces && sameId), ownArt: !replaces }),
@@ -166,7 +230,8 @@ export function visibleWorldSummaries(input: {
   }
   return [
     ...shown.map(({ summary, world }) => {
-      const pictured = (world && latestPictures(world, worlds, input.history)?.covered(summary)) ?? summary;
+      const covered = (world && latestPictures(world, worlds, input.history)?.covered(summary)) ?? summary;
+      const pictured = world ? withStartForm(covered, startScreenOf(world, worlds, input.history)) : covered;
       const looksDoubled = (nameCounts.get(summary.name.trim()) ?? 0) > 1;
       return looksDoubled && distinct.has(summary) ? { ...pictured, addedByUser: true } : pictured;
     }),

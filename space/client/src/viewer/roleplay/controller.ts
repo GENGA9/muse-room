@@ -1,5 +1,5 @@
 // @ts-nocheck
-import type { RoleplayApi, Segment, SessionSummary, SessionView, Turn, WorldSummary } from "./contract";
+import type { PlayerEdit, RoleplayApi, Segment, SessionSummary, SessionView, Turn, WorldSummary } from "./contract";
 
 export type ScreenName = "lobby" | "start" | "story";
 
@@ -26,6 +26,7 @@ export interface RoleplaySnapshot {
   loadingLobby: boolean;
   starting: boolean;
   sending: boolean;
+  saving: boolean;
   importing: boolean;
   rewindingTurnId: number | null;
   removingSessionId: string | null;
@@ -39,6 +40,9 @@ export interface RoleplaySnapshot {
 
 const DEFAULT_POLL_MS = 1000;
 const OVERDUE_POLL_FACTOR = 5;
+const EDIT_NOT_NOW = "답을 기다리는 동안에는 저장할 수 없어요. 답이 온 뒤에 다시 저장해 주세요.";
+const EDIT_IN_TURN = "앞서 누른 저장을 마치는 중이에요. 잠시 뒤 다시 눌러 주세요.";
+const EDIT_FAILED = "저장하지 못했어요. 다시 시도해 주세요.";
 
 const defaultTimers: RoleplayTimerHost = {
   setTimeout: (callback, ms) => setTimeout(callback, ms),
@@ -87,6 +91,7 @@ export class RoleplayController {
   private loadingLobby = false;
   private starting = false;
   private sending = false;
+  private saving: Promise<string | null> | null = null;
   private importing = false;
   private rewindingTurnId: number | null = null;
   private removingSessionId: string | null = null;
@@ -128,6 +133,7 @@ export class RoleplayController {
       loadingLobby: this.loadingLobby,
       starting: this.starting,
       sending: this.sending,
+      saving: this.saving !== null,
       importing: this.importing,
       rewindingTurnId: this.rewindingTurnId,
       removingSessionId: this.removingSessionId,
@@ -297,7 +303,44 @@ export class RoleplayController {
     }
   }
 
+  editStory(edit: PlayerEdit): Promise<string | null> {
+    const { session } = this;
+    if (this.disposed || this.screen !== "story" || !session || !this.api.edit) return Promise.resolve(EDIT_FAILED);
+    if (this.saving !== null) return Promise.resolve(EDIT_IN_TURN);
+    if (this.sending || this.rewindingTurnId !== null || session.state === "waiting") return Promise.resolve(EDIT_NOT_NOW);
+    const navigation = this.navigation;
+    const saving = this.saveEdit(session, edit, navigation).then((problem) => {
+      this.saving = null;
+      if (this.isCurrentStory(session.id, navigation)) this.emit();
+      return problem;
+    });
+    this.saving = saving;
+    this.emit();
+    return saving;
+  }
+
+  private async saveEdit(session: SessionView, edit: PlayerEdit, navigation: number): Promise<string | null> {
+    try {
+      const updated = await this.api.edit!({ sessionId: session.id, revision: session.revision, edit });
+      if (this.isCurrentStory(session.id, navigation)) this.applySession(updated, false);
+      return null;
+    } catch (err) {
+      await this.readAgain(session, navigation);
+      return errorMessage(err, EDIT_FAILED);
+    }
+  }
+
+  private async readAgain(session: SessionView, navigation: number): Promise<void> {
+    try {
+      const latest = await this.api.open(session.id);
+      if (this.isCurrentStory(session.id, navigation) && latest.revision !== session.revision) this.applySession(latest, true);
+    } catch {
+      return;
+    }
+  }
+
   async sendAction(rawText: string, fromDraft: boolean): Promise<boolean> {
+    if (this.saving !== null) await this.saving;
     if (this.disposed || this.screen !== "story" || !this.session) return false;
     const text = rawText.trim();
     if (!text) return false;
@@ -346,6 +389,7 @@ export class RoleplayController {
   }
 
   async retrySession(): Promise<void> {
+    if (this.saving !== null) await this.saving;
     if (this.disposed || this.screen !== "story" || !this.session || this.sending) return;
     if (this.session.state === "waiting" && !this.session.overdue) return;
     const targetSessionId = this.session.id;
@@ -370,6 +414,7 @@ export class RoleplayController {
   }
 
   async rewindToTurn(turnId: number): Promise<void> {
+    if (this.saving !== null) await this.saving;
     if (this.disposed || this.screen !== "story" || !this.session || this.rewindingTurnId !== null) return;
     const targetSessionId = this.session.id;
     const navigation = this.navigation;

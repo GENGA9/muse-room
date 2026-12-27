@@ -4,11 +4,14 @@ import type {
   Condition, Effect, EngineValue, Entry, Reaction, ReactionEffect, ReactionMatch, Variable, WorldDefinition,
 } from '../vendor/yumina-engine/engine.js';
 import { MAX_TEXT, record, safeCover, safeJson, safeKey } from './data';
+import { parseLayout } from './layout';
 import { coverArtOf, parsePresentation } from './presentation';
 import type { WorldPresentation } from './presentation';
 import { isRendererOnlyEntry, splitGreetingParagraphs, stripEntryAssets } from './sanitize';
 import { parseChoices, parseSegments } from './reply';
 import type { ActorSegment } from './reply';
+import { fitPlay } from './play';
+import { parseStartForm, parseStartLook, publicStartForm } from './start-form';
 
 export type { WorldDefinition } from '../vendor/yumina-engine/engine.js';
 
@@ -418,6 +421,28 @@ function declaredOpenings(value: unknown, greetingIds: ReadonlySet<string>) {
   });
 }
 
+const SCREEN_KEYS = ['layout', 'start', 'startLook', 'play'] as const;
+
+function withScreen(
+  presentation: WorldPresentation | undefined,
+  raw: unknown,
+  definition: WorldDefinition,
+  warnings: string[],
+): WorldPresentation | undefined {
+  if (!record(raw) || SCREEN_KEYS.every(key => raw[key] === undefined)) return presentation;
+  const layout = raw['layout'] === undefined ? undefined : parseLayout(raw['layout'], definition, presentation);
+  const start = raw['start'] === undefined ? undefined : parseStartForm(raw['start'], definition, validValue);
+  if (raw['layout'] !== undefined && !layout) warnings.push('카드의 화면 구성 선언을 읽지 못해 기본 화면으로 엽니다.');
+  if (raw['start'] !== undefined && !start) warnings.push('카드의 시작 양식 선언을 읽지 못해 양식 없이 시작합니다.');
+  const startLook = raw['startLook'] === undefined ? undefined : parseStartLook(raw['startLook'], start);
+  const play = raw['play'] === undefined ? undefined : fitPlay(raw['play'], definition, layout);
+  if (raw['startLook'] !== undefined && !startLook) warnings.push('카드의 시작 양식 꾸밈 선언을 읽지 못해 기본 모양으로 보여 줍니다.');
+  if (raw['play'] !== undefined && !play) warnings.push('카드의 직접 쓰기 선언을 읽지 못해 쓰기 단추 없이 엽니다.');
+  return {
+    ...presentation, ...(layout ? { layout } : {}), ...(start ? { start } : {}), ...(startLook ? { startLook } : {}), ...(play ? { play } : {}),
+  };
+}
+
 export function validateWorld(value: unknown, extras: {
   tags?: string[];
   cover?: string | null;
@@ -522,10 +547,11 @@ export function validateWorld(value: unknown, extras: {
   const greetings = promptBuilder.buildGreetingEntries(definition);
   const greetingIds = new Set(greetings.map(entry => entry.id));
   const declared = declaredOpenings(value['openings'], greetingIds);
-  const presentation = parsePresentation(extras.presentation ?? value['presentation'], {
+  const rawPresentation = extras.presentation ?? value['presentation'];
+  const presentation = withScreen(parsePresentation(rawPresentation, {
     variables: new Set(definition.variables.map(variable => variable.id)),
     greetings: greetingIds,
-  });
+  }), rawPresentation, definition, warnings);
   const openings = greetings.map(entry => {
     const custom = (extras.openings ?? declared).find(opening => opening.id === entry.id);
     const defaultSegments = splitGreetingParagraphs(entry.content, MAX_TEXT).map(display => ({
@@ -560,6 +586,7 @@ export function validateWorld(value: unknown, extras: {
 export function summarizeWorld(world: RoleplayWorld): WorldSummary {
   const author = world.definition.author.trim();
   const coverArt = coverArtOf(world.presentation);
+  const start = world.presentation?.start;
   return {
     id: world.definition.id,
     name: world.definition.name,
@@ -569,6 +596,7 @@ export function summarizeWorld(world: RoleplayWorld): WorldSummary {
     cover: world.cover,
     ...(coverArt ? { coverArt } : {}),
     greetings: world.openings.map(({ id, title }) => ({ id, title })),
+    ...(start ? { startForm: publicStartForm(start, world.presentation?.startLook) } : {}),
     ...(world.warnings?.length ? { warnings: [...world.warnings] } : {}),
   };
 }

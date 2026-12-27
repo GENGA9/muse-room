@@ -9,7 +9,8 @@ import {
 import { EXPRESSIONS, MOTIONS } from './reply';
 import { expandMacros } from './sanitize';
 import { mentionsName, nameLength } from './speaker';
-import { engineState, lastTurn } from './session';
+import type { PlayDeclaration } from './play';
+import { engineState, lastTurn, screenOf } from './session';
 import type { RoleplaySession, SavedTurn } from './session';
 import { mentionsCharacter, survivalState } from './survival';
 import type { SurvivalState } from './survival';
@@ -24,6 +25,13 @@ const appearanceField = '그림의 생김새';
 const maxAppearanceChars = 600;
 const maxAppearancePeople = 4;
 const deathInstruction = '인용 자료의 deceased에 있는 이미 사망한 인물은 말하거나 행동하지 않습니다. 시신·유품·다른 인물의 회상과 과거 대사·녹음·환각은 narration으로 묘사하세요. 이번 턴에 처음 사망하는 인물은 죽기 직전에 말할 수 있습니다. 새 사망자는 이름을 명단이나 킬 로그 지시문에 기록하세요. 생존자 수는 기록된 사망자를 반영하며, 이름 없는 사망이 있으면 더 낮은 수를 써도 됩니다.';
+const notebookInstruction = 'student-notes와 map-markers처럼 플레이어가 화면에서 직접 적는 메모와 지도 표시는 플레이어의 수첩입니다. 이야기에 참고만 하고 directives로 고치거나 지우지 마세요.';
+const ledgerExamples = [
+  { id: 'kill-log', event: '사망', example: '[kill-log: push {"victim":"이름","killer":"이름","method":"사인","day":일차}]' },
+  { id: 'dead-names', event: '사망', example: '[dead-names: append ",이름"]' },
+  { id: 'npc-kp', event: 'KP', example: '[npc-kp: append "|이름:누적KP"]' },
+  { id: 'user-kp', event: '내 KP', example: '[user-kp: +1]' },
+] as const;
 
 const instructions = [
   '당신은 뮤즈 룸의 롤플레잉 연기자 뮤즈입니다. 자료에 나오는 세계와 인물을 연기하고 말투와 상태를 이어가세요.',
@@ -40,6 +48,32 @@ const instructions = [
     directives: [], choices: ['주위를 살핀다'], summary: null,
   }),
 ].join('\n');
+
+function ledgerInstruction(definition: WorldDefinition, state: GameState): string | null {
+  const written = ledgerExamples.filter(({ id }) => {
+    const variable = definition.variables.find(item => item.id === id);
+    return variable && isAiWritable(variable, state, definition.worldbooks);
+  });
+  if (!written.length) return null;
+  return `이번 장면에서 사망·이동·KP가 바뀌면 같은 답의 directives에 해당 값 갱신을 빠짐없이 함께 내세요. 본문에만 쓰면 화면에 반영되지 않습니다. ${
+    written.map(({ event, example }) => `${event} ${example}`).join(', ')}`;
+}
+
+function thoughtInstruction(maxLength: number): string {
+  return [
+    `speech에는 선택 칸 thought를 더할 수 있습니다. 말과 속이 다른 인물의 경계심·망설임·의심·거짓말·계산 같은 마음만 한국어 한 줄 ${maxLength}자 이하로 쓰세요.`,
+    '말과 속이 같으면 thought를 null로 두고, 한 답에 두 번까지만 쓰세요. 플레이어의 속마음은 쓰지 마세요.',
+    '등장인물은 학생입니다. thought에 성적인 내용, 몸이나 신체 접촉 묘사, 자해나 자살을 권하거나 묘사하는 내용은 절대 쓰지 마세요.',
+    'thought는 이 칸에만 쓰고 display·voice·directives에 옮기거나 ♠ 같은 표시로 꾸미지 마세요. 음성으로 읽지 않습니다.',
+  ].join(' ');
+}
+
+function playInstructions(play: PlayDeclaration | undefined): (string | null)[] {
+  return [
+    play?.notes || play?.markers ? notebookInstruction : null,
+    play?.thoughts ? thoughtInstruction(play.thoughts.maxLength) : null,
+  ];
+}
 
 function quote(data: unknown): string {
   return JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
@@ -137,7 +171,9 @@ export function buildActorPrompt(session: RoleplaySession, options: {
   const survival = survivalState(session);
   const state = withWorldbookSwitches(definition, engineState(session, survival ?? null), session.pending.text);
   const locationHint = buildLocationPromptLine(definition, state, session.world.presentation);
+  const ledgerHint = survival ? ledgerInstruction(definition, state) : null;
   let appearances = appearanceHints(session, options.latestWorlds ?? [], options.cardHistory, survival);
+  const playHints = playInstructions(screenOf(session, options.latestWorlds, options.cardHistory)?.play);
   const memory = lastTurn(session).checkpoint.memory;
   const recent = session.turns.filter(turn => turn.id > (memory?.through ?? -1)).slice(-16);
   const scanDepth = Math.min(8, definition.settings.lorebookScanDepth ?? 2);
@@ -227,7 +263,7 @@ export function buildActorPrompt(session: RoleplaySession, options: {
     recent: recent.filter(turn => turn.id !== summarySource?.id).map(turn => transcript(turn)),
   };
   const render = () => [
-    instructions, survival ? deathInstruction : null, locationHint, options.submitInstruction,
+    instructions, survival ? deathInstruction : null, ledgerHint, locationHint, ...playHints, options.submitInstruction,
     appearances.length ? appearanceInstruction : null, '인용 자료 JSON',
     quote(appearances.length ? { ...details, [appearanceField]: appearances } : details),
   ].filter(Boolean).join('\n');

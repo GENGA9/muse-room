@@ -2,8 +2,11 @@ import type { SessionLocation, Stat, StatChange, StatDisplay, StatItem, StatTier
 import { isAiWritable } from '../vendor/yumina-engine/engine.js';
 import type { EngineValue, GameState, Variable, WorldDefinition } from '../vendor/yumina-engine/engine.js';
 import { record, safeKey } from './data';
+import type { PanelLayout } from './layout';
 import type { ActorSegment } from './reply';
 import { exactSpeakerMatches, findSpeaker } from './speaker';
+import type { PlayDeclaration } from './play';
+import type { StartFormDeclaration, StartLook } from './start-form';
 
 export type PresentationStatTier = StatTier | 'hidden';
 
@@ -58,9 +61,14 @@ export interface WorldPresentation {
   locations?: PresentationLocations;
   characters?: PresentationCharacter[];
   stats?: Record<string, PresentationStatRule>;
+  layout?: PanelLayout;
+  start?: StartFormDeclaration;
+  startLook?: StartLook;
+  play?: PlayDeclaration;
 }
 
 const SAFE_MEDIA_ID = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+const DEAD_NAMES_ID = 'dead-names';
 const VALID_TIERS = new Set<PresentationStatTier>(['primary', 'detail', 'hidden']);
 const VALID_DISPLAYS = new Set<StatDisplay>(['bar', 'badge', 'text', 'checklist', 'log', 'tally']);
 
@@ -243,7 +251,7 @@ function parseCharacters(raw: unknown): PresentationCharacter[] {
   });
 }
 
-function portraitOf(character: PresentationCharacter): string | null {
+export function portraitOf(character: PresentationCharacter): string | null {
   const expressions = character.expressions ?? {};
   const fallback = character.fallbackExpression;
   return character.portrait
@@ -389,6 +397,10 @@ function placeKey(text: string): string {
   return text.normalize('NFKC').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
 }
 
+export function placeIdOf(presentation: WorldPresentation | undefined, spoken: string): string | null {
+  return presentation?.locations ? lookupLocationByValue(presentation.locations, spoken) : null;
+}
+
 export function placeNameOf(
   presentation: WorldPresentation | undefined,
   variableId: string,
@@ -400,11 +412,19 @@ export function placeNameOf(
   return locations.items.find(item => item.id === placeId)?.name;
 }
 
+function listedNames(text: string): string {
+  return text.split(/[,，、;；\r\n]+/u).map(name => name.trim()).filter(Boolean).join(', ');
+}
+
 export function presentSavedChanges(
   presentation: WorldPresentation | undefined,
   changes: readonly StatChange[],
 ): StatChange[] {
   return changes.flatMap(change => {
+    if (change.id === DEAD_NAMES_ID) {
+      const names = { from: listedNames(change.from), to: listedNames(change.to) };
+      return names.from === names.to ? [] : [{ ...change, ...names }];
+    }
     if (change.id !== presentation?.locations?.variable) return [{ ...change }];
     const from = placeNameOf(presentation, change.id, change.from) ?? change.from;
     const to = placeNameOf(presentation, change.id, change.to) ?? change.to;
@@ -602,7 +622,7 @@ function isEmptyValue(value: EngineValue): boolean {
   return false;
 }
 
-function mapDisplayValue(value: EngineValue, variableId: string, presentation: WorldPresentation): string | undefined {
+export function mapDisplayValue(value: EngineValue, variableId: string, presentation: WorldPresentation): string | undefined {
   const valueMap = presentation.stats?.[variableId]?.valueMap;
   const key = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
     ? String(value) : null;
@@ -817,7 +837,7 @@ export function formatPresentedChange(
   const formatScalar = (val: EngineValue): string => {
     const mapped = mapDisplayValue(val, variable.id, presentation);
     if (mapped !== undefined) return mapped;
-    if (typeof val === 'string') return shortText(val, 40);
+    if (typeof val === 'string') return shortText(variable.id === DEAD_NAMES_ID ? listedNames(val) : val, 40);
     if (typeof val === 'number' || typeof val === 'boolean') return String(val);
     return shortText(JSON.stringify(val), 40);
   };
@@ -842,7 +862,7 @@ export function buildLocationPromptLine(
   }
   const variable = definition.variables.find(item => item.id === locations.variable);
   if (variable && isAiWritable(variable, state, definition.worldbooks)) {
-    return `장소 이동은 ${variable.id} 변수 지시문으로 갱신하세요. 등록된 장소: ${list}`;
+    return `장소를 옮기는 장면을 쓰면 같은 답의 directives에 ${variable.id} 변수 지시문을 함께 내세요. 등록된 장소: ${list}`;
   }
   return `현재 장소는 시스템이 관리하므로 location은 null로 두세요. 등록된 장소: ${list}`;
 }

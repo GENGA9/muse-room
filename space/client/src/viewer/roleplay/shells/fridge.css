@@ -1,0 +1,651 @@
+.rp-screen.rd-root[data-shell="fridge"] {
+  --fg-wall: #e6e0d2;
+  --fg-door: linear-gradient(100deg, #f2ecdc, #faf6ea 38%, #efe8d6 72%, #f4eedf);
+  --fg-paper: #ffffff;
+  --fg-grid: rgba(94, 63, 153, 0.07);
+  --fg-pen: #3a3446;
+  --fg-lilac: #f1ebfa;
+  --fg-magnet: #282430;
+  --fg-steel: linear-gradient(90deg, #bdb49f, #ece6d6 45%, #a79e89);
+  --rd-dock: transparent;
+  --rd-side: transparent;
+  background: var(--fg-wall);
+}
+
+.rp-screen.rd-root[data-shell="fridge"] .rd-body {
+  position: relative;
+  margin: 1.25rem;
+  padding: 0.6rem;
+  background: var(--fg-door);
+  border: 1px solid var(--rd-line);
+  border-radius: 1.6rem;
+  box-shadow: inset 0 0 0 0.55rem var(--fg-wall), 0 1.2rem 3rem rgba(60, 50, 30, 0.2);
+}
+
+.rp-screen.rd-root[data-shell="fridge"] .rd-body::after {
+  position: absolute;
+  top: 18%;
+  right: 1.25rem;
+  bottom: 18%;
+  width: 0.7rem;
+  content: "";
+  background: var(--fg-steel);
+  border-radius: 0.4rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.rp-screen.rd-root[data-shell="fridge"] .rd-sky {
+  display: none;
+}
+
+.rp-screen.rd-root[data-shell="fridge"] .rd-main {
+  padding: 0 1rem 0.5rem 1.2rem;
+}
+
+.rp-screen.rd-root[data-shell="fridge"] .rd-flow {
+  padding: 0.75rem 1rem 0.5rem;
+}
+
+.rp-screen.rd-root[data-shell="fridge"] .rd-act {
+  background: #e8def7;
+  border: 0;
+}
+
+.rp-screen.rd-root[data-shell="fridge"] .rd-side {
+  width: 23.5rem;
+  border: 0;
+}
+
+.rp-screen.rd-root[data-shell="fridge"] .rd-tab-bodies {
+  display: flex;
+  flex-direction: column;
+  margin: 0.5rem 2rem 0.5rem 0;
+}
+
+.rd-root[data-shell="fridge"] .fg-magnets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 0.95rem;
+  padding: 1.4rem 0.8rem 0.6rem;
+}
+
+.rd-root[data-shell="fridge"] .fg-magnet {
+  position: relative;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.15rem 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--rd-ink);
+  background: var(--fg-paper);
+  border-radius: 0.2rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), inset 0 -3px 0 #ded4ee;
+  transform: rotate(-2deg);
+}
+
+.rd-root[data-shell="fridge"] .fg-magnet:nth-child(2) {
+  background: #efe6fb;
+  transform: rotate(3deg);
+}
+
+.rd-root[data-shell="fridge"] .fg-magnet:nth-child(3) {
+  transform: rotate(-1deg);
+}
+
+.rd-root[data-shell="fridge"] .fg-magnet:hover {
+  color: var(--rd-accent);
+}
+
+.rd-root[data-shell="fridge"] .fg-magnet[aria-pressed="true"] {
+  outline: 2px solid var(--rd-accent);
+  outline-offset: 2px;
+}
+
+.rd-root[data-shell="fridge"] .fg-magnet:focus-visible {
+  outline: 3px solid var(--fg-magnet);
+  outline-offset: 3px;
+}
+
+.rd-root[data-shell="fridge"] :is(.fg-magnet, .fg-photo, .fg-note)::before {
+  position: absolute;
+  top: -0.35rem;
+  left: 50%;
+  z-index: 1;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-left: -0.35rem;
+  content: "";
+  background: var(--fg-magnet);
+  border-radius: 50%;
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.27);
+}
+
+.rd-root[data-shell="fridge"] .fg-magnet:nth-child(2)::before {
+  background: var(--rd-accent);
+}
+
+.rd-root[data-shell="fridge"] .fg-board {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 1.4rem;
+  padding: 1.1rem 1rem 1.4rem;
+}
+
+.rd-root[data-shell="fridge"] .fg-photo {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 0.6rem 0.6rem 0;
+  background: #fffefb;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  transform: rotate(1.3deg);
+}
+
+.rd-root[data-shell="fridge"] .fg-photo[data-empty="true"] {
+  display: none;
+}
+
+.rd-root[data-shell="fridge"] .fg-frame {
+  position: relative;
+  height: 12.5rem;
+  overflow: hidden;
+  background: var(--rd-face);
+}
+
+.rd-root[data-shell="fridge"] .fg-frame img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+
+.rd-root[data-shell="fridge"] .fg-frame img[hidden] {
+  display: none;
+}
+
+.rd-root[data-shell="fridge"] .fg-place {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.rd-root[data-shell="fridge"] .fg-person {
+  top: 0.9rem;
+  left: 50%;
+  width: 17rem;
+  height: auto;
+}
+
+.rd-root[data-shell="fridge"] .fg-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.8rem;
+  min-height: 2.6rem;
+  padding: 0.55rem 0.25rem;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  color: var(--rd-sub);
+}
+
+.rd-root[data-shell="fridge"] .fg-name {
+  min-width: 0;
+  color: var(--rd-ink);
+}
+
+.rd-root[data-shell="fridge"] .fg-facts {
+  min-width: 0;
+  margin: 0 0 0 auto;
+}
+
+.rd-root[data-shell="fridge"] .fg-facts > div,
+.rd-root[data-shell="fridge"] .fg-facts dd {
+  display: inline;
+  margin: 0;
+}
+
+.rd-root[data-shell="fridge"] .fg-facts > div + div::before {
+  content: " · ";
+}
+
+.rd-root[data-shell="fridge"] .fg-note {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 16rem;
+  padding: 1.1rem 1.1rem 1rem;
+}
+
+.rd-root[data-shell="fridge"] .fg-note[hidden] {
+  display: none;
+}
+
+.rd-root[data-shell="fridge"] .fg-note::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background-color: var(--fg-paper);
+  background-image: linear-gradient(90deg, var(--fg-grid) 1px, transparent 1px), linear-gradient(180deg, var(--fg-grid) 1px, transparent 1px);
+  background-size: 14px 14px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.2);
+  transform: rotate(-0.4deg);
+}
+
+.rd-root[data-shell="fridge"] .fg-title {
+  flex: none;
+  margin: 0 0 0.2rem;
+  font-size: 1.38rem;
+  line-height: 1.4;
+  color: var(--rd-accent);
+}
+
+.rd-root[data-shell="fridge"] .fg-page {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.rd-root[data-shell="fridge"] .fg-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font-size: 0.82rem;
+  color: var(--rd-sub);
+}
+
+.rd-root[data-shell="fridge"] .fg-average {
+  flex: none;
+  font-size: 1.44rem;
+  line-height: 1.3;
+  color: var(--rd-accent);
+}
+
+.rd-root[data-shell="fridge"] .fg-average[data-scored="false"] {
+  font-size: 0.9rem;
+  color: var(--rd-sub);
+}
+
+.rd-root[data-shell="fridge"] .fg-list {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  list-style: none;
+}
+
+.rd-root[data-shell="fridge"] .fg-duty {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  padding: 0.5rem 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  border-bottom: 1px solid rgba(40, 36, 48, 0.12);
+}
+
+.rd-root[data-shell="fridge"] .fg-check {
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.05rem;
+  font-size: 0.82rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--rd-accent);
+  border: 1.5px solid var(--fg-pen);
+  border-radius: 2px;
+}
+
+.rd-root[data-shell="fridge"] .fg-duty[data-state="done"] .fg-check::before {
+  content: "✓";
+}
+
+.rd-root[data-shell="fridge"] .fg-duty[data-state="hers"] .fg-check {
+  border-color: var(--rd-accent);
+}
+
+.rd-root[data-shell="fridge"] .fg-duty[data-state="hers"] .fg-check::before {
+  content: "+";
+}
+
+.rd-root[data-shell="fridge"] .fg-duty[data-state="hers"] {
+  margin-top: 0.45rem;
+  padding: 0.55rem 0.5rem;
+  background: var(--fg-lilac);
+  border-bottom: 0;
+  border-left: 3px solid var(--rd-accent);
+}
+
+.rd-root[data-shell="fridge"] .fg-words {
+  min-width: 0;
+}
+
+.rd-root[data-shell="fridge"] .fg-remark {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  color: var(--rd-sub);
+}
+
+.rd-root[data-shell="fridge"] .fg-stamp {
+  align-self: start;
+  justify-self: start;
+  padding: 0.05rem 0.42rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  white-space: nowrap;
+  color: var(--rd-ink);
+  border: 1.5px solid var(--fg-pen);
+  border-radius: 3px;
+}
+
+.rd-root[data-shell="fridge"] .fg-stamp[data-grade="flawless"] {
+  color: var(--rd-accent);
+  border-color: var(--rd-accent);
+  transform: rotate(-4deg);
+}
+
+.rd-root[data-shell="fridge"] .fg-stamp[data-grade="poor"] {
+  color: var(--rd-bad);
+  border-color: var(--rd-bad);
+}
+
+.rd-root[data-shell="fridge"] .fg-stamp[data-grade="waiting"] {
+  font-weight: 400;
+  color: var(--rd-sub);
+  border-color: rgba(0, 0, 0, 0.27);
+  border-style: dashed;
+}
+
+.rd-root[data-shell="fridge"] .fg-vow {
+  margin-top: 0.6rem;
+  padding: 1rem;
+  background: var(--fg-lilac);
+  border-left: 3px solid var(--rd-accent);
+}
+
+.rd-root[data-shell="fridge"] .fg-vow-text {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 1.18rem;
+  line-height: 1.5;
+}
+
+.rd-root[data-shell="fridge"] .fg-tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.82rem;
+  color: var(--rd-sub);
+}
+
+.rd-root[data-shell="fridge"] .fg-strokes {
+  display: flex;
+  gap: 0.32rem;
+}
+
+.rd-root[data-shell="fridge"] .fg-strokes i {
+  width: 3px;
+  height: 1rem;
+  background: var(--rd-accent);
+  transform: rotate(8deg);
+}
+
+.rd-root[data-shell="fridge"] .fg-past {
+  display: grid;
+  grid-template-columns: auto minmax(3.3rem, auto) minmax(0, 1fr);
+  gap: 0.65rem;
+  padding: 0.65rem 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  border-bottom: 1px dashed rgba(0, 0, 0, 0.2);
+}
+
+.rd-root[data-shell="fridge"] .fg-day {
+  min-width: 2.9rem;
+  white-space: nowrap;
+}
+
+.rd-root[data-shell="fridge"] .fg-page .pt-empty {
+  margin: 0.6rem 0;
+}
+
+.rd-root[data-shell="fridge"] .fg-label {
+  margin: 0;
+  padding: 0.35rem 0.8rem 0.2rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--rd-sub);
+}
+
+.rd-root[data-shell="fridge"] .fg-pocket {
+  background: #faf6ea;
+}
+
+@container (max-width: 64rem) {
+  .rp-screen.rd-root[data-shell="fridge"] .rd-body {
+    margin: 0.6rem;
+    padding: 0.35rem;
+    border-radius: 1.1rem;
+    box-shadow: inset 0 0 0 0.3rem var(--fg-wall), 0 0.6rem 1.4rem rgba(60, 50, 30, 0.18);
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-body::after {
+    right: 0.7rem;
+    width: 0.45rem;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-main {
+    padding: 0 0.3rem 0.3rem 0.5rem;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-side {
+    width: 18rem;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-tab-bodies {
+    margin-right: 1.05rem;
+  }
+
+  .rd-root[data-shell="fridge"] .fg-board {
+    padding-inline: 0.7rem;
+  }
+
+  .rd-root[data-shell="fridge"] .fg-frame {
+    height: 9.5rem;
+  }
+
+  .rd-root[data-shell="fridge"] .fg-person {
+    width: 13.5rem;
+  }
+}
+
+@container (max-width: 46rem) {
+  .rp-screen.rd-root[data-shell="fridge"] {
+    background: var(--rd-bg);
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-body {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-body::after,
+  .rp-screen.rd-root[data-shell="fridge"] .rd-masthead-slot,
+  .rp-screen.rd-root[data-shell="fridge"] .rd-footer-slot,
+  .rd-root[data-shell="fridge"] .fg-photo {
+    display: none;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-main {
+    padding: 0;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-flow {
+    padding: 0.4rem 1rem 0.6rem;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-tools {
+    justify-content: flex-end;
+    padding-right: 0;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-failed {
+    margin-right: 0;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-drawer-button:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .rd-root[data-shell="fridge"] .fg-face-line {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 3.6rem;
+    padding: 0.4rem 0.9rem 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--rd-line);
+  }
+
+  .rd-root[data-shell="fridge"] .fg-face-line::after {
+    flex: none;
+    width: 0.45rem;
+    height: 1.9rem;
+    content: "";
+    background: var(--fg-steel);
+    border-radius: 0.25rem;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .fg-face-line .rd-face {
+    flex: none;
+    width: 2.8rem;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  }
+
+  .rd-root[data-shell="fridge"] .fg-face-words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.4;
+  }
+
+  .rd-root[data-shell="fridge"] .fg-face-words > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rd-root[data-shell="fridge"] .fg-face-name {
+    font-size: 1.02rem;
+  }
+
+  .rd-root[data-shell="fridge"] .fg-face-progress {
+    font-size: 0.92rem;
+    color: var(--rd-sub);
+  }
+
+  .rd-root[data-shell="fridge"] .fg-pocket .fg-magnets {
+    gap: 0.6rem 0.8rem;
+    padding: 0.85rem 0.95rem 0.6rem;
+    background: var(--rd-bg);
+  }
+
+  .rd-root[data-shell="fridge"] .fg-magnet {
+    min-height: 44px;
+    padding: 0.5rem 0.95rem 0.35rem;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-side {
+    width: 100%;
+    padding: 0.5rem 0.9rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    background: rgba(246, 241, 228, 0.6);
+    opacity: 0;
+    transform: translateY(-0.8rem);
+    transition: transform 0.18s ease, opacity 0.18s ease, visibility 0.18s;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"][data-drawer="open"] .rd-side {
+    opacity: 1;
+    transform: none;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-side > .rd-side-head {
+    position: absolute;
+    top: 1rem;
+    right: 1.3rem;
+    z-index: 2;
+    padding: 0;
+    border: 0;
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-side > .rd-side-head > b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .rp-screen.rd-root[data-shell="fridge"] .rd-tab-bodies {
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .rd-root[data-shell="fridge"] .fg-board {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0.4rem 0 0;
+  }
+
+  .rd-root[data-shell="fridge"] .fg-note {
+    flex: 0 1 auto;
+    min-height: min(14rem, 100%);
+  }
+
+  .rd-root[data-shell="fridge"] .fg-title {
+    padding-right: 3rem;
+  }
+
+  .rd-root[data-shell="fridge"] .fg-page {
+    min-height: 0;
+    margin-right: -0.5rem;
+    padding: 0.15rem 0.5rem 0.2rem 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rd-line-strong) transparent;
+  }
+
+  .rd-root[data-shell="fridge"] :is(.fg-duty, .fg-past) {
+    font-size: 1.02rem;
+  }
+
+  .rd-root[data-shell="fridge"] :is(.fg-remark, .fg-stamp, .fg-summary, .fg-tally) {
+    font-size: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-screen.rd-root[data-shell="fridge"] .rd-side,
+  .rp-screen.rd-root[data-shell="fridge"][data-drawer="open"] .rd-side {
+    transition: none;
+  }
+}

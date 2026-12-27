@@ -14,7 +14,7 @@ import { CharacterStage, keepsWholeClips } from "./character-stage";
 import type { ShownVideo } from "./clip-player";
 import { ChatWindow } from "./chat-window";
 import { REST_CLIP, TALK_CLIP, wishWhileTalking } from "./clip-choice";
-import { dockChat, dockRoleplay, dockWidth } from "./chat-dock";
+import { dockChat, dockWidth, placeRoleplay } from "./chat-dock";
 import type { Size } from "./cover-geometry";
 import { createBackTrap } from "./chat-history";
 import { startClock } from "./clock";
@@ -782,7 +782,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
             dock: (size: Size) => {
               const zones = stage.museZones();
               const faceOnly = shownRects("#face")[0];
-              return dockRoleplay(
+              return placeRoleplay(
                 size,
                 parseFloat(getComputedStyle(document.documentElement).fontSize),
                 zones ?? (faceOnly ? { face: faceOnly } : null),

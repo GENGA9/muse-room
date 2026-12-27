@@ -1098,8 +1098,8 @@ button {
 }
 
 .window[data-window="roleplay"] {
-  width: min(52rem, calc(100vw - 16px));
-  height: min(40rem, calc(100% - 16px));
+  width: min(max(1200px, 57rem), calc(100vw - 16px));
+  height: min(max(760px, 36rem), calc(100% - 16px));
 }
 
 .window[data-window="settings"] {

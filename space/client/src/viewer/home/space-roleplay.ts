@@ -4,7 +4,7 @@ import { MOTION_NAMES } from "../motions";
 import { createRoleplayArt, type RoleplayArtFiles } from "../roleplay/art";
 import { createAddedPictures, type AddedPictureActions } from "./added-pictures";
 import { fitImportRequest, type ImportRequest } from "../roleplay/import-file";
-import type { RoleplayApi, Segment, SessionSummary, SessionView, Turn, WorldSummary } from "../roleplay/contract";
+import type { PlayerEditInput, RoleplayApi, Segment, SessionSummary, SessionView, Turn, WorldSummary } from "../roleplay/contract";
 import type { RoomRoleplay, RoomScene, RoomSceneCue } from "./room-transport";
 
 export interface SpaceScreenResult {
@@ -20,6 +20,7 @@ export interface SpaceRoleplayActions extends AddedPictureActions {
   roleplayAct(args: { sessionId: string; text: string; clientMessageId: string }): Promise<SpaceScreenResult>;
   roleplayRetry(args: { sessionId: string }): Promise<SpaceScreenResult>;
   roleplayRewind(args: { sessionId: string; turnId: number }): Promise<SpaceScreenResult>;
+  roleplayEdit?(args: PlayerEditInput): Promise<SpaceScreenResult>;
   roleplayRemove(args: { sessionId: string }): Promise<SpaceScreenResult>;
   roleplayImportWorld(args: ImportRequest): Promise<SpaceScreenResult>;
 }
@@ -58,6 +59,7 @@ async function screen<T>(call: Promise<SpaceScreenResult>): Promise<T> {
 
 export function createSpaceRoleplayApi(actions: SpaceRoleplayActions): RoleplayApi {
   return {
+    ...(actions.roleplayEdit ? { edit: (input: PlayerEditInput) => screen<SessionView>(actions.roleplayEdit!(input)) } : {}),
     listWorlds: () => screen<WorldSummary[]>(actions.roleplayListWorlds({})),
     listSessions: () => screen<SessionSummary[]>(actions.roleplayListSessions({})),
     start: (input) => screen<SessionView>(actions.roleplayStart(input)),

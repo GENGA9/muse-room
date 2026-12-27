@@ -14,10 +14,15 @@ const ROLEPLAY_PREFERRED_REMS = 40;
 const ROLEPLAY_COMFORTABLE_REMS = 32;
 const ROLEPLAY_NARROWEST = 300;
 const ROLEPLAY_SHORTEST = 280;
+const ROLEPLAY_WIDE = 1200;
+const ROLEPLAY_WIDE_REMS = 57;
+const ROLEPLAY_WIDE_FROM = 900;
 
 export const dockWidth = (rem: number): number => Math.max(NARROWEST_PREFERRED, PREFERRED_REMS * rem);
 
 export const roleplayDockWidth = (rem: number): number => Math.max(ROLEPLAY_MIN_PREFERRED, ROLEPLAY_PREFERRED_REMS * rem);
+
+export const roleplayWideWidth = (rem: number): number => Math.max(ROLEPLAY_WIDE, ROLEPLAY_WIDE_REMS * rem);
 
 const sharesSpan = (a: number, aLength: number, b: number, bLength: number): boolean => a < b + bLength && b < a + aLength;
 
@@ -102,4 +107,17 @@ export function dockRoleplay(
   }
 
   return { left, top, width: Math.max(0, right - left), height: Math.max(0, desk.height - DESK_MARGIN - top) };
+}
+
+export function placeRoleplay(
+  desk: Size,
+  rem: number,
+  zones: MuseZones | null | undefined,
+  menu: readonly ScreenRect[],
+): ScreenRect {
+  const { leftLimit, right } = horizontalBounds(desk, menu);
+  const room = right - leftLimit;
+  if (room < ROLEPLAY_WIDE_FROM) return dockRoleplay(desk, rem, zones, menu);
+  const width = Math.min(roleplayWideWidth(rem), room);
+  return { left: right - width, top: DESK_MARGIN, width, height: Math.max(0, desk.height - DESK_MARGIN * 2) };
 }

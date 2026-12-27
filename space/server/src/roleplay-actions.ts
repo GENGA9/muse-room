@@ -8,6 +8,8 @@ import {
   CARD_HISTORY,
   commitSession,
   coverArtOf,
+  EDIT_CONFLICT,
+  editSession,
   failTurn,
   fogHarbor,
   hasOwnPictures,
@@ -21,10 +23,12 @@ import {
   worldsFromCardPack,
   parseActorReply,
   rainyManor,
+  readableBroadcasts,
   retryTurn,
   rewindSession,
   serializeSession,
   shippedStartId,
+  startFormOf,
   startSession,
   summarizeSession,
   summarizeWorld,
@@ -226,6 +230,50 @@ async function askMuse(ctx: Ctx, store: SessionStore, pending: RoleplaySession):
   return (await commitSession(store, pending, failed)) ? failed : loadSession(store, pending.id);
 }
 
+const startAnswer = z.object({
+  field: z.string().min(1).max(40),
+  option: z.string().min(1).max(40).optional(),
+  text: z.string().max(2000).optional(),
+  number: z.number().optional(),
+});
+
+const playerEdit = z.object({
+  kind: z.enum(["note", "save-marker", "remove-marker", "discard"]),
+  characterId: z.string().min(1).max(160).optional(),
+  text: z.string().max(MAX_TEXT).optional(),
+  key: z.string().min(1).max(40).nullable().optional(),
+  placeId: z.string().min(1).max(64).optional(),
+  label: z.string().max(MAX_TEXT).optional(),
+  note: z.string().max(MAX_TEXT).optional(),
+  index: z.number().int().min(0).max(9999).optional(),
+  item: z.string().min(1).max(400).optional(),
+  all: z.boolean().optional(),
+});
+
+type PlayerEdit = Parameters<typeof editSession>[1]["edit"];
+
+interface SentEdit {
+  kind: PlayerEdit["kind"];
+  characterId?: string | undefined;
+  text?: string | undefined;
+  key?: string | null | undefined;
+  placeId?: string | undefined;
+  label?: string | undefined;
+  note?: string | undefined;
+  index?: number | undefined;
+  item?: string | undefined;
+  all?: boolean | undefined;
+}
+
+function completeEdit(sent: SentEdit): PlayerEdit {
+  const { kind, characterId, text, key, placeId, label, note, index, item, all } = sent;
+  if (kind === "note" && characterId !== undefined && text !== undefined) return { kind, characterId, text };
+  if (kind === "save-marker" && placeId !== undefined) return { kind, key: key ?? null, placeId, label: label ?? "", note: note ?? "" };
+  if (kind === "remove-marker" && key) return { kind, key };
+  if (kind === "discard" && index !== undefined && item !== undefined) return { kind, index, item, all: all ?? false };
+  throw new Error("고칠 내용이 빠져 있어 저장하지 않았어요.");
+}
+
 const submittedSegment = z.object({
   kind: z.string().nullable().optional(),
   speaker: z.string().nullable().optional(),
@@ -233,6 +281,7 @@ const submittedSegment = z.object({
   voice: z.string().nullable().optional(),
   expression: z.string().nullable().optional(),
   motion: z.string().nullable().optional(),
+  thought: z.any().optional(),
 });
 
 interface SubmittedSegment {
@@ -242,6 +291,7 @@ interface SubmittedSegment {
   voice?: string | null | undefined;
   expression?: string | null | undefined;
   motion?: string | null | undefined;
+  thought?: unknown;
 }
 
 interface SubmittedReply {
@@ -265,6 +315,7 @@ function completeReply(submitted: SubmittedReply) {
       voice: segment.kind === "speech" ? filled(segment.voice) : null,
       expression: filled(segment.expression) ?? "normal",
       motion: filled(segment.motion),
+      thought: segment.thought,
     })),
     directives: submitted.directives ?? [],
     choices: submitted.choices ?? [],
@@ -362,7 +413,11 @@ export const roleplayActions = {
           })
           .from(table)
           .orderBy(desc(table.updatedAt));
-        return rows.map((row) => ({ ...row, updatedAt: row.updatedAt.getTime() }));
+        return rows.map((row) => ({
+          ...row,
+          lastLine: readableBroadcasts([row.lastLine]).join(""),
+          updatedAt: row.updatedAt.getTime(),
+        }));
       });
     },
   }),
@@ -373,16 +428,19 @@ export const roleplayActions = {
       worldId: z.string().min(1).max(120),
       greetingId: z.string().min(1).max(120).optional(),
       playerName: z.string().max(120).optional(),
+      form: z.array(startAnswer).max(30).optional(),
     }),
     response: screenResponse,
     async handler(ctx, args) {
       return answerScreen(async () => {
-        const session = startSession(await findWorld(ctx, args.worldId), {
+        const world = await findWorld(ctx, args.worldId);
+        const session = startSession(world, {
           id: randomId("s"),
           now: Date.now(),
           random: Math.random,
           ...(args.greetingId ? { greetingId: args.greetingId } : {}),
           ...(args.playerName ? { playerName: args.playerName } : {}),
+          ...(args.form ? { form: args.form, startForm: startFormOf(world, latestWorlds(), CARD_HISTORY) } : {}),
         });
         const db = ctx.db<typeof schema>();
         await db
@@ -457,6 +515,27 @@ export const roleplayActions = {
     },
   }),
 
+  roleplayEdit: defineAction({
+    description: "롤플레잉 화면: 플레이어가 직접 쓴 학생 메모·지도 표시와 가방에서 버린 물건을 저장합니다. 뮤즈를 깨우지 않습니다.",
+    request: z.object({
+      sessionId: z.string().min(1).max(64),
+      revision: z.number().int().min(0),
+      edit: playerEdit,
+    }),
+    response: screenResponse,
+    async handler(ctx, args) {
+      return answerScreen(async () => {
+        const store = sessionStore(ctx);
+        const session = await loadSession(store, args.sessionId);
+        const next = editSession(session, {
+          revision: args.revision, edit: completeEdit(args.edit), now: Date.now(), latestWorlds: latestWorlds(), cardHistory: CARD_HISTORY,
+        });
+        if (!(await commitSession(store, session, next))) throw new Error(EDIT_CONFLICT);
+        return screenView(next);
+      });
+    },
+  }),
+
   roleplayRemove: defineAction({
     description: "롤플레잉 화면: 저장된 이야기를 지웁니다.",
     request: z.object({ sessionId: z.string().min(1).max(64) }),
@@ -505,7 +584,7 @@ export const roleplayActions = {
 
   roleplaySubmit: defineAction({
     description:
-      "뮤즈 에이전트 전용: 롤플레잉의 한 턴 답을 저장합니다. segments는 kind(narration/speech), speaker, display(한국어), voice(일본어 대사 또는 null), expression, motion을 가집니다. status가 invalid이면 저장하지 않았으니 problems를 고쳐 다시 부릅니다. narrateDeadSpeakers로 사망자 대사를 무음의 회상으로 바꿀 수 있습니다.",
+      "뮤즈 에이전트 전용: 롤플레잉의 한 턴 답을 저장합니다. segments는 kind(narration/speech), speaker, display(한국어), voice(일본어 대사 또는 null), expression, motion을 가지고, 지시문이 속마음을 허락한 이야기에서만 speech에 thought(화면에 가려 두는 한 줄)를 더합니다. status가 invalid이면 저장하지 않았으니 problems를 고쳐 다시 부릅니다. narrateDeadSpeakers로 사망자 대사를 무음의 회상으로 바꿀 수 있습니다.",
     request: z.object({
       sessionId: z.string().min(1).max(64),
       revision: z.number().int().min(0),
@@ -537,6 +616,7 @@ export const roleplayActions = {
       }
       const result = applyActorReply(session, {
         revision: args.revision, reply, now: Date.now(), random: Math.random, narrateDeadSpeakers: args.narrateDeadSpeakers,
+        latestWorlds: latestWorlds(), cardHistory: CARD_HISTORY,
       });
       if (result.status === "invalid") {
         return submitResult("invalid", { problems: result.problems ?? [result.session.problem ?? "답을 처리하지 못했습니다."] });
@@ -544,8 +624,7 @@ export const roleplayActions = {
       if (result.status !== "applied" || !(await commitSession(store, session, result.session))) return submitResult("stale");
       const savedSegments = lastTurn(result.session).segments;
       return submitResult("applied", {
-        speakInput: speakInputFor(reply.segments.map((segment, index) =>
-          savedSegments[index]?.kind === "speech" ? segment : { voice: null })),
+        speakInput: speakInputFor(savedSegments),
         rejected: result.rejected.map((item) => `${item.text} (${item.reason})`),
       });
     },

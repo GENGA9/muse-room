@@ -1,10 +1,12 @@
 // @ts-nocheck
 import { createElement } from "../desktop/dom";
 import { getTextSize } from "../home/text-size";
+import { connectActionInput } from "./action-input";
 import { createRoleplayArt, type RoleplayArt } from "./art";
 import type { RoleplayApi, Segment, SessionSummary, SessionView, Stat, Turn, WorldSummary } from "./contract";
 import { RoleplayController, type RoleplaySnapshot, segmentKey } from "./controller";
-import { extractCardCoverArt, resolveWorldCover, type WorldCoverArt } from "./cover";
+import { extractCardCoverArt, type WorldCoverArt } from "./cover";
+import { createCoverElement } from "./cover-view";
 import { formatChangeText } from "./format-value";
 import { createIcon } from "./icons";
 import { prepareImport } from "./import-file";
@@ -12,19 +14,17 @@ import { createPageRuler, type PageLayout } from "./page-ruler";
 import { plainText, renderBlocks, renderMarkdown } from "./markdown";
 import { createMusicPlayer, type MusicPlayerOptions } from "./music";
 import { createMusicControl } from "./music-control";
-import {
-  formatRelativeTime,
-  formatTurnCount,
-  isSafeCoverUrl,
-  shouldSubmitOnKeyDown,
-  validateImportFile,
-} from "./security";
+import { createReadingView, type ReadingView } from "./reading/reading-view";
+import { getStoryView, rememberStoryView, type StoryViewName } from "./reading/view-choice";
+import { formatRelativeTime, formatTurnCount, isSafeCoverUrl, validateImportFile } from "./security";
 import { type BackdropSource, createBackdrop, createFigure, type StageTools } from "./stage-view";
+import { createStartScreen } from "./start-screen";
 import { renderStatusPanel, summarizeStats } from "./stats-view";
 import { fitChoices, fitPills } from "./story-fit";
 import { createTextSizeControl } from "./text-size-control";
 import { TypewriterManager } from "./typewriter";
 import { buildScenePages, pageLimitForWidth, paginate, type ScenePage, SceneReader } from "./vn";
+import { appendAddedMark, appendAuthor, createWarningList } from "./world-notes";
 import "./roleplay.css";
 
 export interface RoleplayPanelOptions {
@@ -45,65 +45,6 @@ export interface RoleplayPanel {
   open(): void;
   close(): void;
   dispose(): void;
-}
-
-function createCoverElement(
-  world: WorldSummary,
-  art: RoleplayArt,
-  className: string,
-  extraArt?: WorldCoverArt | null,
-): HTMLElement {
-  const frame = createElement("div", { className });
-  const resolved = resolveWorldCover(world, art, extraArt);
-  if (resolved.kind === "image") {
-    const behind = createElement("img", { className: "rp-cover-behind", src: resolved.src, alt: "" });
-    behind.setAttribute("aria-hidden", "true");
-    const img = createElement("img", { className: "rp-cover-img", src: resolved.src, alt: "" });
-    behind.loading = "lazy";
-    img.loading = "lazy";
-    frame.append(behind, img);
-    return frame;
-  }
-  if (resolved.kind === "composite") {
-    frame.classList.add("rp-cover-composite");
-    const bg = createElement("img", { className: "rp-cover-bg", src: resolved.background, alt: "" });
-    const actor = createElement("img", { className: "rp-cover-actor", src: resolved.portrait, alt: "" });
-    bg.loading = "lazy";
-    actor.loading = "lazy";
-    frame.append(bg, actor);
-    return frame;
-  }
-  if (resolved.kind === "background") {
-    frame.classList.add("rp-cover-scene");
-    const bg = createElement("img", { className: "rp-cover-bg", src: resolved.background, alt: "" });
-    bg.loading = "lazy";
-    frame.append(bg);
-    return frame;
-  }
-  if (resolved.kind === "portrait") {
-    frame.classList.add("rp-cover-portrait");
-    const actor = createElement("img", { className: "rp-cover-actor", src: resolved.portrait, alt: "" });
-    actor.loading = "lazy";
-    frame.append(actor);
-    return frame;
-  }
-  frame.classList.add("rp-cover-fallback");
-  const emblem = createElement("span", { className: "rp-cover-emblem" });
-  emblem.append(createIcon("book"));
-  const label = createElement("span", {
-    className: "rp-cover-initial",
-    textContent: resolved.title,
-  });
-  frame.append(emblem, label);
-  return frame;
-}
-
-function createWarningList(warnings: readonly string[], open: boolean): HTMLElement {
-  const details = createElement("details", { className: "rp-warnings", open });
-  const list = createElement("ul");
-  list.append(...warnings.map((warning) => createElement("li", { textContent: warning })));
-  details.append(createElement("summary", { textContent: `가져오면서 빼거나 바꾼 항목 ${warnings.length}건` }), list);
-  return details;
 }
 
 function createCloseButton(label: string, onClick: () => void): HTMLButtonElement {
@@ -128,12 +69,8 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   let shownPageKey: string | null = null;
   let figureReplyKey: string | null = null;
   let figurePageKey: string | null = null;
-  let selectedGreetingId = "";
-  let playerNameDraft = "";
-  let lastWorldIdForStart: string | null = null;
   let lastSessionId: string | null = null;
   let lastRenderedTurnCount = 0;
-  let composing = false;
   let composeOpen = false;
   let restoreActionFocus = false;
   let lastChoiceTurnKey = "";
@@ -144,6 +81,10 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   let lastLayoutKey = "";
   let shownPage: { turnId: number; seq: number | null; layoutKey: string } | null = null;
   let choicesStride: number | null = null;
+  let reading: ReadingView | null = null;
+  let shownScreen = "";
+  let switchingView = false;
+  let storyView = getStoryView();
   const playableTurns = new Set<string>();
   const importedCoverArt = new Map<string, WorldCoverArt>();
 
@@ -200,41 +141,13 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   lobbyScroll.append(lobbyNotice, lobbyWarnings, lobbyError, sessionsSection, worldsSection);
   lobbyScreen.append(lobbyHeader, lobbyScroll);
 
-  const startScreen = createElement("section", { className: "rp-screen rp-start", hidden: true, tabIndex: -1 });
-  const startHeader = createElement("header", { className: "rp-header" });
-  const startBackBtn = createElement("button", { type: "button", className: "rp-icon-btn", ariaLabel: "목록으로" });
-  startBackBtn.append(createIcon("back"), createElement("span", { textContent: "목록으로" }));
-  const startHeaderTitle = createElement("h2", { className: "rp-title", textContent: "이야기 시작" });
-  startHeader.append(startBackBtn, startHeaderTitle, ...headerAccessory(), ...exitButtons());
-
-  const startScroll = createElement("div", { className: "rp-scroll rp-start-body" });
-  const startHero = createElement("div", { className: "rp-start-hero" });
-  const startError = createElement("p", { className: "rp-banner rp-banner-error", hidden: true });
-  startError.setAttribute("role", "alert");
-  const startForm = createElement("form", { className: "rp-start-form" });
-  const greetingFieldset = createElement("fieldset", { className: "rp-fieldset" });
-  const greetingLegend = createElement("legend", { textContent: "시작 장면" });
-  const greetingList = createElement("div", { className: "rp-greeting-list" });
-  greetingFieldset.append(greetingLegend, greetingList);
-
-  const nameLabel = createElement("label", { className: "rp-field-label" });
-  nameLabel.append(createElement("span", { textContent: "부를 이름" }));
-  const playerNameInput = createElement("input", {
-    type: "text",
-    className: "rp-input",
-    maxLength: 40,
-    placeholder: "부를 이름을 적어 주세요",
-    autocomplete: "off",
+  const startScreen = createStartScreen({
+    art,
+    coverArt: (worldId) => importedCoverArt.get(worldId),
+    headerExtras: () => [...headerAccessory(), ...exitButtons()],
+    onBack: () => controller.showLobby(),
+    onStart: (input) => void controller.startWorld(input),
   });
-  nameLabel.append(playerNameInput);
-
-  const startActions = createElement("div", { className: "rp-start-actions" });
-  const startCancelBtn = createElement("button", { type: "button", className: "rp-btn rp-btn-secondary", textContent: "취소" });
-  const startSubmitBtn = createElement("button", { type: "submit", className: "rp-btn rp-btn-primary", textContent: "이야기 시작" });
-  startActions.append(startCancelBtn, startSubmitBtn);
-  startForm.append(greetingFieldset, nameLabel, startError, startActions);
-  startScroll.append(startHero, startForm);
-  startScreen.append(startHeader, startScroll);
 
   const storyScreen = createElement("section", { className: "rp-screen rp-story", hidden: true, tabIndex: -1 });
   const backdropHost = createElement("div", { className: "rp-backdrop" });
@@ -250,7 +163,9 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   storyTitleGroup.append(storyTitle, storyMeta);
   const logButton = createElement("button", { type: "button", className: "rp-icon-btn rp-sheet-toggle rp-log-toggle", textContent: "기록" });
   const statusButton = createElement("button", { type: "button", className: "rp-icon-btn rp-sheet-toggle rp-status-toggle", textContent: "상태창" });
-  storyHeader.append(storyBackBtn, storyTitleGroup, logButton, statusButton, ...headerAccessory(), ...exitButtons());
+  const readingButton = createElement("button", { type: "button", className: "rp-icon-btn rp-to-reading", ariaLabel: "읽기 보기", hidden: true });
+  readingButton.append(createElement("span", { textContent: "읽기" }), createElement("span", { className: "rp-to-reading-rest", textContent: " 보기" }));
+  storyHeader.append(storyBackBtn, storyTitleGroup, readingButton, logButton, statusButton, ...headerAccessory(), ...exitButtons());
 
   const hud = createElement("button", { type: "button", className: "rp-hud", ariaLabel: "상태창 열기" });
 
@@ -340,7 +255,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
 
   storyScreen.append(backdropHost, storyHeader, hud, stageArea, talk, logSheet, statusSheet);
 
-  root.append(lobbyScreen, startScreen, storyScreen);
+  root.append(lobbyScreen, startScreen.element, storyScreen);
   const ruler = createPageRuler(talk);
 
   function pageLayout(): PageLayout {
@@ -350,8 +265,43 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     return { key: String(limit), split: (text) => paginate(text, limit) };
   }
 
+  function readingView(): ReadingView {
+    if (reading) return reading;
+    reading = createReadingView({
+      art,
+      stage: options.stage,
+      perform: options.onSegment,
+      interrupt: () => options.onInterrupt?.(),
+      createHeaderAccessory: options.createHeaderAccessory,
+      onExit: options.onExit,
+      actions: {
+        send: (text, fromDraft) => void controller.sendAction(text, fromDraft),
+        draft: (text) => controller.setDraft(text),
+        retry: () => void controller.retrySession(),
+        rewind: (turnId) => void controller.rewindToTurn(turnId),
+        leave: () => controller.showLobby(),
+        showScene: () => switchView("scene"),
+        edit: options.api.edit ? (change) => controller.editStory(change) : undefined,
+      },
+    });
+    root.append(reading.element);
+    if (opened) reading.open();
+    return reading;
+  }
+
+  function switchView(view: StoryViewName): void {
+    stopVoice();
+    storyView = view;
+    rememberStoryView(view);
+    openSheet = null;
+    switchingView = true;
+    render(controller.getSnapshot());
+    switchingView = false;
+  }
+
   function stopVoice(): void {
     activeVoiceKey = null;
+    reading?.silence();
     options.onInterrupt?.();
   }
 
@@ -416,24 +366,6 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       });
   });
 
-  startBackBtn.addEventListener("click", () => controller.showLobby());
-  startCancelBtn.addEventListener("click", () => controller.showLobby());
-  playerNameInput.addEventListener("input", () => {
-    playerNameDraft = playerNameInput.value;
-  });
-  startForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const world = controller.getSnapshot().selectedWorld;
-    if (!world) return;
-    const greetingId = selectedGreetingId || world.greetings[0]?.id;
-    const playerName = playerNameInput.value.trim();
-    void controller.startWorld({
-      worldId: world.id,
-      ...(greetingId ? { greetingId } : {}),
-      ...(playerName ? { playerName } : {}),
-    });
-  });
-
   storyBackBtn.addEventListener("click", () => {
     openTurnMenuId = null;
     confirmingRewindTurnId = null;
@@ -441,6 +373,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     controller.showLobby();
   });
 
+  readingButton.addEventListener("click", () => switchView("reading"));
   logButton.addEventListener("click", () => showSheet(openSheet === "log" ? null : "log"));
   statusButton.addEventListener("click", () => showSheet(openSheet === "status" ? null : "status"));
   hud.addEventListener("click", () => showSheet(openSheet === "status" ? null : "status"));
@@ -495,44 +428,13 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     render(controller.getSnapshot());
   });
 
-  actionInput.addEventListener("compositionstart", () => {
-    composing = true;
+  connectActionInput({ form: inputForm, input: actionInput, sendButton }, {
+    onDraft: (text) => controller.setDraft(text),
+    onSubmit: (text) => {
+      composeOpen = false;
+      void controller.sendAction(text, true);
+    },
   });
-  actionInput.addEventListener("compositionend", () => {
-    composing = false;
-  });
-  actionInput.addEventListener("input", () => {
-    controller.setDraft(actionInput.value);
-  });
-  sendButton.addEventListener("mousedown", (event) => {
-    if (document.activeElement === actionInput) event.preventDefault();
-  });
-  actionInput.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
-    if (!shouldSubmitOnKeyDown(event, composing)) {
-      if (composing || event.isComposing || event.keyCode === 229) {
-        event.preventDefault();
-      }
-      return;
-    }
-    event.preventDefault();
-    void submitDraft();
-  });
-
-  inputForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    if (composing) return;
-    void submitDraft();
-  });
-
-  async function submitDraft(): Promise<void> {
-    if (composing) return;
-    const text = actionInput.value.trim();
-    if (!text) return;
-    composeOpen = false;
-    controller.setDraft(actionInput.value);
-    await controller.sendAction(text, true);
-  }
 
   function showSheet(sheet: "log" | "status" | null): void {
     openSheet = sheet;
@@ -618,16 +520,6 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     return card;
   }
 
-  function appendAuthor(parent: HTMLElement, world: WorldSummary, className: string): void {
-    const author = world.author?.trim();
-    if (!author) return;
-    parent.append(createElement("p", { className, textContent: author }));
-  }
-
-  function appendAddedMark(parent: HTMLElement, world: WorldSummary): void {
-    if (world.addedByUser) parent.append(createElement("span", { className: "rp-added-mark", textContent: "내가 추가한 카드" }));
-  }
-
   function renderWorldCard(world: WorldSummary): HTMLElement {
     const card = createElement("button", { type: "button", className: "rp-world-card" });
     const cover = createCoverElement(world, art, "rp-world-cover", importedCoverArt.get(world.id));
@@ -680,61 +572,6 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     } else {
       worldsGrid.replaceChildren(...snapshot.worlds.map((world) => renderWorldCard(world)));
     }
-  }
-
-  function renderStart(snapshot: RoleplaySnapshot): void {
-    const world = snapshot.selectedWorld;
-    if (!world) return;
-
-    if (lastWorldIdForStart !== world.id) {
-      lastWorldIdForStart = world.id;
-      selectedGreetingId = world.greetings[0]?.id ?? "";
-      playerNameInput.value = playerNameDraft;
-    }
-
-    const cover = createCoverElement(world, art, "rp-start-cover", importedCoverArt.get(world.id));
-    const detail = createElement("div", { className: "rp-start-detail" });
-    appendAddedMark(detail, world);
-    detail.append(
-      createElement("h3", { className: "rp-start-world-name", textContent: world.name }),
-      createElement("p", { className: "rp-start-world-desc", textContent: world.description }),
-    );
-    appendAuthor(detail, world, "rp-start-world-desc");
-    if (world.tags.length > 0) {
-      const tags = createElement("div", { className: "rp-tag-list" });
-      for (const tag of world.tags) {
-        tags.append(createElement("span", { className: "rp-tag", textContent: tag }));
-      }
-      detail.append(tags);
-    }
-    if (world.warnings?.length) detail.append(createWarningList(world.warnings, false));
-    startHero.replaceChildren(cover, detail);
-
-    if (world.greetings.length === 0) {
-      greetingList.replaceChildren(createElement("p", { className: "rp-empty-inline", textContent: "기본 시작 장면으로 진행해요." }));
-    } else {
-      greetingList.replaceChildren(
-        ...world.greetings.map((greeting) => {
-          const label = createElement("label", { className: "rp-greeting-option" });
-          const radio = createElement("input", {
-            type: "radio",
-            name: "rp-greeting",
-            value: greeting.id,
-            checked: selectedGreetingId === greeting.id,
-          });
-          radio.addEventListener("change", () => {
-            if (radio.checked) selectedGreetingId = greeting.id;
-          });
-          label.append(radio, createElement("span", { textContent: greeting.title }));
-          return label;
-        }),
-      );
-    }
-
-    startError.hidden = !snapshot.error;
-    startError.textContent = snapshot.error ?? "";
-    startSubmitBtn.disabled = snapshot.starting;
-    startSubmitBtn.textContent = snapshot.starting ? "시작하는 중…" : "이야기 시작";
   }
 
   function renderTurn(
@@ -963,6 +800,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     }
     const fresh =
       !relaidOut &&
+      !switchingView &&
       page.kind === "speech" &&
       page.seq !== null &&
       (session.turns.at(-1)?.playerText ?? null) !== null &&
@@ -980,6 +818,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     const turnKey = `${session.id}:${page.turnId}`;
     if (!playableTurns.has(turnKey)) return;
     const targetKey = `${turnKey}:${page.seq}`;
+    if (switchingView) closedVoiceKey = targetKey;
     if (targetKey === activeVoiceKey || targetKey === closedVoiceKey) return;
     closedVoiceKey = null;
     if (activeVoiceKey !== null) options.onInterrupt?.();
@@ -1040,6 +879,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       closedVoiceKey = null;
     }
 
+    readingButton.hidden = !session.panels;
     const location = session.location?.name;
     storyTitle.textContent = session.world.name;
     storyMeta.textContent = [formatTurnCount(session.turns.length - 1), ...(location ? [location] : [])].join(" · ");
@@ -1166,26 +1006,33 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   }
 
   function render(snapshot: RoleplaySnapshot): void {
-    const screenChanged = root.dataset.screen !== snapshot.screen;
+    const session = snapshot.screen === "story" ? snapshot.session : null;
+    const panels = storyView === "reading" ? session?.panels : undefined;
+    const nextScreen = panels ? "reading" : snapshot.screen;
+    const screenChanged = shownScreen !== nextScreen;
     if (screenChanged) restoreActionFocus = false;
+    shownScreen = nextScreen;
     root.dataset.screen = snapshot.screen;
-    lobbyScreen.hidden = snapshot.screen !== "lobby";
-    startScreen.hidden = snapshot.screen !== "start";
-    storyScreen.hidden = snapshot.screen !== "story";
+    lobbyScreen.hidden = nextScreen !== "lobby";
+    startScreen.element.hidden = nextScreen !== "start";
+    storyScreen.hidden = nextScreen !== "story";
 
-    if (snapshot.screen !== "story" || !snapshot.session) clearFigure();
-    if (snapshot.screen === "lobby") {
-      renderLobby(snapshot);
-    } else if (snapshot.screen === "start") {
-      renderStart(snapshot);
+    if (nextScreen !== "story" || !session) clearFigure();
+    if (session && panels) {
+      const view = readingView();
+      if (view.element.hidden) view.enter(switchingView);
+      view.render(snapshot, session, panels);
     } else {
-      renderStory(snapshot);
+      reading?.leave();
+      if (snapshot.screen === "lobby") renderLobby(snapshot);
+      else if (snapshot.screen === "start") startScreen.render(snapshot);
+      else renderStory(snapshot);
     }
     syncMusic(snapshot);
-    setImmersive(snapshot.screen === "story" && snapshot.session !== null);
+    setImmersive(session !== null);
     if (opened && screenChanged) {
-      const screen = snapshot.screen === "lobby" ? lobbyScreen : snapshot.screen === "start" ? startScreen : storyScreen;
-      screen.focus({ preventScroll: true });
+      const screens: Record<string, HTMLElement | undefined> = { lobby: lobbyScreen, start: startScreen.element, reading: reading?.element };
+      (screens[nextScreen] ?? storyScreen).focus({ preventScroll: true });
     }
   }
 
@@ -1204,7 +1051,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   let resizeObserver: ResizeObserver | null = null;
   if (typeof ResizeObserver === "function") {
     resizeObserver = new ResizeObserver(() => {
-      if (controller.getSnapshot().screen !== "story") return;
+      if (storyScreen.hidden) return;
       if (pageLayout().key !== lastLayoutKey) {
         render(controller.getSnapshot());
       } else {
@@ -1215,7 +1062,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   }
   const onVisualViewportResize = () => fitStory();
   const renderStoryAgain = () => {
-    if (!disposed && controller.getSnapshot().screen === "story") render(controller.getSnapshot());
+    if (!disposed && !storyScreen.hidden) render(controller.getSnapshot());
   };
   void document.fonts?.ready.then(() => {
     ruler.forget();
@@ -1232,6 +1079,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       opened = true;
       textSizeControl.connect(renderStoryAgain);
       musicControl?.connect();
+      reading?.open();
       controller.open();
       syncMusic(controller.getSnapshot());
     },
@@ -1240,6 +1088,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       opened = false;
       textSizeControl.disconnect();
       musicControl?.disconnect();
+      reading?.close();
       restoreActionFocus = false;
       clearFigure();
       typewriter.revealAll();
@@ -1257,6 +1106,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
       visualViewport?.removeEventListener("resize", onVisualViewportResize);
       typewriter.dispose();
       controller.dispose();
+      reading?.dispose();
       backdrop.clear();
       setImmersive(false);
     },
