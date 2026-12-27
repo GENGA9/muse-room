@@ -1,14 +1,15 @@
 import type { SessionSummary, SessionView, Stat, StatChange } from '../contract';
 import type { EngineValue, GameState, RuleState } from '../vendor/yumina-engine/engine.js';
 import { GameStateManager, isAiReadable } from '../vendor/yumina-engine/engine.js';
-import { latestCard, withLatestCover } from './catalog';
+import { latestPictures, type LatestPictures } from './catalog';
+import type { CardHistory } from './fingerprint';
 import { withCheckpointChanges, withWholeCheckpoints } from './checkpoint-changes';
 import { copy, MAX_TEXT, parseJson, record } from './data';
 import { runEngine } from './engine';
 import type { RejectedDirective } from './engine';
 import {
   buildPresentedStats, formatPresentedChange, resolveInitialLocation, resolveNextLocation,
-  mergePortraitCharacters, placeNameOf, presentSavedChanges, resolveLatestSessionLocation,
+  placeNameOf, presentSavedChanges,
   resolveSegmentPortraits, resolveSessionLocation,
 } from './presentation';
 import { parseActorReply, parseChoices, parseSegments } from './reply';
@@ -385,30 +386,32 @@ function portraitFields([picked, ...fallbacks]: string[]) {
   return { portrait: picked ?? null, ...(fallbacks.length ? { portraitFallbacks: fallbacks } : {}) };
 }
 
-export function viewSessionWithLatestArt(session: RoleplaySession, worlds: readonly RoleplayWorld[]): SessionView {
+export function viewSessionWithLatestArt(
+  session: RoleplaySession,
+  worlds: readonly RoleplayWorld[],
+  history?: CardHistory,
+): SessionView {
   try {
-    const latest = latestCard(session.world.definition, worlds);
-    if (latest) return renderSession(session, latest);
+    return renderSession(session, latestPictures(session.world, worlds, history));
   } catch {
     return viewSession(session);
   }
-  return viewSession(session);
 }
 
 export function viewSession(session: RoleplaySession): SessionView {
   return renderSession(session);
 }
 
-function renderSession(session: RoleplaySession, latest?: RoleplayWorld): SessionView {
+function renderSession(session: RoleplaySession, latest?: LatestPictures): SessionView {
   const presentation = session.world.presentation;
   const checkpoint = lastTurn(session).checkpoint;
   const location = latest
-    ? resolveLatestSessionLocation(presentation, latest.presentation, checkpoint.variables, checkpoint.location, session.greetingId)
+    ? latest.locationAt(checkpoint.variables, checkpoint.location, session.greetingId)
     : resolveSessionLocation(presentation, checkpoint.variables, checkpoint.location);
-  const portraits = mergePortraitCharacters(presentation, latest?.presentation);
+  const portraits = latest ? latest.characters : presentation;
   const world = summarizeWorld(session.world);
   return {
-    id: session.id, world: latest ? withLatestCover(world, latest) : world, revision: session.revision,
+    id: session.id, world: latest?.covered(world) ?? world, revision: session.revision,
     state: session.problem !== null ? 'failed' : session.pending ? 'waiting' : 'idle',
     problem: session.problem, pendingText: session.pending?.text ?? null,
     playerName: session.playerName,

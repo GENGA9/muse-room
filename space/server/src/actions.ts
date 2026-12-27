@@ -13,6 +13,7 @@ import {
   MAX_TURN_ATTACHMENTS,
 } from "./attachments";
 import { roleplayActions } from "./roleplay-actions";
+import { addedCardActions } from "./roleplay-added-cards";
 import { routineActions } from "./routines";
 import * as schema from "./schema";
 import {
@@ -647,6 +648,7 @@ async function wakeForVoice(ctx: Ctx, before: string | undefined, now: number): 
 
 export const Actions = {
   ...roleplayActions,
+  ...addedCardActions,
   ...attachmentActions,
   ...routineActions,
 

@@ -1748,6 +1748,28 @@ button {
   word-break: keep-all;
 }
 
+.trial-addresses {
+  width: 100%;
+  font-size: 0.92rem;
+  border-collapse: collapse;
+}
+
+.trial-addresses caption {
+  padding-bottom: 0.3rem;
+  text-align: left;
+}
+
+.trial-addresses :is(th, td) {
+  padding: 0.35rem 0.5rem;
+  font-weight: 400;
+  text-align: left;
+  border: 1px solid var(--muse-ui-field-line);
+}
+
+.trial-addresses :is(td, [scope="col"]) {
+  font-weight: 700;
+}
+
 .trial-marks label {
   display: flex;
   align-items: center;

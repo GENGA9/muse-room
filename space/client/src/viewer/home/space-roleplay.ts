@@ -2,6 +2,7 @@
 import { EXPRESSION_NAMES } from "../expressions";
 import { MOTION_NAMES } from "../motions";
 import { createRoleplayArt, type RoleplayArtFiles } from "../roleplay/art";
+import { createAddedPictures, type AddedPictureActions } from "./added-pictures";
 import { fitImportRequest, type ImportRequest } from "../roleplay/import-file";
 import type { RoleplayApi, Segment, SessionSummary, SessionView, Turn, WorldSummary } from "../roleplay/contract";
 import type { RoomRoleplay, RoomScene, RoomSceneCue } from "./room-transport";
@@ -11,7 +12,7 @@ export interface SpaceScreenResult {
   json: string | null;
 }
 
-export interface SpaceRoleplayActions {
+export interface SpaceRoleplayActions extends AddedPictureActions {
   roleplayListWorlds(args: Record<string, never>): Promise<SpaceScreenResult>;
   roleplayListSessions(args: Record<string, never>): Promise<SpaceScreenResult>;
   roleplayStart(args: { worldId: string; greetingId?: string; playerName?: string }): Promise<SpaceScreenResult>;
@@ -221,9 +222,11 @@ export function createSpaceRoleplay(actions: SpaceRoleplayActions, host: SceneHo
     );
   };
 
+  const pictures = createAddedPictures(actions, createRoleplayArt(artFiles));
+
   return {
-    api: createSpaceRoleplayApi(actions),
-    art: createRoleplayArt(artFiles),
+    api: pictures.withPictures(createSpaceRoleplayApi(actions)),
+    art: pictures.art,
     perform,
     stop() {
       generation += 1;

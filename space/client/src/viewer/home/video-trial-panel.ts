@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { createElement } from "../desktop/dom";
 import type { TrialResult } from "./video-trial";
-import { describeTrial, type TrialDevice, verdictOf } from "./video-trial-report";
+import { ADDRESS_NAMES, ADDRESS_ROWS, compareAddresses, describeTrial, type TrialDevice, verdictOf } from "./video-trial-report";
 import { type TrialId, TRIALS } from "./video-trial-verdict";
 
 export class TrialBar {
@@ -38,6 +38,7 @@ export class TrialReport {
   readonly element = createElement("div", { className: "trial-report" });
   private readonly note = createElement("p", { className: "hint" });
   private readonly verdict = createElement("p", { className: "trial-verdict" });
+  private readonly addresses = createElement("table", { className: "trial-addresses", hidden: true });
   private readonly marks = createElement("div", { className: "trial-marks" });
   private readonly text = createElement("textarea", { readOnly: true, rows: 10, ariaLabel: "영상 시험 결과" });
   private readonly copyNote = createElement("span", { className: "hint" });
@@ -54,7 +55,7 @@ export class TrialReport {
     for (const line of [this.note, this.copyNote, this.verdict]) line.setAttribute("role", "status");
     const controls = createElement("div", { className: "trial-controls" });
     controls.append(copy, this.copyNote);
-    this.outcome.append(this.verdict, this.marks, controls, this.text);
+    this.outcome.append(this.verdict, this.addresses, this.marks, controls, this.text);
     this.element.append(start, about, this.note, this.outcome);
     this.refresh();
   }
@@ -68,12 +69,29 @@ export class TrialReport {
     this.seen.clear();
     this.copyNote.textContent = "";
     this.outcome.hidden = false;
+    this.compare(result);
     this.listMarks(result);
     this.describe();
   }
 
   reveal(): void {
     this.outcome.scrollIntoView({ block: "start" });
+  }
+
+  private compare(result: TrialResult): void {
+    const pair = compareAddresses(result);
+    this.addresses.hidden = pair === null;
+    if (!pair) return this.addresses.replaceChildren();
+    const row = (name: string, cells: HTMLElement[]) => {
+      const line = createElement("tr");
+      line.append(createElement("th", { scope: "row", textContent: name }), ...cells);
+      return line;
+    };
+    this.addresses.replaceChildren(
+      createElement("caption", { textContent: "같은 영상을 두 가지로 재생한 결과" }),
+      row("", pair.map(({ id }) => createElement("th", { scope: "col", textContent: `${TRIALS[id].mark}. ${ADDRESS_NAMES[id]}` }))),
+      ...ADDRESS_ROWS.map(([name, read]) => row(name, pair.map((tally) => createElement("td", { textContent: read(tally) })))),
+    );
   }
 
   private listMarks({ runs }: TrialResult): void {

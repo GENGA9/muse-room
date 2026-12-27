@@ -85,6 +85,37 @@ export const contracts = definePrivilegedContracts({
     }),
     timeoutMs: 30_000,
   },
+  readRoleplayCard: {
+    request: z.object({
+      card: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/),
+    }),
+    response: z.object({
+      json: z.string().nullable(),
+      problem: z.string().nullable(),
+    }),
+    timeoutMs: 20_000,
+  },
+  listRoleplayPictures: {
+    request: z.object({}),
+    response: z.object({
+      backgrounds: z.array(z.string()),
+      portraits: z.array(z.string()),
+    }),
+    timeoutMs: 10_000,
+  },
+  readRoleplayPicture: {
+    request: z.object({
+      kind: z.enum(["backgrounds", "portraits"]),
+      id: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/),
+    }),
+    response: z.object({
+      found: z.boolean(),
+      type: z.string(),
+      data: z.string(),
+      problem: z.string().nullable(),
+    }),
+    timeoutMs: 20_000,
+  },
 });
 
 function readOptionalText(filePath: string): string | null {
@@ -204,6 +235,25 @@ function isMp4(content: Buffer): boolean {
   return content.toString("latin1", 4, 8) === "ftyp";
 }
 
+const MAX_CARD_BYTES = 2 * 1024 * 1024;
+const ROLEPLAY_PICTURE = /^([a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)\.(?:png|jpeg|jpg|webp)$/;
+
+const roleplayPictures = (kind: string) => join(process.cwd(), "shared", "roleplay-art", kind);
+
+function roleplayPictureIds(kind: string): string[] {
+  return filesIn(roleplayPictures(kind)).flatMap((name) => ROLEPLAY_PICTURE.exec(name)?.[1] ?? []);
+}
+
+function readPictureFile(directory: string, name: string) {
+  const file = MAID_PICTURE_TYPES.map((type) => join(directory, `${name}.${type}`)).find((path) => lstatSync(path, { throwIfNoEntry: false })?.isFile());
+  if (file === undefined) return noPicture("missing");
+  if (sizeOf(file) > MAX_PICTURE_BYTES) return noPicture("too-large");
+  const content = readFileSync(file);
+  const type = pictureType(content);
+  if (type === null) return noPicture("not-a-picture");
+  return { found: true, type, data: content.toString("base64"), problem: null };
+}
+
 const noPicture = (problem: string) => ({ found: false, type: "", data: "", problem });
 
 export const handlers = definePrivilegedHandlers(contracts, {
@@ -265,13 +315,7 @@ export const handlers = definePrivilegedHandlers(contracts, {
   },
 
   async readMaidPicture({ id, revision, scene }) {
-    const file = MAID_PICTURE_TYPES.map((type) => join(maidsDirectory(), id, revision, `${scene}.${type}`)).find((path) => lstatSync(path, { throwIfNoEntry: false })?.isFile());
-    if (file === undefined) return noPicture("missing");
-    if (sizeOf(file) > MAX_PICTURE_BYTES) return noPicture("too-large");
-    const content = readFileSync(file);
-    const type = pictureType(content);
-    if (type === null) return noPicture("not-a-picture");
-    return { found: true, type, data: content.toString("base64"), problem: null };
+    return readPictureFile(join(maidsDirectory(), id, revision), scene);
   },
 
   async readMaidClip({ id, pictures, scene, revision }) {
@@ -281,5 +325,20 @@ export const handlers = definePrivilegedHandlers(contracts, {
     const content = readFileSync(file);
     if (!isMp4(content)) return noPicture("not-a-video");
     return { found: true, type: "video/mp4", data: content.toString("base64"), problem: null };
+  },
+
+  async readRoleplayCard({ card }) {
+    const file = join(process.cwd(), "shared", "roleplay-cards", `${card}.json`);
+    if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) return { json: null, problem: "missing" };
+    if (sizeOf(file) > MAX_CARD_BYTES) return { json: null, problem: "too-large" };
+    return { json: readFileSync(file, "utf8").replace(/^\uFEFF/, ""), problem: null };
+  },
+
+  async listRoleplayPictures() {
+    return { backgrounds: roleplayPictureIds("backgrounds"), portraits: roleplayPictureIds("portraits") };
+  },
+
+  async readRoleplayPicture({ kind, id }) {
+    return readPictureFile(roleplayPictures(kind), id);
   },
 });

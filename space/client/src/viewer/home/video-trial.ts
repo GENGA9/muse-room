@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { createElement } from "../desktop/dom";
 import type { ShowRecord } from "./clip-player";
-import { type LineReading, probeLine } from "./video-trial-line";
+import { downloadWhole, type LineReading, probeLine } from "./video-trial-line";
 import { fillAhead, type FillReading, pause, playFor } from "./video-trial-meter";
 import { type GreetingReading, smoothnessOf, type TrialFacts, type TrialId, type TrialRun, TRIALS } from "./video-trial-verdict";
 
@@ -11,6 +11,7 @@ const SPARE_SECONDS = 0.3;
 const FILL_LIMIT_MS = 8000;
 const REFILL_LIMIT_MS = 5000;
 const SETTLE_MS = 400;
+const WARM_UP_MS = 600;
 const GREETING_WAIT_MS = 15_000;
 const GREETING_MS = 8000;
 const GREETING_CHECK_MS = 100;
@@ -95,7 +96,8 @@ export class VideoTrial {
 
   constructor(
     private readonly host: TrialHost,
-    private readonly probe: (url: string, signal: AbortSignal) => Promise<LineReading> = probeLine,
+    private readonly probe: (url: string, signal: AbortSignal, onWhole: (file: Blob) => void) => Promise<LineReading> = probeLine,
+    private readonly download: (url: string, signal: AbortSignal) => Promise<Blob | null> = downloadWhole,
   ) {}
 
   get underway(): boolean {
@@ -194,7 +196,8 @@ export class VideoTrial {
     if (found.greeting) found.greeting = { ...found.greeting, fps: room.fps };
     const file = room.phone ?? room.whole;
     host.onStage("영상 서버 속도를 재는 중");
-    found.line = await this.probe(file, signal);
+    let bytes: Blob | null = null;
+    found.line = await this.probe(file, signal, (whole) => (bytes = whole));
     host.onStage("시험할 영상을 받는 중");
     const fill = (found.fill = await this.load(video, file, room.phone !== null, FILL_LIMIT_MS, signal));
     const { duration } = video;
@@ -206,12 +209,37 @@ export class VideoTrial {
       return;
     }
     const play = (id: TrialId) => this.once(id, room, video, rest, signal);
+    await this.warmUp(room, video, signal);
     const rough = new Set<TrialId>();
     for (const id of FIRST_ROUND) if ((await play(id)) === "rough") rough.add(id);
     const repeats = rough.has("alone") ? REPEATS.alone! : FIRST_ROUND.flatMap((id) => (rough.has(id) ? (REPEATS[id] ?? []) : []));
     for (const id of repeats) await this.again(id, play);
+    await this.tryHeld(file, bytes, room, video, play, rough.has("alone"), signal);
     await this.tryWhole(room, video, rest, rough.has("alone"), signal);
+    host.onStage("영상을 주소로 다시 받는 중");
+    await this.load(video, file, room.phone !== null, REFILL_LIMIT_MS, signal);
+    await this.warmUp(room, video, signal);
     await play("alone");
+  }
+
+  private async tryHeld(url: string, known: Blob | null, room: TrialRoom, video: HTMLVideoElement, play: (id: TrialId) => Promise<string | null>, aloneIsRough: boolean, signal: AbortSignal): Promise<void> {
+    this.host.onStage("영상을 통째로 받는 중");
+    const bytes = known ?? (await this.download(url, signal));
+    signal.throwIfAborted();
+    if (!bytes) return void this.found.skipped.push("영상을 통째로 받지 못해 아는 건너뜀");
+    const address = URL.createObjectURL(bytes);
+    this.cleanings.push(() => URL.revokeObjectURL(address));
+    if (!this.covers(await this.load(video, address, room.phone !== null, REFILL_LIMIT_MS, signal))) {
+      this.found.skipped.push("통째로 받은 영상을 기기가 열지 못해 아는 건너뜀");
+      return;
+    }
+    await this.warmUp(room, video, signal);
+    await play("held");
+    if (aloneIsRough) await this.again("held", play);
+  }
+
+  private async warmUp(room: TrialRoom, video: HTMLVideoElement, signal: AbortSignal): Promise<void> {
+    await playFor(video, { ms: WARM_UP_MS, fps: room.fps, covered: true, countsPictures: false, signal });
   }
 
   private async tryWhole(room: TrialRoom, video: HTMLVideoElement, rest: HTMLVideoElement, aloneIsRough: boolean, signal: AbortSignal): Promise<void> {
@@ -220,8 +248,6 @@ export class VideoTrial {
     this.host.onStage("원본 영상을 받는 중");
     await this.load(video, room.whole, false, REFILL_LIMIT_MS, signal);
     if ((await play()) === "rough" && !aloneIsRough) await this.again("whole", play);
-    this.host.onStage("휴대폰용 영상을 다시 받는 중");
-    await this.load(video, room.phone, true, REFILL_LIMIT_MS, signal);
   }
 
   private async again(id: TrialId, play: (id: TrialId) => Promise<unknown>): Promise<void> {

@@ -11,6 +11,7 @@ export const TRIALS = {
   whole: { mark: "마", name: "원본 영상만" },
   voiced: { mark: "바", name: "가 + 음성" },
   unmeasured: { mark: "사", name: "가에서 화면 세기 끔" },
+  held: { mark: "아", name: "가를 통째로 받아 재생" },
 } as const;
 
 export type TrialId = keyof typeof TRIALS;
@@ -36,7 +37,7 @@ export interface TrialFacts {
   seen: ReadonlySet<TrialId>;
 }
 
-export type Cause = "refused" | "line" | "intake" | "supply" | "device" | "measuring" | "blur" | "panel" | "together" | "size" | "voice" | "start" | "unknown";
+export type Cause = "refused" | "line" | "intake" | "supply" | "device" | "address" | "measuring" | "blur" | "panel" | "together" | "size" | "voice" | "start" | "unknown";
 
 export interface Verdict {
   cause: Cause;
@@ -113,7 +114,7 @@ function ranDry({ greeting, runs }: TrialFacts): boolean {
   if (greeting && neverStarted(greeting)) return true;
   const supply = greeting?.show?.supply;
   if (greeting && isGreetingRough(greeting) && supply && supply.starved.ms >= STARVED_MS && supply.starved.ms > supply.choked.ms) return true;
-  return runs.some(({ id, reading }) => id !== "whole" && isStarved(reading));
+  return runs.some(({ id, reading }) => id !== "whole" && id !== "held" && isStarved(reading));
 }
 
 const filledSlowly = ({ fill }: TrialFacts): boolean => fill !== null && !fill.stoppedByDevice && fill.seconds < (fill.ms / 1000) * ENOUGH_SPEED;
@@ -136,7 +137,8 @@ const NAMED: Readonly<Record<Exclude<Cause, "unknown">, string>> = {
   line: "영상 데이터가 제때 오지 않습니다. 영상 서버에서 오는 속도가 이 영상에 모자랍니다.",
   intake: "영상 서버 속도는 충분한데 영상이 제때 쌓이지 않았습니다. 기기가 영상을 받아 두는 방식이나 그 순간의 속도 변화가 의심됩니다.",
   supply: "영상 데이터가 제때 쌓이지 않았습니다. 서버가 느린지 기기가 덜 받는지는 속도를 확실히 재지 못해 가리지 못했습니다.",
-  device: "영상 하나만 틀어도 끊깁니다. 데이터는 있었으니 기기가 영상을 풀거나 그리는 부담입니다.",
+  device: "영상 하나만 틀어도 끊기고, 통째로 받아 재생해도 끊깁니다. 영상 주소를 읽는 방식은 원인이 아니고, 기기가 영상을 풀거나 그리는 부담입니다.",
+  address: "주소로 바로 재생할 때만 끊기고, 같은 영상을 통째로 받아 재생하면 매끄럽습니다. 영상 주소를 읽는 방식이 원인입니다.",
   measuring: "그린 화면을 세는 우리 측정이 영상을 끊고 있습니다.",
   blur: "대사창의 흐림 효과가 영상을 끊습니다. 흐림을 끄면 매끄럽습니다.",
   panel: "대사창이 겹치면 끊깁니다. 흐림을 꺼도 같으니 흐림 때문은 아닙니다.",
@@ -146,11 +148,15 @@ const NAMED: Readonly<Record<Exclude<Cause, "unknown">, string>> = {
   start: "따로 틀면 모두 매끄럽고 실제 인사만 끊겼습니다. 인사를 시작하거나 다음 영상으로 넘어가는 과정이 의심됩니다.",
 };
 
+const DEVICE_WITHOUT_HELD = "영상 하나만 틀어도 끊깁니다. 데이터는 있었습니다. 통째로 받아 재생한 결과를 얻지 못했거나 애매해서, 기기의 부담인지 영상 주소를 읽는 방식인지는 가리지 못했습니다.";
+const ADDRESS_OF_APP = "주소로 바로 재생할 때만 끊기고, 같은 영상을 통째로 받아 재생하면 매끄럽습니다. 앱 전용 주소 읽기가 원인입니다.";
+
 const SHORT: Readonly<Partial<Record<Cause, string>>> = {
   line: "서버 속도가 모자람",
   intake: "기기가 덜 받아 둠",
   supply: "데이터가 늦게 쌓임",
   device: "영상 하나만으로도 끊김",
+  address: "영상 주소 읽기",
   measuring: "우리 측정",
   blur: "대사창 흐림",
   panel: "대사창",
@@ -161,6 +167,17 @@ const SHORT: Readonly<Partial<Record<Cause, string>>> = {
 
 const unknown = (reason: string): Verdict => ({ cause: "unknown", text: `모르겠음. ${reason}` });
 
+function textOf(cause: Exclude<Cause, "unknown">, { line }: TrialFacts, held: Finding): string {
+  if (cause === "device" && !isRough(held)) return DEVICE_WITHOUT_HELD;
+  const usesAppAddress = line?.origin !== undefined && !/^https?$/.test(line.origin.scheme);
+  return cause === "address" && usesAppAddress ? ADDRESS_OF_APP : NAMED[cause];
+}
+
+function causeOfRoughAlone(facts: TrialFacts, { held, unmeasured }: Record<TrialId, Finding>): Cause {
+  if (blamesMeasuring(facts, unmeasured)) return "measuring";
+  return isSmooth(held) && (held.repeated || facts.seen.has("alone")) ? "address" : "device";
+}
+
 export function judgeTrial(facts: TrialFacts): Verdict {
   const { greeting, runs, seen } = facts;
   if (runs.length > 0 && runs.every(({ reading }) => reading.refused !== null)) return { cause: "refused", text: NAMED.refused };
@@ -168,7 +185,7 @@ export function judgeTrial(facts: TrialFacts): Verdict {
   const { alone } = found;
   const dataCause = dataCauseOf(facts);
   const causes: Cause[] = dataCause ? [dataCause] : [];
-  if (isRough(alone)) causes.push(blamesMeasuring(facts, found.unmeasured) ? "measuring" : "device");
+  if (isRough(alone)) causes.push(causeOfRoughAlone(facts, found));
   if (isSmooth(alone)) {
     if (isRough(found.blurred) && isSmooth(found.clear) && (found.clear.repeated || seen.has("blurred"))) causes.push("blur");
     if (isRough(found.blurred) && isRough(found.clear)) causes.push("panel");
@@ -178,7 +195,7 @@ export function judgeTrial(facts: TrialFacts): Verdict {
   }
   if (causes.length === 1) {
     const [cause] = causes as [Exclude<Cause, "unknown">];
-    return { cause, text: NAMED[cause] };
+    return { cause, text: textOf(cause, facts, found.held) };
   }
   if (causes.length > 1) return unknown(`한 가지로 좁혀지지 않았습니다(${causes.map((cause) => SHORT[cause]).join(", ")}).`);
   if (alone.smoothness === null) return unknown("데이터를 다 받은 상태로 비교하지 못했습니다.");

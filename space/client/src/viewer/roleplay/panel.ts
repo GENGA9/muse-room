@@ -624,10 +624,15 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     parent.append(createElement("p", { className, textContent: author }));
   }
 
+  function appendAddedMark(parent: HTMLElement, world: WorldSummary): void {
+    if (world.addedByUser) parent.append(createElement("span", { className: "rp-added-mark", textContent: "내가 추가한 카드" }));
+  }
+
   function renderWorldCard(world: WorldSummary): HTMLElement {
     const card = createElement("button", { type: "button", className: "rp-world-card" });
     const cover = createCoverElement(world, art, "rp-world-cover", importedCoverArt.get(world.id));
     const info = createElement("div", { className: "rp-world-info" });
+    appendAddedMark(info, world);
     info.append(
       createElement("strong", { className: "rp-world-name", textContent: world.name }),
       createElement("p", { className: "rp-world-desc", textContent: world.description }),
@@ -689,6 +694,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
 
     const cover = createCoverElement(world, art, "rp-start-cover", importedCoverArt.get(world.id));
     const detail = createElement("div", { className: "rp-start-detail" });
+    appendAddedMark(detail, world);
     detail.append(
       createElement("h3", { className: "rp-start-world-name", textContent: world.name }),
       createElement("p", { className: "rp-start-world-desc", textContent: world.description }),

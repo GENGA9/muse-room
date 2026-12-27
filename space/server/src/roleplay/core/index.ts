@@ -1,4 +1,5 @@
 export * from './catalog';
+export * from './fingerprint';
 export * from './import';
 export * from './presentation';
 export * from './prompt';

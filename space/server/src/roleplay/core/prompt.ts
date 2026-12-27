@@ -1,9 +1,10 @@
 import { LorebookMatcher, PromptBuilder, filterEntriesByActiveWorldbooks, isAiReadable, isAiWritable } from '../vendor/yumina-engine/engine.js';
 import type { Entry, GameState, WorldDefinition } from '../vendor/yumina-engine/engine.js';
-import { latestCard } from './catalog';
+import { latestPictures } from './catalog';
+import type { CardHistory } from './fingerprint';
 import { withWorldbookSwitches } from './engine';
 import {
-  buildLocationPromptLine, mergePortraitCharacters, resolveLatestSessionLocation, resolvePresentationSpeaker,
+  buildLocationPromptLine, resolvePresentationSpeaker, resolveSessionLocation,
 } from './presentation';
 import type { PresentationCharacter } from './presentation';
 import { EXPRESSIONS, MOTIONS } from './reply';
@@ -47,17 +48,19 @@ function mentionsName(text: string, name: string): boolean {
   return new RegExp(`(?<![\\p{L}\\p{N}])${literal}${particle}(?![\\p{L}\\p{N}])`, 'iu').test(text);
 }
 
-function appearanceHints(session: RoleplaySession, worlds: readonly RoleplayWorld[]) {
+function appearanceHints(session: RoleplaySession, worlds: readonly RoleplayWorld[], history?: CardHistory) {
   const saved = session.world.presentation;
-  const latest = latestCard(session.world.definition, worlds)?.presentation;
-  const presentation = mergePortraitCharacters(saved, latest);
+  const latest = latestPictures(session.world, worlds, history);
+  const presentation = latest ? latest.characters : saved;
   const characters = presentation?.characters ?? [];
   const candidates = characters.filter(character =>
     character.appearance && (character.portrait || Object.keys(character.expressions ?? {}).length));
   if (!candidates.length) return [];
 
   const { checkpoint } = lastTurn(session);
-  const place = resolveLatestSessionLocation(saved, latest, checkpoint.variables, checkpoint.location, session.greetingId);
+  const place = latest
+    ? latest.locationAt(checkpoint.variables, checkpoint.location, session.greetingId)
+    : resolveSessionLocation(saved, checkpoint.variables, checkpoint.location);
   const mentionedIn = (text: string) => candidates.filter(character =>
     [character.name, ...(character.aliases ?? [])].some(name =>
       resolvePresentationSpeaker(presentation, name) === character && mentionsName(text, name)));
@@ -123,6 +126,7 @@ export function buildActorPrompt(session: RoleplaySession, options: {
   maxChars?: number;
   submitInstruction?: string;
   latestWorlds?: readonly RoleplayWorld[];
+  cardHistory?: CardHistory;
 } = {}): string {
   if (!session.pending || session.problem !== null) throw new Error('뮤즈에게 보낼 행동이 없습니다.');
   const max = options.maxChars ?? DEFAULT_PROMPT_MAX_CHARS;
@@ -130,7 +134,7 @@ export function buildActorPrompt(session: RoleplaySession, options: {
   const { definition } = session.world;
   const state = withWorldbookSwitches(definition, engineState(session), session.pending.text);
   const locationHint = buildLocationPromptLine(definition, state, session.world.presentation);
-  let appearances = appearanceHints(session, options.latestWorlds ?? []);
+  let appearances = appearanceHints(session, options.latestWorlds ?? [], options.cardHistory);
   const memory = lastTurn(session).checkpoint.memory;
   const recent = session.turns.filter(turn => turn.id > (memory?.through ?? -1)).slice(-16);
   const scanDepth = Math.min(8, definition.settings.lorebookScanDepth ?? 2);

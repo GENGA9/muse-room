@@ -141,7 +141,11 @@ export function importWorld(input: ImportSource, worldId: string): RoleplayWorld
 function readYuminaWorld(json: Record<string, unknown>, worldId: string): RoleplayWorld {
   const world = json['worldDefinition'] ?? json['world'] ?? json['definition'] ?? json;
   if (!record(world)) throw new Error('세계 정보를 읽을 수 없습니다.');
-  return validateWorld({ ...world, id: worldId }, { tags: strings(json['tags'] ?? world['customTags']) });
+  const cover = safeCover(json['cover']);
+  return validateWorld({ ...world, id: worldId }, {
+    tags: strings(json['tags'] ?? world['customTags']),
+    ...(cover !== null ? { cover } : {}),
+  });
 }
 
 function readWorld(input: ImportSource, worldId: string): RoleplayWorld {

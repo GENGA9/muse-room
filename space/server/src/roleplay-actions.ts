@@ -5,12 +5,16 @@ import {
   applyActorReply,
   beginTurn,
   buildActorPrompt,
+  CARD_HISTORY,
   commitSession,
   coverArtOf,
   failTurn,
   fogHarbor,
+  hasOwnPictures,
   importWorld,
   loadSession,
+  matchShipped,
+  namesakeOf,
   preferredStartWorld,
   visibleWorldSummaries,
   worldsFromCardPack,
@@ -19,11 +23,13 @@ import {
   retryTurn,
   rewindSession,
   serializeSession,
+  shippedStartId,
   startSession,
   summarizeSession,
   summarizeWorld,
   validateWorld,
   viewSessionWithLatestArt,
+  type ImportedCard,
   type RoleplaySession,
   type RoleplayWorld,
   type SessionStore,
@@ -48,7 +54,7 @@ function bundledWorlds(): readonly RoleplayWorld[] {
   return worldsFromCardPack(ROLEPLAY_CARD_PACK);
 }
 
-function latestWorlds(): readonly RoleplayWorld[] {
+export function latestWorlds(): readonly RoleplayWorld[] {
   return [...BUILTIN_WORLDS, ...bundledWorlds()];
 }
 
@@ -69,6 +75,21 @@ function summaryFromRow(row: WorldRow): WorldSummary {
   if (author && summary.coverArt) return summary;
   const saved = savedSummaryParts(row.json);
   return { ...saved, ...summary, ...(!author && saved.author ? { author: saved.author } : {}) };
+}
+
+export function worldFromRow(row: Pick<WorldRow, "json">): RoleplayWorld {
+  const saved = JSON.parse(row.json) as RoleplayWorld;
+  return validateWorld(saved.definition, saved);
+}
+
+function importedCard(row: WorldRow, shipped: readonly RoleplayWorld[]): ImportedCard {
+  const summary = summaryFromRow(row);
+  if (!namesakeOf({ ...summary, id: row.id }, shipped)) return { summary, world: null };
+  try {
+    return { summary, world: worldFromRow(row) };
+  } catch {
+    return { summary, world: null };
+  }
 }
 
 type SessionRow = typeof schema.roleplaySessions.$inferSelect;
@@ -132,7 +153,7 @@ function sessionStore(ctx: Ctx): SessionStore {
 }
 
 function screenView(session: RoleplaySession, now = Date.now()): SessionView {
-  const view = viewSessionWithLatestArt(session, latestWorlds());
+  const view = viewSessionWithLatestArt(session, latestWorlds(), CARD_HISTORY);
   return {
     ...view,
     overdue: view.state === "waiting" && now - session.updatedAt >= ROLEPLAY_REPLY_TIMEOUT_MS,
@@ -154,14 +175,20 @@ async function savedWorld(ctx: Ctx, worldId: string): Promise<RoleplayWorld | nu
   const db = ctx.db<typeof schema>();
   const [row] = await db.select().from(schema.roleplayWorlds).where(eq(schema.roleplayWorlds.id, worldId)).limit(1);
   if (!row) return null;
-  const saved = JSON.parse((row as WorldRow).json) as RoleplayWorld;
-  return validateWorld(saved.definition, saved);
+  return worldFromRow(row as WorldRow);
 }
 
 async function findWorld(ctx: Ctx, worldId: string): Promise<RoleplayWorld> {
-  const builtin = BUILTIN_WORLDS.find((world) => world.definition.id === worldId) ?? null;
-  const bundled = builtin ? null : (bundledWorlds().find((world) => world.definition.id === worldId) ?? null);
-  const saved = builtin ? null : await savedWorld(ctx, worldId);
+  const shippedId = shippedStartId(worldId);
+  const wanted = (world: RoleplayWorld) => world.definition.id === (shippedId ?? worldId);
+  const builtin = BUILTIN_WORLDS.find(wanted) ?? null;
+  const bundled = builtin ? null : (bundledWorlds().find(wanted) ?? null);
+  const shipped = builtin ?? bundled;
+  const saved = shippedId === null ? await savedWorld(ctx, worldId) : null;
+  if (saved && shipped) {
+    const match = matchShipped(saved, [shipped], CARD_HISTORY);
+    if (!match?.sameContent || hasOwnPictures(match, saved)) return saved;
+  }
   const hasSession = Boolean(bundled && saved) && (await sessionWorldIds(ctx)).has(worldId);
   const chosen = preferredStartWorld({ builtin, bundled, saved, hasSession });
   if (!chosen) throw new Error("선택한 세계를 찾지 못했어요.");
@@ -177,6 +204,7 @@ async function askMuse(ctx: Ctx, store: SessionStore, pending: RoleplaySession):
   try {
     const prompt = buildActorPrompt(pending, {
       latestWorlds: latestWorlds(),
+      cardHistory: CARD_HISTORY,
       submitInstruction: buildRoleplaySubmitInstruction({
         sessionId: pending.id,
         revision: pending.revision,
@@ -301,11 +329,13 @@ export const roleplayActions = {
       return answerScreen(async (): Promise<WorldSummary[]> => {
         const db = ctx.db<typeof schema>();
         const rows: WorldRow[] = await db.select().from(schema.roleplayWorlds).orderBy(desc(schema.roleplayWorlds.createdAt));
+        const shipped = latestWorlds();
         return visibleWorldSummaries({
-          imported: rows.map(summaryFromRow),
+          imported: rows.map((row) => importedCard(row, shipped)),
           sessionWorldIds: await sessionWorldIds(ctx),
           bundled: bundledWorlds(),
           builtin: BUILTIN_WORLDS,
+          history: CARD_HISTORY,
         });
       });
     },

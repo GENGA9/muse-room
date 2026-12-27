@@ -508,6 +508,61 @@ export function mergePortraitCharacters(
   return { characters: [...characters, ...previous.values()] };
 }
 
+function spokenNames(character: PresentationCharacter): string[] {
+  return [character.name, ...(character.aliases ?? [])].map(name => name.trim().toLowerCase());
+}
+
+export function fillMissingPortraits(
+  saved: WorldPresentation | undefined,
+  latest: WorldPresentation | undefined,
+  sameContent: boolean,
+): WorldPresentation | undefined {
+  if (!latest?.characters?.length) return saved;
+  const own = saved?.characters ?? [];
+  if (!own.length) return { characters: latest.characters };
+  const ownNames = new Set(own.flatMap(spokenNames));
+  const freeNames = (names: readonly string[]) => names.filter(name => !ownNames.has(name.trim().toLowerCase()));
+  const donors = new Map<PresentationCharacter, PresentationCharacter>();
+  for (const character of own) {
+    const donor = latest.characters.find(({ id }) => id === character.id);
+    const names = spokenNames(character);
+    const samePerson = donor && (sameContent || spokenNames(donor).some(name => names.includes(name)));
+    const match = samePerson ? donor : resolvePresentationSpeaker(latest, character.name);
+    if (match) donors.set(character, match);
+  }
+  const filled = own.map(character => {
+    const donor = donors.get(character);
+    if (!donor) return character;
+    const aliases = [...(character.aliases ?? []), ...freeNames([donor.name, ...(donor.aliases ?? [])])];
+    const named = { ...character, ...(aliases.length ? { aliases } : {}) };
+    if (portraitOf(character) !== null) return named;
+    return {
+      ...donor, ...named, portrait: donor.portrait, ...(donor.expressions ? { expressions: donor.expressions } : {}),
+    };
+  });
+  const used = new Set(donors.values());
+  const others = latest.characters.filter(character => !used.has(character) && freeNames([character.name]).length)
+    .map(character => (character.aliases ? { ...character, aliases: freeNames(character.aliases) } : character));
+  return { characters: [...filled, ...others] };
+}
+
+export function resolveFilledSessionLocation(
+  saved: WorldPresentation | undefined,
+  latest: WorldPresentation | undefined,
+  variables: Record<string, EngineValue>,
+  savedLocation: string | null | undefined,
+  greetingId: string,
+): SessionLocation | null | undefined {
+  if (!saved?.locations?.items.length) {
+    return resolveLatestSessionLocation(saved, latest, variables, savedLocation, greetingId);
+  }
+  const own = resolveSessionLocation(saved, variables, savedLocation);
+  if (!own || own.background) return own;
+  const place = latest?.locations?.items.find(item => item.id === own.id && placeKey(item.name) === placeKey(own.name));
+  const background = (own.variant ? place?.variants?.[own.variant] : undefined) ?? place?.background;
+  return background ? { ...own, background } : own;
+}
+
 export function resolveSegmentPortraits(
   presentation: WorldPresentation | undefined,
   segment: ActorSegment,

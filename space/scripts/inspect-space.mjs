@@ -7,6 +7,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { MAID_ID, MANIFEST, REQUIRED_SCENES } from "./register-maid.mjs";
+import { findCodeCards, keepCodeCards } from "./roleplay-card-files.mjs";
 import { GENERATED_NAMES } from "./stage-videos.mjs";
 
 export const EXIT = { clean: 0, failed: 1, atRisk: 3, wrongRelease: 4, damaged: 5 };
@@ -110,6 +111,21 @@ function regenerate(repo, commit, stage, work) {
   execFileSync(process.execPath, [join(work, "space", "scripts", "stage-videos.mjs"), "--space", made, "--stage", String(stage)], { stdio: ["ignore", "ignore", "pipe"] });
   return new Map(filesUnder(made).filter(isGenerated).map((path) => [path, blobId(readFileSync(join(made, path)))]));
 }
+
+function releasedServer(repo, commit, work) {
+  const folder = join(work, "released");
+  mkdirSync(folder);
+  git(repo, ["archive", "--format=tar", "-o", join(folder, "server.tar"), commit, "--", "space/server/src"]);
+  execFileSync("tar", ["-xf", "server.tar"], { cwd: folder, stdio: ["ignore", "ignore", "pipe"] });
+  return join(folder, "space");
+}
+
+function readCodeCards({ space, repo, commit, work, atRisk, outside }) {
+  const changed = [...atRisk, ...outside].map(({ path }) => path).filter((path) => path.startsWith("server/src/"));
+  return changed.length ? findCodeCards({ space, changed, released: releasedServer(repo, commit, work) }) : { cards: [], unread: [] };
+}
+
+const briefCard = ({ world, path, change }) => ({ id: world.definition.id, name: world.definition.name, author: world.definition.author ?? "", from: path, change });
 
 function flattened(value, prefix = "") {
   if (typeof value !== "object" || value === null) return [[prefix, value]];
@@ -215,7 +231,7 @@ export function assertKeepFolder(space, keep) {
   if (existsSync(keep) && readdirSync(keep).length) throw new Error(`보관 폴더가 비어 있지 않습니다. 새 폴더를 쓰세요: ${keep}`);
 }
 
-function keepCopies({ space, keep, repo, record, released, work }) {
+function keepCopies({ space, keep, repo, record, released, work, found }) {
   mkdirSync(keep, { recursive: true });
   for (const { path, change, sha256: hash } of record.atRisk) {
     copyChecked(join(space, path), join(keep, "changed", path), hash);
@@ -225,7 +241,16 @@ function keepCopies({ space, keep, repo, record, released, work }) {
     writeFileSync(join(keep, "original", path), original);
   }
   for (const [path, hash] of Object.entries(record.maids.files)) copyChecked(join(space, "shared", "maids", path), join(keep, "maids", path), hash);
-  writeFileSync(join(keep, RECORD), JSON.stringify(record, null, 2), { flag: "wx" });
+  const cards = keepCodeCards({
+    space,
+    keep,
+    cards: found,
+    isReleasedPicture: (file) => released.get(toPosix(relative(space, file))) === blobId(readFileSync(file)),
+  });
+  const cardFiles = Object.fromEntries(filesUnder(join(keep, "cards")).map((path) => [`cards/${path}`, sha256(readFileSync(join(keep, "cards", path)))]));
+  const kept = { ...record, cards: { ...record.cards, found: cards, files: cardFiles } };
+  writeFileSync(join(keep, RECORD), JSON.stringify(kept, null, 2), { flag: "wx" });
+  return kept;
 }
 
 const hashIfPresent = (file) => (lstatSync(file, { throwIfNoEntry: false }) ? sha256(contentOf(file)) : null);
@@ -243,6 +268,7 @@ function compareWithRecord(space, recordFile, maids, atRisk) {
     damagedCopies: [
       ...before.atRisk.filter(({ path, sha256: hash }) => hashIfPresent(join(kept, "changed", path)) !== hash).map(({ path }) => `changed/${path}`),
       ...recorded.filter(([path, hash]) => hashIfPresent(join(kept, "maids", path)) !== hash).map(([path]) => `maids/${path}`),
+      ...Object.entries(before.cards?.files ?? {}).filter(([path, hash]) => hashIfPresent(join(kept, path)) !== hash).map(([path]) => path),
     ],
     customFilesNotInPlace: before.atRisk.filter(({ path, sha256: hash }) => hashIfPresent(join(space, path)) !== hash).map(({ path }) => path),
     unrecordedAtRisk: atRisk.filter(({ path, sha256: hash }) => !known.has(`${hash} ${path}`)).map(({ path }) => path),
@@ -267,16 +293,19 @@ export function inspectSpace({ space, repo = defaultRepo, installed: named, stag
   try {
     const generated = regenerate(resolve(repo), commit, usedStage, work);
     const maids = readMaids(spaceRoot);
-    const record = {
+    const classified = classify(installed, released, generated);
+    const { cards: found, unread } = readCodeCards({ space: spaceRoot, repo: resolve(repo), commit, work, ...classified });
+    const seen = {
       version: 1,
       checkedAt: now.toISOString(),
       installed: commit,
       stage: Number(usedStage),
-      ...classify(installed, released, generated),
+      ...classified,
       settings: changedSettings(resolve(repo), commit, spaceRoot),
       maids,
+      cards: { found: found.map(briefCard), unread },
     };
-    if (keepRoot) keepCopies({ space: spaceRoot, keep: keepRoot, repo: resolve(repo), record, released, work });
+    const record = keepRoot ? keepCopies({ space: spaceRoot, keep: keepRoot, repo: resolve(repo), record: seen, released, work, found }) : seen;
     const comparison = against ? compareWithRecord(spaceRoot, against, maids, record.atRisk) : null;
     return { record, comparison, exitCode: exitCodeOf(record.atRisk, comparison) };
   } finally {
@@ -290,10 +319,12 @@ function main() {
   if (!options.space) throw new Error("--space <스페이스 폴더>를 지정하세요.");
   if (options.stage !== undefined && !/^[0-4]$/.test(options.stage)) throw new Error("--stage는 0~4 가운데 하나여야 합니다.");
   const { record, comparison, exitCode } = inspectSpace(options);
-  const { maids, atRisk, outside, ...facts } = record;
+  const { maids, atRisk, outside, cards, ...facts } = record;
   const short = ({ path, change }) => `${change} ${path}`;
-  console.log(JSON.stringify({ ...facts, atRisk: atRisk.map(short), outside: outside.map(short), maids: maids.sets, comparison, kept: options.keep ? resolve(options.keep) : null }, null, 2));
+  console.log(JSON.stringify({ ...facts, atRisk: atRisk.map(short), outside: outside.map(short), maids: maids.sets, cards: { found: cards.found, unread: cards.unread }, comparison, kept: options.keep ? resolve(options.keep) : null }, null, 2));
   if (exitCode === EXIT.atRisk) console.error("업데이트나 되돌리기로 사라질 수 있는 파일이 있습니다(atRisk). 덮어쓰지 말고 멈춘 뒤 사용자에게 알리세요.");
+  if (cards.found.length) console.error(`코드에 직접 넣은 시나리오 카드 ${cards.found.length}장을 찾았습니다(cards.found): ${cards.found.map(({ name }) => name).join(", ")}`);
+  if (cards.unread.length) console.error("카드가 들어 있을 수 있지만 꺼내지 못한 코드가 있습니다(cards.unread). 카드가 없다고 보고하지 마세요.");
   if (exitCode === EXIT.damaged) console.error("등록된 메이드나 보관한 파일이 앞선 기록과 다릅니다(comparison). 아무것도 지우지 말고 사용자에게 알리세요.");
   process.exitCode = exitCode;
 }

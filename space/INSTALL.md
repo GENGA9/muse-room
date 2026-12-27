@@ -77,6 +77,7 @@ ls "$HOME/workspace/muse-room/space"
 | `client/src/roleplay-art.ts`, `client/src/art/` 폴더 전체 | `client/src/` | 롤플레잉 장소 배경·인물 그림, 배경음악(`art/music/*.m4a`)과 그 목록. `App.tsx`가 불러오므로 함께 복사한다 |
 | `server/src/actions.ts`, `attachments.ts`, `routines.ts`, `privileged.ts`, `prompt.ts`, `schema.ts` | `server/src/` | 서버 액션과 DB 스키마. `attachments.ts`는 대화 첨부, `routines.ts`는 할 일 창의 루틴 요청을 처리한다 |
 | `server/src/roleplay-actions.ts`, `roleplay-core.ts`, `roleplay-card-pack.ts` | `server/src/` | 롤플레잉 액션과 시나리오 카드 데이터. `roleplay-card-pack.ts`가 빠지면 빌드가 `Cannot find module './roleplay-card-pack'`으로 실패한다 |
+| `server/src/roleplay-added-cards.ts` | `server/src/` | 사용자가 추가한 시나리오 카드와 그 그림을 다루는 액션 |
 | `server/src/roleplay/` 폴더 전체 | `server/src/roleplay/` | 롤플레잉 진행 코드·기본 세계·엔진. `LICENSE`·`NOTICE`도 함께 둔다 |
 | `server/src/config.json` | `server/src/config.json` | 아래 경로 수정 |
 | `drizzle/0002_muse_room.sql` | `drizzle/` | 첫 마이그레이션 뒤 번호 유지 |

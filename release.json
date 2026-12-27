@@ -1,7 +1,7 @@
 {
  "name": "muse-room",
- "source": "79577a3",
- "builtAt": "2026-12-26T23:23:42.422Z",
+ "source": "f3105ef",
+ "builtAt": "2026-12-27T00:44:09.513Z",
  "generated": [
   ".gitattributes",
   "voice/voicedesign_a.wav",
@@ -263,8 +263,8 @@
   },
   {
    "path": "web/home-clips/seated-v3/welcome-curtsy-phone.mp4",
-   "size": 12543192,
-   "sha256": "d6ddc3604c6e277f3fe4c2e1f36f96cd1e08063e388910c29cbbfae9c4fd347d"
+   "size": 14912817,
+   "sha256": "dcf374edbe720d2539cd23c87fbb16d2306d36445c0155a9387b96053ae0839f"
   },
   {
    "path": "web/home-clips/seated-v3/welcome-curtsy.mp4",
@@ -283,8 +283,8 @@
   },
   {
    "path": "web/home-clips/seated-v3/welcome-rise-phone.mp4",
-   "size": 5892510,
-   "sha256": "0a213584ab23a39903611cd60572576a85c190c77eea485a7684a0ece25fd06a"
+   "size": 6986442,
+   "sha256": "be6f0f7fa8da3df400b7f15334b380c7a1572209907a13bf45c1a24ee3c3588e"
   },
   {
    "path": "web/home-clips/seated-v3/welcome-rise.mp4",
@@ -293,8 +293,8 @@
   },
   {
    "path": "web/home-clips/seated-v3/welcome-sit-phone.mp4",
-   "size": 5466910,
-   "sha256": "410ac09318fef8cdaa6aa4397f2c1a5e10cc33ef6299f799d0a2cb72ff1dd678"
+   "size": 6360324,
+   "sha256": "e1d3266c6010bc512dff2af97f2e0c536fcfc0dd73fcf3ffaee15547d874fcc0"
   },
   {
    "path": "web/home-clips/seated-v3/welcome-sit.mp4",

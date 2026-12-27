@@ -13,6 +13,7 @@ export interface WorldSummary {
   cover: string | null;
   coverArt?: WorldCoverArt;
   greetings: { id: string; title: string }[];
+  addedByUser?: boolean;
   warnings?: string[];
 }
 

@@ -14,6 +14,8 @@ Meta Muse 에이전트가 스페이스 안에 **뮤즈 룸**을 설치하고 새
 | 처음 설치하기 | [INSTALL.md](INSTALL.md) → [STAGES.md](STAGES.md) → [INSTALL-CHECKS.md](INSTALL-CHECKS.md) |
 | `~/.ssh/config` 링크가 없거나 끊김 | [SSH-LINK.md](SSH-LINK.md) |
 | 설치된 방에서 무언가 안 됨 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
+| 시나리오 카드를 넣거나, 코드에 넣었던 카드 옮기기 | [CARDS.md](CARDS.md) |
+| 카드·이야기·설정이 그대로인지 적어 두고 대조하기 | [GAME-DATA.md](GAME-DATA.md) |
 | 캐릭터 그림을 받아 메이드 바꾸기 | [MAID-PROMPT.md](MAID-PROMPT.md) |
 | 메이드 표정에 짧은 영상 넣기(사용자가 원할 때만) | [MAID-VIDEO-PROMPT.md](MAID-VIDEO-PROMPT.md) |
 
@@ -23,7 +25,7 @@ Meta Muse 에이전트가 스페이스 안에 **뮤즈 룸**을 설치하고 새
 
 - 확인하지 않은 항목을 된다고 보고하지 않는다. 결과는 통과 / 실패 / 미확인으로 나눈다.
 - 실행 위험 검사나 확인 창에 막히면 우회하지 않는다. 하던 단계, 막힌 명령이나 파일, 화면에 나온 문구를 그대로 사용자에게 보여 주고 답을 기다린다. 이유 문구가 없으면 없다고 적는다.
-- 기존 시험 스페이스, 방 데이터(`$HOME/.muse-room`), 대화 기록, DB의 데이터, `<SPACE>/shared/maids/`(등록한 메이드의 그림과 `clips` 폴더의 영상)는 지우거나 덮어쓰지 않는다.
+- 기존 시험 스페이스, 방 데이터(`$HOME/.muse-room`), 대화 기록, DB의 데이터, `<SPACE>/shared/maids/`(등록한 메이드의 그림과 `clips` 폴더의 영상), `<SPACE>/shared/roleplay-cards/`와 `<SPACE>/shared/roleplay-art/`(사용자 카드와 그 그림)는 지우거나 덮어쓰지 않는다.
 - 설정 파일의 내용, 키, 암호는 출력하지 않는다. 저장소의 원격 주소와 ssh 별칭은 바꾸지 않는다.
 - 켜진 프로세스를 이름으로 찾아 끄지 않는다. 옛 방을 끄거나 음성 모델을 두 번 올리는 일은 먼저 묻는다.
 - 막히면 추측으로 고치지 말고 멈춰서 오류 문구를 그대로 알린다.
@@ -34,6 +36,10 @@ Meta Muse 에이전트가 스페이스 안에 **뮤즈 룸**을 설치하고 새
 - `<SPACE>/shared/`는 VM 스크립트가 쓰고 스페이스 privileged 핸들러가 읽기만 한다(액션에서 쓰면 `EROFS`).
 - 에이전트가 부르는 액션(`saveReply`, `voiceReady`, `viewAttachment`)은 `ctx.invalidateQueries()`를 부르지 않는다(부르면 화면이 새로고침된다).
 - 번들 파일 하나는 **16,777,216바이트**까지만 재생된다. 넘으면 빌드는 되지만 재생이 실패한다.
+
+## 시나리오 카드 추가
+
+사용자가 롤플레잉 카드를 만들어 달라거나 넣어 달라고 하면 [CARDS.md](CARDS.md)대로 넣는다. 카드는 DB에, 그림은 `shared/`에 들어가서 업데이트가 건드리지 않고, 다시 빌드하거나 게시하지 않아도 목록에 나온다. **`server/src`나 `client/src`의 코드(`roleplay-card-pack.ts`, `roleplay/worlds/`, `roleplay-art.ts` 등)를 고쳐 넣지 않는다.** 코드에 넣은 카드는 업데이트 때 덮어쓰기 대상이 된다.
 
 ## 메이드 교체
 

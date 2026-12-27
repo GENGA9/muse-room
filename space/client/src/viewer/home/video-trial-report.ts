@@ -90,6 +90,50 @@ export function verdictOf(result: TrialResult, seen: ReadonlySet<TrialId>): Verd
   return judgeTrial({ ...result, seen });
 }
 
+export interface AddressTally {
+  id: TrialId;
+  times: number;
+  drawn: number;
+  expected: number;
+  longestStillMs: number;
+  stoppedMs: number;
+}
+
+function tallyOf({ runs }: TrialResult, id: TrialId): AddressTally | null {
+  const readings = runs.filter((run) => run.id === id && run.reading.refused === null).map(({ reading }) => reading);
+  if (readings.length === 0) return null;
+  const sum = (count: (reading: PlayReading) => number) => readings.reduce((total, reading) => total + count(reading), 0);
+  return {
+    id,
+    times: readings.length,
+    drawn: sum(({ drawn }) => drawn),
+    expected: sum(({ expected }) => expected),
+    longestStillMs: Math.max(...readings.map(({ longestStillMs }) => longestStillMs ?? 0)),
+    stoppedMs: sum(({ clockStoppedMs, starvedMs, chokedMs }) => Math.max(clockStoppedMs, starvedMs + chokedMs)),
+  };
+}
+
+export function compareAddresses(result: TrialResult): readonly [AddressTally, AddressTally] | null {
+  const [direct, held] = [tallyOf(result, "alone"), tallyOf(result, "held")];
+  return direct && held && [direct, held];
+}
+
+export const ADDRESS_NAMES: Readonly<Partial<Record<TrialId, string>>> = { alone: "주소로 바로", held: "통째로 받아" };
+
+export const ADDRESS_ROWS: readonly (readonly [string, (tally: AddressTally) => string])[] = [
+  ["그린 그림", ({ drawn, expected }) => `${drawn}/${expected}장`],
+  ["멈춘 시간", ({ stoppedMs }) => orNone(stoppedMs)],
+  ["가장 긴 멈춤", ({ longestStillMs }) => inSeconds(longestStillMs, 2)],
+  ["잰 횟수", ({ times }) => `${times}번`],
+];
+
+function describeAddresses(result: TrialResult): string[] {
+  const pair = compareAddresses(result);
+  if (!pair) return [];
+  const sides = pair.map((tally) => `${ADDRESS_NAMES[tally.id]}(${TRIALS[tally.id].mark}) ${ADDRESS_ROWS.map(([name, read]) => `${name} ${read(tally)}`).join("·")}`);
+  return [`같은 영상 비교: ${sides.join(" / ")}`];
+}
+
 export function describeTrial(result: TrialResult, seen: ReadonlySet<TrialId>, device: TrialDevice, before: string | null): string {
   const { line, fill, neededMegabits, runs, skipped, endedBy, reason, ms } = result;
   const ending = [ENDINGS[endedBy], reason].filter((part) => part !== null).join(" - ");
@@ -103,6 +147,7 @@ export function describeTrial(result: TrialResult, seen: ReadonlySet<TrialId>, d
     ...(line ? [describeLine(line, neededMegabits)] : []),
     ...(fill ? [describeFill(fill)] : []),
     describeGreeting(result),
+    ...describeAddresses(result),
     ...runs.map(({ id, reading }) => describeRun(id, reading)),
     `눈으로 끊겨 보인 조건: ${seen.size === 0 ? "표시 안 함" : [...seen].map((id) => TRIALS[id].mark).join(", ")}`,
     ...(lowScreen ? ["화면 갱신이 초당 30번쯤으로 묶여 있음(저전력 모드일 때 이렇게 됨)"] : []),
