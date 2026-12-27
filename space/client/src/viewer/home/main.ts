@@ -19,6 +19,8 @@ import { createBackTrap } from "./chat-history";
 import { startClock } from "./clock";
 import { ConnectionWatch } from "./connection";
 import { Dialogue } from "./dialogue";
+import { maidBust, museBust, type BustSource } from "./drawing/bust";
+import { DrawingPanel } from "./drawing/panel";
 import emotionPlacement from "./emotion-placement.json";
 import { EMOTION_FOLDER, EmotionSounds, fetchEmotionIndex, type EmotionPlacement } from "./emotion-sounds";
 import { mountFullscreenControl } from "./fullscreen";
@@ -28,7 +30,7 @@ import dialogues from "./home-dialogues.json";
 import lineList from "./home-lines.json";
 import { HomeVoice } from "./home-voice";
 import { LineBook } from "./line-book";
-import { type MaidSource, withJosa } from "./maid-set";
+import { type MaidEntry, type MaidSource, withJosa } from "./maid-set";
 import maidSilhouette from "./maid-silhouette.svg";
 import { MaidWardrobe } from "./maid-wardrobe";
 import { HomeMenu, type MenuItem } from "./menu";
@@ -57,6 +59,7 @@ import { TodoWindow } from "./todo-window";
 import { watchTouches } from "./touch-input";
 import { TouchResponder } from "./touch-responder";
 import { UsageFeed } from "./usage-feed";
+import { latestAutoUsage } from "./usage-reading";
 import { autoUsage } from "./usage-week";
 import { UsageWindow } from "./usage-window";
 import { UsageChip } from "./usage-chip";
@@ -111,6 +114,17 @@ function watchUser(onStir: () => void): void {
     if (spot !== pointerSpot && pointerSpot !== "") onStir();
     pointerSpot = spot;
   });
+}
+
+function drawingBust(transport: RoomTransport, wornMaid: () => MaidEntry | null): () => BustSource {
+  const muse = museBust(transport.roleplay?.art);
+  let maid: { entry: MaidEntry; bust: BustSource } | null = null;
+  return () => {
+    const entry = wornMaid();
+    if (!entry || !transport.maids) return muse;
+    if (maid?.entry !== entry) maid = { entry, bust: maidBust(entry, transport.maids) };
+    return maid.bust;
+  };
 }
 
 export interface HomeRoomHandle {
@@ -491,6 +505,17 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
   const greetingNotice = passingNotice(sceneNotice, () => window.clearTimeout(noticeTimer));
   let shownPortrait: string | undefined;
   let shownName = CHARACTER_NAME;
+  const drawingPanel = transport.drawing
+    ? new DrawingPanel({
+        port: transport.drawing,
+        bust: drawingBust(transport, () => wardrobe?.figure?.entry ?? null),
+        speaker: () => shownName,
+        usage: latestAutoUsage,
+        isPhone,
+        onExit: () => desk.close("drawing"),
+      })
+    : null;
+  if (drawingPanel) menu.register({ id: "drawing", title: "뮤즈의 화실", icon: "drawing", order: 2 });
   const introduce = (name: string, portrait?: string) => {
     if (name === shownName && portrait === shownPortrait) return;
     shownName = name;
@@ -744,6 +769,17 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
             onClose: () => roleplayPanel.close(),
           }]
         : []),
+      ...(drawingPanel
+        ? [{
+            id: "drawing",
+            title: "뮤즈의 화실",
+            content: drawingPanel.element,
+            firstSpot: { x: 0.5, y: 0.4 },
+            fillsScreen: isPhone,
+            onOpen: () => drawingPanel.open(),
+            onClose: () => drawingPanel.close(),
+          }]
+        : []),
     ],
     (openIds) => {
       menu.showOpen(openIds);
@@ -993,6 +1029,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
       saveBanner?.dispose();
       fullscreenControl?.dispose();
       roleplayPanel?.dispose();
+      drawingPanel?.dispose();
       voice.stopSpeech();
       voiceDesk.leave();
       choice.cancel();

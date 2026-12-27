@@ -5,8 +5,9 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 export const GAME_DATA_CHANGED = 5;
-const FILES = { worlds: "worlds.json", sessions: "sessions.json", settings: "settings.json", cards: "cards.json" };
+const FILES = { worlds: "worlds.json", sessions: "sessions.json", settings: "settings.json", cards: "cards.json", drawings: "drawings.json" };
 const SESSION_FACTS = ["worldId", "worldName", "turnCount", "updatedAt"];
+const DRAWING_FACTS = ["gameId", "position", "drawer", "word", "outcome", "pictureSize", "guesses", "finishedAt"];
 const CARD_FACTS = ["name", "author"];
 const SHIPPED_PREFIX = "shipped:";
 const SETTINGS_THAT_MOVE_BY_THEMSELVES = new Set(["voiceWake", "voiceConfirmedAt", "chat-seen", "notices", "windows:desktop", "windows:mobile"]);
@@ -36,6 +37,15 @@ function listOf(value, kind, facts) {
   return new Map(value.map((item) => [item.id, item]));
 }
 
+function readDrawings(folder) {
+  const answer = readAnswer(folder, "drawings");
+  if (isRecord(answer) && answer.supported === false && answer.rounds === undefined) return null;
+  if (!isRecord(answer) || !Array.isArray(answer.rounds)) {
+    throw new Error(`${FILES.drawings}은 drawingRounds의 결과(rounds)이거나, 그 액션이 없는 옛 판이면 {"supported":false}여야 합니다.`);
+  }
+  return listOf(answer.rounds, "drawings", DRAWING_FACTS);
+}
+
 function readFolder(folder) {
   const settings = readAnswer(folder, "settings");
   const cards = readAnswer(folder, "cards", { optional: true });
@@ -46,15 +56,17 @@ function readFolder(folder) {
     sessions: listOf(readAnswer(folder, "sessions"), "sessions", SESSION_FACTS),
     settings: values,
     cards: cards && listOf(cards.cards ?? cards, "cards", ["name"]),
+    drawings: readDrawings(folder),
   };
 }
 
-const changedFacts = (before, after, facts) => facts.filter((fact) => (before[fact] ?? "") !== (after[fact] ?? ""));
+const plain = (value) => (typeof value === "object" && value !== null ? JSON.stringify(value) : (value ?? ""));
+const changedFacts = (before, after, facts) => facts.filter((fact) => plain(before[fact]) !== plain(after[fact]));
 
 export function compareGameData({ before: beforeFolder, after: afterFolder }) {
   const before = readFolder(resolve(beforeFolder));
   const after = readFolder(resolve(afterFolder));
-  const report = { lostCards: [], changedCards: [], mergedCards: [], revealedCards: [], lostStories: [], changedStories: [], lostSettings: [], changedSettings: [], movedSettings: [] };
+  const report = { lostCards: [], changedCards: [], mergedCards: [], revealedCards: [], lostStories: [], changedStories: [], lostDrawings: [], changedDrawings: [], lostSettings: [], changedSettings: [], movedSettings: [] };
   const recorded = new Map([...before.worlds, ...(before.cards ?? [])]);
   for (const [id, card] of recorded) {
     const kept = after.cards?.get(id) ?? after.worlds.get(id);
@@ -75,15 +87,22 @@ export function compareGameData({ before: beforeFolder, after: afterFolder }) {
     if (!kept) report.lostStories.push(`${id} ${story.worldName}`);
     else if (changedFacts(story, kept, SESSION_FACTS).length) report.changedStories.push(`${id} ${story.worldName}: ${changedFacts(story, kept, SESSION_FACTS).join(", ")}`);
   }
+  const drawings = before.drawings ?? new Map();
+  for (const [id, round] of after.drawings ? drawings : []) {
+    const kept = after.drawings.get(id);
+    if (!kept) report.lostDrawings.push(`${id} ${round.word}`);
+    else if (changedFacts(round, kept, DRAWING_FACTS).length) report.changedDrawings.push(`${id} ${round.word}: ${changedFacts(round, kept, DRAWING_FACTS).join(", ")}`);
+  }
   for (const [key, value] of Object.entries(before.settings)) {
     if (after.settings[key] === undefined) report.lostSettings.push(key);
     else if (after.settings[key] !== value) (SETTINGS_THAT_MOVE_BY_THEMSELVES.has(key) ? report.movedSettings : report.changedSettings).push(key);
   }
-  const stops = [report.lostCards, report.changedCards, report.lostStories, report.changedStories, report.lostSettings, report.changedSettings];
+  const stops = [report.lostCards, report.changedCards, report.lostStories, report.changedStories, report.lostDrawings, report.changedDrawings, report.lostSettings, report.changedSettings];
   const added = (from, to) => [...to.keys()].filter((id) => !from.has(id));
   return {
     same: stops.every((found) => found.length === 0),
-    counts: { cards: [recorded.size, new Map([...after.worlds, ...(after.cards ?? [])]).size], stories: [before.sessions.size, after.sessions.size] },
+    counts: { cards: [recorded.size, new Map([...after.worlds, ...(after.cards ?? [])]).size], stories: [before.sessions.size, after.sessions.size], drawings: [before.drawings?.size ?? null, after.drawings?.size ?? null] },
+    unverifiedDrawings: after.drawings ? 0 : drawings.size,
     ...report,
     newCards: added(recorded, after.worlds),
     newStories: added(before.sessions, after.sessions),
@@ -97,7 +116,7 @@ function main() {
   const report = compareGameData(options);
   console.log(JSON.stringify(report, null, 2));
   if (report.same) return;
-  console.error("사용자 카드·이야기·설정이 줄었거나 달라졌습니다. 다음 단계로 가지 말고 멈춘 뒤 이 목록을 사용자에게 알리세요. 아무것도 지우거나 고치지 마세요.");
+  console.error("사용자 카드·이야기·그림·설정이 줄었거나 달라졌습니다. 다음 단계로 가지 말고 멈춘 뒤 이 목록을 사용자에게 알리세요. 아무것도 지우거나 고치지 마세요.");
   process.exitCode = GAME_DATA_CHANGED;
 }
 

@@ -1,0 +1,70 @@
+{
+  "situations": {
+    "my-start": { "expression": "smile", "lines": ["준비되셨어요? 저는 옆에서 조용히 볼게요.", "이번엔 뭘 그리실지 기대돼요."] },
+    "first-stroke": { "expression": "normal", "lines": ["오, 시작하셨네요. 아직은 전혀 모르겠어요.", "이 선이 뭐가 될까요? 궁금해요."] },
+    "color-change": { "expression": "surprised", "lines": ["어, 색이 바뀌었네요. 힌트인가요?", "그 색도 예뻐요. 어디에 쓰실 거예요?"] },
+    "much-erased": { "expression": "nervous", "lines": ["앗, 그렇게 많이 지우세요? 괜찮았는데요.", "괜찮아요. 다시 그리면 되죠."] },
+    "my-pause": { "expression": "relieved", "lines": ["고민되세요? 생각나는 것부터 그려 보세요.", "잠깐 쉬셔도 돼요. 그래도 시간은 가고 있어요."] },
+    "half-sent": { "expression": "normal", "lines": ["여기까지 보고 맞혀 볼게요. 계속 그리셔도 돼요.", "음, 뭔지 알 것 같기도 해요. 잠깐만요."] },
+    "all-sent": { "expression": "normal", "lines": ["다 그리셨어요? 찬찬히 볼게요.", "잘 볼게요. 잠깐만 기다려 주세요."] },
+    "muse-guess": { "expression": "smile", "lines": ["음, 보여요. 혹시 {추측}인가요?", "알 것 같아요. {추측} 맞죠?"] },
+    "muse-wrong": { "expression": "tsun", "lines": ["아니에요? 그럼 조금만 더 그려 주세요.", "음, 틀렸네요. 다시 잘 볼게요."] },
+    "ten-left": { "expression": "nervous", "lines": ["10초 남았어요. 중요한 것부터 그려 주세요!", "얼마 안 남았어요. 조금만 더요!"] },
+    "muse-hit": { "expression": "laugh", "lines": ["와, 맞혔어요! 그림을 보고 알았어요.", "역시 {정답|이었|였}네요. 잘 그려 주신 덕분이에요."] },
+    "muse-missed": { "expression": "sad", "lines": ["{정답|이었|였}어요? 저는 {추측}인 줄 알았어요.", "아, {정답|이었|였}군요. 저는 {추측}인 줄 알았어요.", "{정답|이었|였}군요. 다음에는 꼭 알아볼게요."] },
+    "saw-writing": { "expression": "surprised", "lines": ["앗, 글자가 보여요. 지워 주시면 다시 볼게요.", "혹시 글자를 적으셨어요? 그림으로만 맞혀 보고 싶어요."] },
+    "skipped": { "expression": "shy", "lines": ["기다리게 해서 죄송해요. 이번 차례는 빼고 셀게요.", "제가 너무 오래 봤네요. 이번 건 없던 걸로 해요."] },
+    "brush-wait": { "expression": "shy", "lines": ["잠깐만요. 붓을 고르고 있어요.", "거의 다 준비했어요. 조금만 기다려 주세요."] },
+    "brush-up": { "expression": "wink", "lines": ["이번엔 제 차례네요. 잘 보고 맞혀 주세요.", "자, 그려 볼게요. 너무 기대하지는 마세요."] },
+    "drawing": { "expression": "normal", "lines": ["먼저 여기부터 그리고요.", "이 선이 중요해요.", "이 부분은 조금 어렵네요.", "앗, 조금 삐뚤어졌어요.", "이제 거의 다 됐어요.", "그래도 알아보시겠죠?"] },
+    "my-wrong": { "expression": "smile", "lines": ["아쉬워요. 그건 아니에요.", "후후, 그렇게도 보이네요. 그래도 아니에요."] },
+    "my-long-think": { "expression": "relieved", "lines": ["어려우세요? 떠오르는 대로 적어 보세요.", "틀려도 괜찮아요. 편하게 적어 보세요."] },
+    "my-hit": { "expression": "laugh", "lines": ["정답이에요! 알아봐 주셔서 기뻐요.", "맞아요, {정답|이에|예}요. 잘 알아보셨네요."] },
+    "my-missed": { "expression": "surprised", "lines": ["{추측|이|}요? 후후, {정답|이었|였}어요. 열심히 그렸는데요.", "정답은 {정답|이었|였}어요. 제가 좀 어렵게 그렸나 봐요."] }
+  },
+  "results": {
+    "all": [
+      [
+        { "expression": "surprised", "text": "와, 둘 다 맞혔어요!" },
+        { "expression": "laugh", "text": "주인님, 우리 정말 잘 통하네요." },
+        { "expression": "smile", "text": "다음에도 꼭 같이 그려요." }
+      ],
+      [
+        { "expression": "laugh", "text": "서로의 그림을 다 알아봤네요." },
+        { "expression": "smile", "text": "오늘 그림은 잘 간직해 둘게요." }
+      ]
+    ],
+    "some": [
+      [
+        { "expression": "smile", "text": "맞힌 것도 있고, 놓친 것도 있네요." },
+        { "expression": "relieved", "text": "주인님 그림이 조금씩 눈에 익어요." },
+        { "expression": "wink", "text": "한 번 더 하실래요?" }
+      ],
+      [
+        { "expression": "normal", "text": "반은 맞혔네요. 이 정도면 괜찮죠?" },
+        { "expression": "smile", "text": "놓친 그림은 다음에 꼭 맞혀 봐요." }
+      ]
+    ],
+    "none": [
+      [
+        { "expression": "nervous", "text": "어… 이번엔 못 맞혔네요." },
+        { "expression": "laugh", "text": "그래도 저는 많이 웃었어요." },
+        { "expression": "smile", "text": "다음엔 조금 더 맞혀 봐요." }
+      ],
+      [
+        { "expression": "nervous", "text": "우리 둘 다 엉뚱하게 봤네요." },
+        { "expression": "smile", "text": "이 그림들, 다시 봐도 재미있어요." }
+      ]
+    ],
+    "void": [
+      [
+        { "expression": "shy", "text": "오늘은 제대로 못 봐 드렸네요. 죄송해요." },
+        { "expression": "smile", "text": "다음엔 끝까지 같이 해요." }
+      ],
+      [
+        { "expression": "shy", "text": "끝까지 못 해서 아쉬워요." },
+        { "expression": "smile", "text": "그래도 그린 그림은 잘 모아 둘게요." }
+      ]
+    ]
+  }
+}

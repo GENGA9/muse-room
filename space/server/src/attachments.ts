@@ -37,7 +37,7 @@ export interface AttachmentInfo {
   height: number | null;
 }
 
-interface InferencePort {
+export interface InferencePort {
   complete(
     prompt: string,
     options: {
@@ -148,7 +148,7 @@ async function readAttachmentRow(ctx: Ctx, id: string): Promise<AttachmentRow | 
   return row;
 }
 
-function byteLength(base64: string): number {
+export function byteLength(base64: string): number {
   if (base64.length % 4 !== 0 || !BASE64.test(base64)) throw new Error("첨부 내용이 깨졌습니다. 다시 올려 주세요.");
   return (base64.length / 4) * 3 - (base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0);
 }
@@ -160,7 +160,7 @@ function decodeText(base64: string): string {
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
-function assertImage(base64: string, mime: string): void {
+export function assertImage(base64: string, mime: string): void {
   const signature = IMAGE_SIGNATURES[mime];
   if (!signature || !atob(base64.slice(0, 16)).startsWith(signature)) {
     throw new Error("그림은 JPEG나 PNG만 받을 수 있습니다.");
@@ -205,7 +205,7 @@ function pageEnd(text: string, from: number): number {
   return end < text.length && last >= 0xd800 && last <= 0xdbff ? end - 1 : end;
 }
 
-function lookFailureOf(error: unknown): LookFailure {
+export function lookFailureOf(error: unknown): LookFailure {
   if (!(error instanceof Error)) return "failed";
   const marked = (error as { isInferenceSchemaError?: unknown }).isInferenceSchemaError === true;
   if (marked || [error.name, error.constructor.name].includes("InferenceSchemaError")) return "schema";

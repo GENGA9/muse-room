@@ -110,3 +110,47 @@ export const roomRoutineRequests = sqliteTable("room_routine_requests", {
   baseRevision: integer("base_revision"),
   result: text("result"),
 });
+
+export const drawingTasks = sqliteTable(
+  "drawing_tasks",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: ["guess", "pictures"] }).notNull(),
+    roundId: text("round_id").notNull(),
+    sequence: integer("sequence").notNull(),
+    route: text("route", { enum: ["agent", "inference"] }).notNull(),
+    status: text("status", { enum: ["waiting", "answered", "failed", "closed"] }).notNull(),
+    attempt: integer("attempt").notNull(),
+    strikes: integer("strikes").notNull(),
+    picture: text("picture"),
+    mime: text("mime"),
+    words: text("words"),
+    result: text("result"),
+    problem: text("problem"),
+    askedAt: integer("asked_at").notNull(),
+    openedAt: integer("opened_at"),
+    answeredAt: integer("answered_at"),
+  },
+  (table) => [uniqueIndex("drawing_tasks_slot").on(table.roundId, table.kind, table.sequence)],
+);
+
+export const drawingRounds = sqliteTable(
+  "drawing_rounds",
+  {
+    id: text("id").primaryKey(),
+    gameId: text("game_id").notNull(),
+    position: integer("position").notNull(),
+    drawer: text("drawer", { enum: ["user", "muse"] }).notNull(),
+    word: text("word").notNull(),
+    outcome: text("outcome", { enum: ["hit", "miss", "void"] }).notNull(),
+    picture: text("picture"),
+    pictureSize: integer("picture_size").notNull(),
+    guesses: text("guesses").notNull(),
+    calls: text("calls").notNull(),
+    finishedAt: integer("finished_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("drawing_rounds_place").on(table.gameId, table.position),
+    index("drawing_rounds_finished").on(table.finishedAt),
+  ],
+);

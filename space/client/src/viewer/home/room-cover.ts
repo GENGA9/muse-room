@@ -6,7 +6,7 @@ export interface RoomCoverState {
   roleplayImmersive: boolean;
 }
 
-const FULL_SCREEN_WINDOWS = ["chat", "todo", "notice", "settings", "usage", "roleplay"] as const;
+const FULL_SCREEN_WINDOWS = ["chat", "todo", "notice", "settings", "usage", "roleplay", "drawing"] as const;
 
 export type FullScreenWindow = (typeof FULL_SCREEN_WINDOWS)[number];
 

@@ -17,6 +17,7 @@ import { VOICE_FOLDER } from "./home-lines";
 import type { MaidClip, MaidEntry, MaidList, MaidScene, MaidSource } from "./maid-set";
 import { Presence } from "./presence";
 import { frameMaid, frameScene } from "./space-framing";
+import { createSpaceDrawing, type SpaceDrawingActions } from "./space-drawing";
 import { createSpaceRoleplay, type SpaceRoleplayActions, type SceneVoiceResult } from "./space-roleplay";
 import { currentDeviceKind, readUntilAnswered, SpaceSettingsSync, type DeviceKind, type SaveTrouble } from "./space-settings";
 import { applyRemoteEntries, isRecord, readStored, revealRemoteStorage, useRemoteStorage } from "./storage";
@@ -43,7 +44,7 @@ export interface SpaceTurn {
   attachments?: AttachmentInfo[];
 }
 
-export interface SpaceActionApi extends Partial<SpaceRoleplayActions> {
+export interface SpaceActionApi extends Partial<SpaceRoleplayActions>, Partial<SpaceDrawingActions> {
   getRoutineState?(args: Record<string, never>): Promise<RoutineState>;
   requestRoutineRefresh?(args: Record<string, never>): Promise<RoutineState>;
   requestRoutineAdd?(args: { text: string }): Promise<RoutineState>;
@@ -967,6 +968,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     mode: "space",
     routines,
     ...(roleplay ? { roleplay } : {}),
+    ...(api.drawingRounds ? { drawing: createSpaceDrawing(api as SpaceDrawingActions) } : {}),
     registerDynamicApps: false,
     showFullscreenButton: true,
     ...(maids ? { maids } : {}),

@@ -15,7 +15,7 @@ Meta Muse 에이전트가 스페이스 안에 **뮤즈 룸**을 설치하고 새
 | `~/.ssh/config` 링크가 없거나 끊김 | [SSH-LINK.md](SSH-LINK.md) |
 | 설치된 방에서 무언가 안 됨 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
 | 시나리오 카드를 넣거나, 코드에 넣었던 카드 옮기기 | [CARDS.md](CARDS.md) |
-| 카드·이야기·설정이 그대로인지 적어 두고 대조하기 | [GAME-DATA.md](GAME-DATA.md) |
+| 카드·이야기·그림·설정이 그대로인지 적어 두고 대조하기 | [GAME-DATA.md](GAME-DATA.md) |
 | 캐릭터 그림을 받아 메이드 바꾸기 | [MAID-PROMPT.md](MAID-PROMPT.md) |
 | 메이드 표정에 짧은 영상 넣기(사용자가 원할 때만) | [MAID-VIDEO-PROMPT.md](MAID-VIDEO-PROMPT.md) |
 
@@ -34,7 +34,7 @@ Meta Muse 에이전트가 스페이스 안에 **뮤즈 룸**을 설치하고 새
 
 - 스페이스 서버 액션은 호출마다 새로 시작하고 VM의 `127.0.0.1`에 닿지 못한다. 스페이스 → 뮤즈 전달은 DB(`room_turns`)와 `ctx.agent.spawnTask`만 쓴다.
 - `<SPACE>/shared/`는 VM 스크립트가 쓰고 스페이스 privileged 핸들러가 읽기만 한다(액션에서 쓰면 `EROFS`).
-- 에이전트가 부르는 액션(`saveReply`, `voiceReady`, `viewAttachment`)은 `ctx.invalidateQueries()`를 부르지 않는다(부르면 화면이 새로고침된다).
+- 에이전트가 부르는 액션(`saveReply`, `voiceReady`, `viewAttachment`, `viewDrawing`, `submitDrawingGuess`, `submitDrawingPictures`)은 `ctx.invalidateQueries()`를 부르지 않는다(부르면 화면이 새로고침된다).
 - 번들 파일 하나는 **16,777,216바이트**까지만 재생된다. 넘으면 빌드는 되지만 재생이 실패한다.
 
 ## 시나리오 카드 추가

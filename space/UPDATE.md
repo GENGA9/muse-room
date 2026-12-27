@@ -1,6 +1,6 @@
 # 뮤즈 룸 업데이트
 
-설치된 뮤즈 룸을 새 판으로 올리는 순서다. 위에서 아래로 한 단계씩 한다. 이 문서와 [STAGES.md](STAGES.md), [CHECKS.md](CHECKS.md), 카드와 이야기를 지키는 [GAME-DATA.md](GAME-DATA.md)만 읽으면 된다. 실패했을 때만 [ROLLBACK.md](ROLLBACK.md)를 읽는다. `<REPO>`·`<SPACE>`·`<VOICE_HOME>`의 뜻과 어떤 일에서나 지킬 것은 [SKILL.md](SKILL.md)에 있다.
+설치된 뮤즈 룸을 새 판으로 올리는 순서다. 위에서 아래로 한 단계씩 한다. 이 문서와 [STAGES.md](STAGES.md), [CHECKS.md](CHECKS.md), 카드·이야기·그림을 지키는 [GAME-DATA.md](GAME-DATA.md)만 읽으면 된다. 실패했을 때만 [ROLLBACK.md](ROLLBACK.md)를 읽는다. `<REPO>`·`<SPACE>`·`<VOICE_HOME>`의 뜻과 어떤 일에서나 지킬 것은 [SKILL.md](SKILL.md)에 있다.
 
 파일을 지우고 복사하는 일은 손으로 하지 않고 `update-space.mjs`가 한다. 이 스크립트는 기본이 미리 보기이고, `--apply`를 붙일 때만 바꾼다. 하는 일은 4번에 모두 적었다.
 
@@ -28,7 +28,7 @@ git -C "$HOME/workspace/muse-room" rev-parse HEAD
 
 지금 통과해 있는 영상 단계도 적어 둔다.
 
-**사용자의 카드·이야기·설정을 적어 둔다.** 덮어쓰기 전에 [GAME-DATA.md](GAME-DATA.md)의 '적어 두기'대로 `<게임 기록 폴더>/before`에 남긴다. 읽기만 한다. 적지 못하면 다음 단계로 가지 말고 알린다.
+**사용자의 카드·이야기·그림·설정을 적어 둔다.** 덮어쓰기 전에 [GAME-DATA.md](GAME-DATA.md)의 '적어 두기'대로 `<게임 기록 폴더>/before`에 남긴다. 읽기만 한다. 적지 못하면 다음 단계로 가지 말고 알린다.
 
 ## 2. 캐릭터 보존 검사
 
@@ -90,9 +90,9 @@ node "<REPO>/scripts/update-space.mjs" --space "<SPACE>" --record "<보관 폴�
 
 ## 5. 마이그레이션 적용
 
-`migrations.added`의 파일을 틀의 방식대로 적용한다. 마이그레이션 목록 파일이 있는 틀이면 앞 번호와 같은 방식으로 등록한다. `alreadyThere`의 파일은 마이그레이션 기록으로 적용됐는지 확인해, **이미 적용된 것은 다시 적용하거나 고치지 않는다.** `0005_muse_routines.sql`의 `statement-breakpoint` 사이에 있는 트리거 본문은 하나의 SQL 문으로 적용돼야 한다. 틀 파일과 DB의 대화·롤플레잉·첨부·설정 데이터는 그대로 둔다.
+`migrations.added`의 파일을 틀의 방식대로 적용한다. 마이그레이션 목록 파일이 있는 틀이면 앞 번호와 같은 방식으로 등록한다. `alreadyThere`의 파일은 마이그레이션 기록으로 적용됐는지 확인해, **이미 적용된 것은 다시 적용하거나 고치지 않는다.** `0005_muse_routines.sql`의 `statement-breakpoint` 사이에 있는 트리거 본문은 하나의 SQL 문으로 적용돼야 한다. `0006_muse_drawing.sql`은 `뮤즈의 화실`이 쓰는 새 표 두 개(`drawing_tasks`, `drawing_rounds`)와 그 인덱스만 만들고, 있던 표에는 손대지 않는다. 틀 파일과 DB의 대화·롤플레잉·첨부·설정 데이터는 그대로 둔다.
 
-이 단계에서는 표를 새로 만들거나 칸을 더하기만 한다. 롤플레잉(`roleplay_worlds`·`roleplay_sessions`), 설정(`room_settings`), 대화 표의 행을 지우거나 고치는 문장(`DELETE`·`UPDATE`·`REPLACE`·`DROP`)이 적용 목록에 있거나 틀의 도구가 표를 지우고 다시 만들겠다고 하면 **적용하지 말고 멈춰서 알린다.** DB를 초기화하거나 새로 만들지 않는다.
+이 단계에서는 표를 새로 만들거나 칸을 더하기만 한다. 롤플레잉(`roleplay_worlds`·`roleplay_sessions`), 설정(`room_settings`), 화실(`drawing_rounds`), 대화 표의 행을 지우거나 고치는 문장(`DELETE`·`UPDATE`·`REPLACE`·`DROP`)이 적용 목록에 있거나 틀의 도구가 표를 지우고 다시 만들겠다고 하면 **적용하지 말고 멈춰서 알린다.** DB를 초기화하거나 새로 만들지 않는다.
 
 ## 6. 음성 데몬 다시 켜기
 
@@ -111,7 +111,7 @@ node "<REPO>/scripts/speak-turn.mjs" --space "<SPACE>" --home "<VOICE_HOME>" --s
 
 [STAGES.md](STAGES.md)대로 `--stage 0` → `1` → `2` → `3`을 **하나씩** 한다. 단계마다 `stage-videos.mjs` 실행 → 빌드 → 게시 → 화면 확인을 하고 통과한 번호를 적는다. 0단계도 건너뛰지 않는다(4번에서 넣은 짧은 음성 이름표가 빈 표라서, 실행하지 않으면 대사가 자막만 나온다). 휴대폰용 인사 영상 3개는 2단계부터 들어간다.
 
-**0단계 게시가 되면 화면 확인보다 먼저** 8번의 2(카드·이야기·설정 대조)를 한다. 빠진 것이 2번에서 꺼낸 카드뿐이면 CARDS.md대로 바로 넣고 다시 대조한다. 0이 나오기 전에는 1단계로 가지 않는다.
+**0단계 게시가 되면 화면 확인보다 먼저** 8번의 2(카드·이야기·그림·설정 대조)를 한다. 빠진 것이 2번에서 꺼낸 카드뿐이면 CARDS.md대로 바로 넣고 다시 대조한다. 0이 나오기 전에는 1단계로 가지 않는다.
 
 - 빌드가 `client/src/media-types.d.ts`의 `Duplicate identifier`만 내면 틀에 같은 선언이 있는 것이므로 그 파일 하나만 지우고 다시 빌드한다.
 - 그 밖의 타입·모듈 오류는 지시문으로 덮거나 고치지 않는다. 화면 코드 첫 줄의 `// @ts-nocheck`는 묶음에 원래 들어 있는 것이다.
@@ -128,13 +128,13 @@ node "<REPO>/scripts/speak-turn.mjs" --space "<SPACE>" --home "<VOICE_HOME>" --s
    - 0이면 이상이 없다. `customFilesNotInPlace`에는 사용자가 덮어써도 된다고 한 파일만 나온다.
    - 5면 등록한 메이드가 없어지거나 달라졌거나(`lostMaidFiles`·`changedMaidFiles`) 보관한 사본이 달라진 것이다(`damagedCopies`). 아무것도 지우지 말고 알린다. 사본은 `<보관 폴더>/maids/`에 있다.
    - 3이면 기록에 없던 파일이 새로 고쳐진 것이다(`unrecordedAtRisk`). 목록을 알린다.
-2. 카드·이야기·설정을 업데이트 전과 대조한다. [GAME-DATA.md](GAME-DATA.md)의 '적어 두기'대로 `<게임 기록 폴더>/after`에 다시 적고 실행한다.
+2. 카드·이야기·그림·설정을 업데이트 전과 대조한다. [GAME-DATA.md](GAME-DATA.md)의 '적어 두기'대로 `<게임 기록 폴더>/after`에 다시 적고 실행한다.
 
    ```sh
    node "<REPO>/scripts/compare-game-data.mjs" --before "<게임 기록 폴더>/before" --after "<게임 기록 폴더>/after"
    ```
 
-   0이면 그대로다. 5면 줄었거나 달라진 것이 있으니 멈추고 목록을 알린다. 1이면 기록을 읽지 못한 것이니 다시 적는다. 자세한 것은 GAME-DATA.md의 '대조하기'에 있다.
+   0이고 `unverifiedDrawings`도 0이면 그대로다. `unverifiedDrawings`가 0보다 크면 새 판에서 화실 기록을 확인하지 못한 것이니 0이어도 멈추고 알린다. 5면 줄었거나 달라진 것이 있으니 멈추고 목록을 알린다. 1이면 기록을 읽지 못한 것이니 다시 적는다. 자세한 것은 GAME-DATA.md의 '대조하기'에 있다.
 3. [CHECKS.md](CHECKS.md)의 17개를 확인해 보고한다.
 4. 보관 폴더와 백업 폴더, 게임 기록 폴더의 위치, 새로 설치된 판의 커밋을 보고에 적는다. 백업은 지우지 않는다. 디스크를 비우려면 사용자가 폴더를 지정했을 때만 지운다. 보관 폴더와 게임 기록 폴더는 어떤 경우에도 지우지 않는다.
 

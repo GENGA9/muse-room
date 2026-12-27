@@ -12,6 +12,7 @@ import {
   linkAttachments,
   MAX_TURN_ATTACHMENTS,
 } from "./attachments";
+import { drawingActions } from "./drawing-actions";
 import { roleplayActions } from "./roleplay-actions";
 import { addedCardActions } from "./roleplay-added-cards";
 import { routineActions } from "./routines";
@@ -651,6 +652,7 @@ export const Actions = {
   ...addedCardActions,
   ...attachmentActions,
   ...routineActions,
+  ...drawingActions,
 
   getRoomState: defineAction({
     description: "뮤즈 룸의 최근 대화 내역과 저장된 설정을 반환합니다.",

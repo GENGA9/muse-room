@@ -13,6 +13,7 @@ import type { AppDataClient } from "./app-data";
 import type { AttachmentDesk } from "./chat-attachments";
 import type { ConnectionState } from "./connection";
 import type { PictureRect } from "./clip-manifest";
+import type { RoomDrawing } from "./drawing/contract";
 import type { Placement, Size } from "./cover-geometry";
 import type { MaidSource } from "./maid-set";
 import type { SceneCatalog } from "./scene-choice";
@@ -122,6 +123,7 @@ export interface RoomRoutines {
 
 export interface RoomTransport {
   readonly roleplay?: RoomRoleplay;
+  readonly drawing?: RoomDrawing;
   readonly routines?: RoomRoutines;
   readonly mode: "http" | "space";
   loadConfig(query: URLSearchParams): Promise<RoomConfig>;

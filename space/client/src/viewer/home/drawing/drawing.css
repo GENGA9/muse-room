@@ -1,0 +1,634 @@
+.window[data-window="drawing"] {
+  width: min(62rem, calc(100vw - 16px));
+  height: min(46rem, calc(100% - 16px));
+}
+
+.window .drawing {
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem 0.9rem;
+  overflow: hidden;
+  line-height: 1.45;
+  word-break: keep-all;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+.drawing [hidden] {
+  display: none !important;
+}
+
+.drawing :is(p, h3, figure) {
+  margin: 0;
+}
+
+.drawing-bar,
+.drawing-row,
+.drawing-tools,
+.drawing-colors,
+.drawing-widths,
+.drawing-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.drawing-bar {
+  flex: none;
+  flex-wrap: nowrap;
+  min-height: 2.75rem;
+}
+
+.window:not([data-fill]) .drawing-back {
+  display: none;
+}
+
+.drawing-place {
+  flex: none;
+  color: var(--muse-ui-accent-strong);
+}
+
+.drawing-topic {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawing-time {
+  flex: none;
+  min-width: 3.4rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.drawing-time[data-hurry] {
+  color: var(--muse-ui-alert);
+}
+
+.drawing-time[data-paused] {
+  color: var(--muse-ui-muted);
+}
+
+.window .drawing button {
+  min-height: 2.75rem;
+  font-weight: 700;
+  border-radius: var(--muse-ui-radius-control);
+}
+
+.window .drawing :is(.secondary, .drawing-chip, .drawing-tool) {
+  padding: 0.3rem 0.9rem;
+  font-size: 0.95rem;
+  color: var(--muse-ui-accent-strong);
+  background: var(--muse-ui-tint);
+  border: 1px solid var(--muse-ui-line);
+}
+
+.window .drawing .drawing-chip {
+  flex: none;
+  padding-inline: 0.7rem;
+  font-size: 0.85rem;
+}
+
+.window .drawing :is(.drawing-chip, .drawing-tool)[aria-pressed="true"] {
+  color: var(--muse-ui-on-accent);
+  background: var(--muse-ui-accent);
+}
+
+.window .drawing button:disabled {
+  color: var(--muse-ui-muted);
+  background: var(--muse-ui-bubble);
+  opacity: 0.7;
+  cursor: default;
+}
+
+.window .drawing .drawing-main-button {
+  padding: 0.35rem 1.3rem;
+  color: var(--muse-ui-on-accent);
+  background: var(--muse-ui-accent);
+}
+
+.window .drawing .drawing-main-button:hover:not(:disabled) {
+  background: var(--muse-ui-accent-strong);
+}
+
+.drawing-body {
+  display: grid;
+  flex: 1;
+  grid-template: "board muse" minmax(0, 1fr) "deck muse" auto / minmax(0, 1fr) minmax(15rem, 21rem);
+  gap: 0.7rem 1rem;
+  min-height: 0;
+}
+
+.drawing-board {
+  display: grid;
+  grid-area: board;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.drawing-sheet {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--muse-ui-line);
+  border-radius: var(--muse-ui-radius);
+}
+
+.drawing-paper {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.drawing-pad {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.drawing-pad[data-open] {
+  cursor: crosshair;
+}
+
+.drawing-veil {
+  position: absolute;
+  inset: auto 0.7rem 0.7rem;
+  padding: 0.35rem 0.8rem;
+  text-align: center;
+  color: var(--muse-ui-ink);
+  background: var(--muse-ui-panel);
+  border: 1px solid var(--muse-ui-line);
+  border-radius: var(--muse-ui-radius-control);
+  pointer-events: none;
+}
+
+.drawing-muse {
+  display: flex;
+  grid-area: muse;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  min-height: 0;
+}
+
+.drawing-bust {
+  position: relative;
+  flex: 0 1 auto;
+  align-self: center;
+  width: min(100%, 21rem);
+  max-height: calc(100% - 6.6rem);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 88%, transparent);
+  mask-image: linear-gradient(#000 88%, transparent);
+}
+
+.drawing-bust img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.window .drawing .drawing-talk {
+  display: flex;
+  position: relative;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 6.2rem;
+  padding: 0.6rem 0.9rem 0.7rem;
+  font-weight: 500;
+  text-align: left;
+  color: var(--talk-ink);
+  background: linear-gradient(var(--talk-panel), var(--talk-panel)), #46506a;
+  border: 1px solid var(--talk-edge);
+  border-radius: var(--muse-ui-radius);
+  cursor: default;
+}
+
+.drawing-speaker {
+  font-size: 0.85rem;
+  color: var(--talk-muted);
+}
+
+.drawing-line {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.drawing-talk[data-more] {
+  cursor: pointer;
+}
+
+.drawing-talk[data-more]::after {
+  content: "";
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.6rem;
+  width: 0.8rem;
+  height: 0.5rem;
+  background: var(--talk-accent);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.drawing-deck {
+  display: flex;
+  grid-area: deck;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.drawing-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.2rem;
+}
+
+.drawing:is([data-view="draw"], [data-view="wait"], [data-view="writing"]) .drawing-info {
+  min-height: 3.2rem;
+}
+
+.drawing:is([data-view="wait"], [data-view="writing"]) .drawing-buttons {
+  min-height: 2.75rem;
+}
+
+.drawing-tools[inert] {
+  opacity: 0.4;
+}
+
+.drawing-guess {
+  font-weight: 700;
+  color: var(--muse-ui-accent-strong);
+}
+
+.drawing-status {
+  font-weight: 700;
+}
+
+.drawing-note,
+.drawing-tries {
+  font-size: 0.88rem;
+  color: var(--muse-ui-muted);
+  overflow-wrap: anywhere;
+}
+
+.window .drawing .drawing-color,
+.window .drawing .drawing-width {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  background: var(--muse-ui-field);
+  border: 1px solid var(--muse-ui-line);
+}
+
+.drawing-colors,
+.drawing-widths {
+  gap: 0.25rem;
+}
+
+.drawing-color::before,
+.drawing-width::before {
+  content: "";
+  width: 1.4rem;
+  height: 1.4rem;
+  background: var(--pen, var(--muse-ui-ink));
+  border-radius: 50%;
+}
+
+.drawing-width::before {
+  width: var(--pen-width);
+  height: var(--pen-width);
+}
+
+.window .drawing :is(.drawing-color, .drawing-width)[aria-pressed="true"] {
+  border: 2px solid var(--muse-ui-accent);
+  background: var(--muse-ui-accent-soft);
+}
+
+.window .drawing .drawing-word {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 4.4rem;
+  background: var(--muse-ui-field);
+  border: 1px solid var(--muse-ui-accent-pale);
+}
+
+.window .drawing .drawing-word:hover {
+  background: var(--muse-ui-accent-soft);
+}
+
+.drawing-word b {
+  font-size: 1.25rem;
+}
+
+.drawing-word span {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muse-ui-muted);
+}
+
+.drawing-answer {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.window .drawing-answer input {
+  flex: 1;
+  min-height: 2.75rem;
+  font-size: max(16px, 1rem);
+}
+
+.drawing-cards {
+  display: flex;
+  grid-area: board;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+}
+
+.drawing-card {
+  display: flex;
+  flex: 0 1 15rem;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--muse-ui-field);
+  border: 1px solid var(--muse-ui-line);
+  border-radius: var(--muse-ui-radius);
+}
+
+.drawing-card :is(img, canvas) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.drawing-card figcaption {
+  display: flex;
+  flex-direction: column;
+  padding: 0.4rem 0.7rem 0.5rem;
+  background: var(--muse-ui-tint);
+}
+
+.drawing-card figcaption span {
+  font-size: 0.85rem;
+  color: var(--muse-ui-muted);
+}
+
+.drawing[data-view="result"] .drawing-body {
+  grid-template: "muse board" minmax(0, 1fr) "muse deck" auto / minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+.drawing[data-view="result"] .drawing-bust {
+  width: min(100%, 34rem);
+}
+
+.drawing[data-view="result"] .drawing-status {
+  font-size: 1.5rem;
+}
+
+.drawing[data-view="test"] .drawing-body {
+  display: none;
+}
+
+.drawing-test {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.drawing-test textarea {
+  flex: 1 0 12rem;
+  padding: 0.6rem 0.8rem;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--muse-ui-ink);
+  background: var(--muse-ui-field);
+  border: 1px solid var(--muse-ui-field-line);
+  border-radius: var(--muse-ui-radius-control);
+  resize: none;
+  user-select: text;
+}
+
+.drawing-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.drawing-thumbs canvas {
+  display: block;
+  width: 5.5rem;
+  height: 5.5rem;
+  border: 1px solid var(--muse-ui-line);
+  border-radius: var(--muse-ui-radius-control);
+}
+
+.drawing-thumbs figcaption {
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.window[data-fill] .drawing {
+  gap: 0.35rem;
+  padding: calc(0.2rem + env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
+}
+
+.window[data-fill] .drawing-back {
+  display: grid;
+  flex: none;
+}
+
+.drawing[data-narrow] :is(.drawing-body, .drawing-muse) {
+  min-height: 0;
+}
+
+.drawing[data-narrow] .drawing-body,
+.drawing[data-narrow][data-view="result"] .drawing-body {
+  grid-template: "muse" auto "board" minmax(0, 1fr) "deck" auto / minmax(0, 1fr);
+  gap: 0.45rem;
+}
+
+.drawing[data-narrow] .drawing-muse {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.drawing[data-narrow] .drawing-bust {
+  flex: none;
+  width: auto;
+  height: 6rem;
+  max-height: none;
+}
+
+.window .drawing[data-narrow] .drawing-talk {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  min-height: 5rem;
+  padding: 0.4rem 0.8rem 0.5rem;
+}
+
+.drawing[data-narrow] .drawing-bar {
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.drawing[data-narrow] .drawing-place {
+  flex: 1;
+}
+
+.drawing[data-narrow] .drawing-board {
+  align-items: start;
+}
+
+.drawing[data-narrow] .drawing-topic {
+  flex: 0 0 100%;
+  order: 1;
+  text-align: center;
+}
+
+.drawing[data-narrow] .drawing-topic:empty {
+  display: none;
+}
+
+.window .drawing[data-narrow] button {
+  min-height: max(2.75rem, 44px);
+}
+
+.drawing[data-narrow] .drawing-tools {
+  gap: 0.35rem;
+}
+
+.window .drawing[data-narrow] :is(.drawing-color, .drawing-width) {
+  width: max(2.75rem, 44px);
+}
+
+.window .drawing[data-narrow] .drawing-tool {
+  flex: 1;
+  padding-inline: 0.4rem;
+  white-space: nowrap;
+}
+
+.drawing[data-narrow] .drawing-buttons button {
+  flex: 1 1 auto;
+}
+
+.drawing[data-narrow][data-view="result"] .drawing-body {
+  grid-template: "muse" minmax(0, 1fr) "board" auto "deck" auto / minmax(0, 1fr);
+}
+
+.drawing[data-narrow][data-view="result"] .drawing-muse {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.drawing[data-narrow][data-view="result"] .drawing-bust {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  height: calc(100% - 5rem);
+}
+
+.window .drawing[data-narrow][data-view="result"] .drawing-talk {
+  flex: none;
+  width: 100%;
+}
+
+.drawing[data-narrow] .drawing-card {
+  flex: 0 1 9rem;
+}
+
+.drawing[data-short] .drawing-bust {
+  height: 3rem;
+}
+
+.window .drawing[data-short] .drawing-talk {
+  min-height: 0;
+  padding-block: 0.25rem;
+}
+
+.drawing[data-short] .drawing-speaker,
+.drawing[data-short] .drawing-note {
+  display: none;
+}
+
+.drawing[data-short] .drawing-line {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.95rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.window .drawing[data-short]:not([data-narrow]) {
+  gap: 0.2rem;
+  padding-block: 0.3rem 0.5rem;
+}
+
+.drawing[data-short]:not([data-narrow], [data-view="result"], [data-view="test"]) .drawing-body {
+  grid-template: "board muse" auto "board deck" minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.35rem 0.9rem;
+}
+
+.drawing[data-short]:not([data-narrow], [data-view="result"]) .drawing-bust {
+  display: none;
+}
+
+.drawing[data-short]:not([data-narrow]) .drawing-deck {
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.drawing[data-short]:not([data-narrow]) .drawing-info {
+  min-height: 0;
+}
+
+.drawing[data-short]:not([data-narrow])[data-view="result"] .drawing-bust {
+  width: auto;
+  height: calc(100% - 3rem);
+}
+
+.drawing[data-short]:not([data-narrow]) .drawing-card {
+  flex-basis: 5.6rem;
+}
+
+@media (max-width: 640px) and (max-aspect-ratio: 1) {
+  #muse-room #menu [data-menu="drawing"] .menu-label {
+    padding-inline: 0.1rem;
+    letter-spacing: -0.06em;
+  }
+}
+
+@media (max-height: 620px) and (min-aspect-ratio: 1) and (pointer: coarse) {
+  #muse-room #menu:has([data-menu="drawing"]) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  #muse-room #menu [data-menu="drawing"] .menu-label {
+    padding-inline: 0;
+    letter-spacing: -0.06em;
+    word-break: keep-all;
+  }
+}
