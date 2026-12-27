@@ -9,6 +9,7 @@ import {
 import type { PresentationCharacter } from './presentation';
 import { EXPRESSIONS, MOTIONS } from './reply';
 import { expandMacros } from './sanitize';
+import { mentionsName, nameLength } from './speaker';
 import { engineState, lastTurn } from './session';
 import type { RoleplaySession, SavedTurn } from './session';
 import type { RoleplayWorld } from './world';
@@ -42,12 +43,6 @@ function quote(data: unknown): string {
   return JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 
-function mentionsName(text: string, name: string): boolean {
-  const literal = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const particle = /(?:에게서|한테서|으로부터|에게|한테|에서|께서|으로|하고|이랑|처럼|보다|까지|부터|은|는|이|가|을|를|와|과|의|에|도|만|랑|로|야|아)?/.source;
-  return new RegExp(`(?<![\\p{L}\\p{N}])${literal}${particle}(?![\\p{L}\\p{N}])`, 'iu').test(text);
-}
-
 function appearanceHints(session: RoleplaySession, worlds: readonly RoleplayWorld[], history?: CardHistory) {
   const saved = session.world.presentation;
   const latest = latestPictures(session.world, worlds, history);
@@ -62,7 +57,7 @@ function appearanceHints(session: RoleplaySession, worlds: readonly RoleplayWorl
     ? latest.locationAt(checkpoint.variables, checkpoint.location, session.greetingId)
     : resolveSessionLocation(saved, checkpoint.variables, checkpoint.location);
   const mentionedIn = (text: string) => candidates.filter(character =>
-    [character.name, ...(character.aliases ?? [])].some(name =>
+    [character.name, ...(character.aliases ?? []).filter(alias => nameLength(alias) > 1)].some(name =>
       resolvePresentationSpeaker(presentation, name) === character && mentionsName(text, name)));
   const recentSpeakers = session.turns.slice(-3).reverse().flatMap(turn =>
     turn.segments.flatMap(segment => segment.kind === 'speech' && segment.speaker

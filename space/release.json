@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "ece0f4d",
- "builtAt": "2026-12-27T02:13:14.928Z",
+ "source": "4854484",
+ "builtAt": "2026-12-27T08:40:18.984Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -244,6 +244,12 @@
   "client/src/art/portraits/poison-hasegawa-nagi-smile.webp",
   "client/src/art/portraits/poison-hasegawa-nagi-surprised.webp",
   "client/src/art/portraits/poison-ishii-minato-angry.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-angry.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-normal.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-sad.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-shy.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-smile.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-surprised.webp",
   "client/src/art/portraits/poison-ishii-minato-normal.webp",
   "client/src/art/portraits/poison-ishii-minato-sad.webp",
   "client/src/art/portraits/poison-ishii-minato-shy.webp",
@@ -718,6 +724,7 @@
   "server/src/roleplay/core/reply.ts",
   "server/src/roleplay/core/sanitize.ts",
   "server/src/roleplay/core/session.ts",
+  "server/src/roleplay/core/speaker.ts",
   "server/src/roleplay/core/store.ts",
   "server/src/roleplay/core/world.ts",
   "server/src/roleplay/vendor/yumina-engine/engine.d.ts",
@@ -1943,6 +1950,36 @@
    "sha256": "7aca4fd125a08d25e9469805e129ad83f231c32a9b147cc939c8d68a96996c3c"
   },
   {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-angry.webp",
+   "size": 144204,
+   "sha256": "ad6ba748afd090a0eab234da8c0c811a265b5abdeb8019e0a4ec9b8aefdcccf7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-normal.webp",
+   "size": 144588,
+   "sha256": "c3f0196664734df5d286393a4d782e6ba3320cf75e134595c7db0615defdc10a"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-sad.webp",
+   "size": 144054,
+   "sha256": "c72623bd9c7c396f8ca15e2c62c0fc8499ed5a44a3864fd299cc73df3fe5eb4a"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-shy.webp",
+   "size": 143978,
+   "sha256": "099a0362d2265322790ea5ff3e9b11f91f72dd4ddc482414fc3ebbd2abac23b8"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-smile.webp",
+   "size": 144416,
+   "sha256": "84b030626c20c703d86d9091a19bdef64f919a80bf9db217c1b8e297ab85feef"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-surprised.webp",
+   "size": 144534,
+   "sha256": "1f47956cc82253bc99452e3e7a62b0214ad83c8ee286c98dad038fc759645c3d"
+  },
+  {
    "path": "client/src/art/portraits/poison-ishii-minato-normal.webp",
    "size": 130586,
    "sha256": "a84616cce6283ac99a26b908bb0c7e2e7f6bde6a07327c5c122b0a7affab96e5"
@@ -2944,8 +2981,8 @@
   },
   {
    "path": "client/src/roleplay-art.ts",
-   "size": 54079,
-   "sha256": "c2c7e58f4cee81ef6508c7760981500a2ce42f7460be30ed16aca86002787e6b"
+   "size": 54873,
+   "sha256": "1107a68eb46928fc28ab12bf19bab2799432ed1d03ba75c04d9221217b6803c2"
   },
   {
    "path": "client/src/scene-media.ts",
@@ -4010,7 +4047,7 @@
   {
    "path": "INSTALL-PROMPT.txt",
    "size": 5240,
-   "sha256": "8cec7b01829d847c9897038a3aba9b56b0067e56ef8f1eaa13ec7d464e9baa4d"
+   "sha256": "3a2f5cf996c32064e6ba1e4e3162f1f628047051315eed11ce6fbe266b390a5f"
   },
   {
    "path": "package.json",
@@ -4254,13 +4291,13 @@
   },
   {
    "path": "server/src/roleplay/core/presentation.ts",
-   "size": 36593,
-   "sha256": "05a37de975681ad4c2faded4c3ee44e8aa75799f9ba7766c83acf2620fdd9982"
+   "size": 36596,
+   "sha256": "177e2d16fe55e075f14315d07a25ea35caa4ad61cc43afd32a9e6e697f7e9c65"
   },
   {
    "path": "server/src/roleplay/core/prompt.ts",
-   "size": 13684,
-   "sha256": "0cc067971d97f7d59d7fb8cd76aeb729f84472dbaee0f9f7e2495830696abf8f"
+   "size": 13342,
+   "sha256": "a5260207ae84df83e5696b542373986547662a9a6eaaf13fd9e52f9440394fc4"
   },
   {
    "path": "server/src/roleplay/core/reply.ts",
@@ -4276,6 +4313,11 @@
    "path": "server/src/roleplay/core/session.ts",
    "size": 20445,
    "sha256": "0c5621d47792abbd0218d98223622a93ce1321ad1e7117ba53ac5bb917e5fda0"
+  },
+  {
+   "path": "server/src/roleplay/core/speaker.ts",
+   "size": 5522,
+   "sha256": "ef8ef81f21095c40b922ef651c5671c0defc2269a20d6f1df7d306288592e7a6"
   },
   {
    "path": "server/src/roleplay/core/store.ts",
@@ -4314,8 +4356,8 @@
   },
   {
    "path": "server/src/roleplay/worlds/card-history.ts",
-   "size": 1931,
-   "sha256": "6554a4102e0d98323abe227132fccb26e7abebb1ed3e7f64af27c670d2e946e5"
+   "size": 2009,
+   "sha256": "4d35d58151de1ede7363db81e7de7c13dd7803488b116d72a879bbfa402a136a"
   },
   {
    "path": "server/src/roleplay/worlds/fog-harbor.ts",
@@ -4344,8 +4386,8 @@
   },
   {
    "path": "server/src/roleplay-card-pack.ts",
-   "size": 1054034,
-   "sha256": "13d3f3c7bf7b112f9172e1cb3a0e7c0ad9d56f1a68fcd75d36e62f93f56b6559"
+   "size": 1054742,
+   "sha256": "63b25a724e7a7bc6b5e204b49a792fd77313ba32fac50059bd50d2972846d322"
   },
   {
    "path": "server/src/roleplay-core.ts",

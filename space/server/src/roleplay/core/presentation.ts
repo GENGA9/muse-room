@@ -3,6 +3,7 @@ import { isAiWritable } from '../vendor/yumina-engine/engine.js';
 import type { EngineValue, GameState, Variable, WorldDefinition } from '../vendor/yumina-engine/engine.js';
 import { record, safeKey } from './data';
 import type { ActorSegment } from './reply';
+import { exactSpeakerMatches, findSpeaker } from './speaker';
 
 export type PresentationStatTier = StatTier | 'hidden';
 
@@ -512,6 +513,14 @@ function spokenNames(character: PresentationCharacter): string[] {
   return [character.name, ...(character.aliases ?? [])].map(name => name.trim().toLowerCase());
 }
 
+function resolveExactCharacter(
+  characters: readonly PresentationCharacter[],
+  name: string,
+): PresentationCharacter | undefined {
+  const matches = exactSpeakerMatches(characters, name);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 export function fillMissingPortraits(
   saved: WorldPresentation | undefined,
   latest: WorldPresentation | undefined,
@@ -527,7 +536,7 @@ export function fillMissingPortraits(
     const donor = latest.characters.find(({ id }) => id === character.id);
     const names = spokenNames(character);
     const samePerson = donor && (sameContent || spokenNames(donor).some(name => names.includes(name)));
-    const match = samePerson ? donor : resolvePresentationSpeaker(latest, character.name);
+    const match = samePerson ? donor : resolveExactCharacter(latest.characters, character.name);
     if (match) donors.set(character, match);
   }
   const filled = own.map(character => {
@@ -583,14 +592,7 @@ export function resolvePresentationSpeaker(
   presentation: WorldPresentation | undefined,
   name: string,
 ): PresentationCharacter | undefined {
-  const characters = presentation?.characters;
-  if (!characters?.length) return undefined;
-  const speaker = name.trim().toLowerCase();
-  const matches = characters.filter(item =>
-    item.name.trim().toLowerCase() === speaker ||
-    (item.aliases?.some(alias => alias.trim().toLowerCase() === speaker) ?? false),
-  );
-  return matches.length === 1 ? matches[0] : undefined;
+  return findSpeaker(presentation?.characters ?? [], name);
 }
 
 function isEmptyValue(value: EngineValue): boolean {
