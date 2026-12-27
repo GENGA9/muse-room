@@ -6,12 +6,13 @@ import { withWorldbookSwitches } from './engine';
 import {
   buildLocationPromptLine, resolvePresentationSpeaker, resolveSessionLocation,
 } from './presentation';
-import type { PresentationCharacter } from './presentation';
 import { EXPRESSIONS, MOTIONS } from './reply';
 import { expandMacros } from './sanitize';
 import { mentionsName, nameLength } from './speaker';
 import { engineState, lastTurn } from './session';
 import type { RoleplaySession, SavedTurn } from './session';
+import { mentionsCharacter, survivalState } from './survival';
+import type { SurvivalState } from './survival';
 import type { RoleplayWorld } from './world';
 
 export const DEFAULT_PROMPT_MAX_CHARS = 24_000;
@@ -22,6 +23,7 @@ const appearanceInstruction = '「그림의 생김새」는 현재 화면 그림
 const appearanceField = '그림의 생김새';
 const maxAppearanceChars = 600;
 const maxAppearancePeople = 4;
+const deathInstruction = '인용 자료의 deceased에 있는 이미 사망한 인물은 말하거나 행동하지 않습니다. 시신·유품·다른 인물의 회상과 과거 대사·녹음·환각은 narration으로 묘사하세요. 이번 턴에 처음 사망하는 인물은 죽기 직전에 말할 수 있습니다. 새 사망자는 이름을 명단이나 킬 로그 지시문에 기록하세요. 생존자 수는 기록된 사망자를 반영하며, 이름 없는 사망이 있으면 더 낮은 수를 써도 됩니다.';
 
 const instructions = [
   '당신은 뮤즈 룸의 롤플레잉 연기자 뮤즈입니다. 자료에 나오는 세계와 인물을 연기하고 말투와 상태를 이어가세요.',
@@ -43,7 +45,9 @@ function quote(data: unknown): string {
   return JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 
-function appearanceHints(session: RoleplaySession, worlds: readonly RoleplayWorld[], history?: CardHistory) {
+function appearanceHints(
+  session: RoleplaySession, worlds: readonly RoleplayWorld[], history?: CardHistory, survival?: SurvivalState,
+) {
   const saved = session.world.presentation;
   const latest = latestPictures(session.world, worlds, history);
   const presentation = latest ? latest.characters : saved;
@@ -63,13 +67,16 @@ function appearanceHints(session: RoleplaySession, worlds: readonly RoleplayWorl
     turn.segments.flatMap(segment => segment.kind === 'speech' && segment.speaker
       ? [resolvePresentationSpeaker(presentation, segment.speaker)]
       : []));
-  const ordered = new Set<PresentationCharacter | undefined>([
-    ...mentionedIn(session.pending?.text ?? ''),
+  const mentioned = mentionedIn(session.pending?.text ?? '');
+  const ordered = new Set([
+    ...mentioned,
     ...mentionedIn(place?.name ?? ''),
     ...recentSpeakers,
   ]);
   const hints: { name: string; appearance: string }[] = [];
-  for (const character of ordered) {
+  const living = [...ordered].filter(character => character && !survival?.deadSpeaker(character.name));
+  const requested = mentioned.filter(character => survival?.deadSpeaker(character.name));
+  for (const character of [...living, ...requested]) {
     if (!character?.appearance || !candidates.includes(character)) continue;
     const hint = { name: character.name, appearance: character.appearance };
     if (appearanceInstruction.length + 1 + quote({ [appearanceField]: [...hints, hint] }).length <= maxAppearanceChars) {
@@ -87,10 +94,10 @@ function transcript(turn: SavedTurn, limit = Infinity) {
   };
 }
 
-function stateMatchLines(definition: WorldDefinition, state: GameState): string[] {
+function stateMatchLines(definition: WorldDefinition, state: GameState, excluded?: ReadonlySet<string>): string[] {
   const lines: string[] = [];
   for (const variable of definition.variables) {
-    if (!isAiReadable(variable, state, definition.worldbooks)) continue;
+    if (excluded?.has(variable.id) || !isAiReadable(variable, state, definition.worldbooks)) continue;
     const value = state.variables[variable.id];
     if (typeof value === 'string' && value.trim()) {
       lines.push(value.slice(0, 300));
@@ -127,9 +134,10 @@ export function buildActorPrompt(session: RoleplaySession, options: {
   const max = options.maxChars ?? DEFAULT_PROMPT_MAX_CHARS;
   if (!Number.isSafeInteger(max) || max <= 0) throw new Error('지시문 길이 상한이 올바르지 않습니다.');
   const { definition } = session.world;
-  const state = withWorldbookSwitches(definition, engineState(session), session.pending.text);
+  const survival = survivalState(session);
+  const state = withWorldbookSwitches(definition, engineState(session, survival ?? null), session.pending.text);
   const locationHint = buildLocationPromptLine(definition, state, session.world.presentation);
-  let appearances = appearanceHints(session, options.latestWorlds ?? [], options.cardHistory);
+  let appearances = appearanceHints(session, options.latestWorlds ?? [], options.cardHistory, survival);
   const memory = lastTurn(session).checkpoint.memory;
   const recent = session.turns.filter(turn => turn.id > (memory?.through ?? -1)).slice(-16);
   const scanDepth = Math.min(8, definition.settings.lorebookScanDepth ?? 2);
@@ -143,7 +151,16 @@ export function buildActorPrompt(session: RoleplaySession, options: {
     definition.worldbooks,
     state,
   );
-  const entries = applyAlwaysSendBudget(activeEntries, max);
+  const livingEntries: Entry[] = [];
+  const requestedDeadEntries: Entry[] = [];
+  for (const entry of activeEntries) {
+    const deceased = survival?.deadSpeaker(entry.name);
+    if (!deceased) livingEntries.push(entry);
+    else if (entry.role !== 'greeting' && mentionsCharacter(session.pending.text, deceased)) {
+      requestedDeadEntries.push({ ...entry, alwaysSend: false, keywords: [deceased.name] });
+    }
+  }
+  const entries = applyAlwaysSendBudget(livingEntries, max);
   const recursion = { lorebookRecursionDepth: Math.min(3, definition.settings.lorebookRecursionDepth ?? 0) };
   const conditionalEntries = entries.filter(entry => entry.alwaysSend && entry.conditions.length > 0 && entry.keywords.length === 0);
   const keywordEntries = entries.filter(entry => !conditionalEntries.includes(entry));
@@ -151,7 +168,7 @@ export function buildActorPrompt(session: RoleplaySession, options: {
     ? matcher.matchWithBudget(conditionalEntries, [], state, Math.min(2400, Math.floor(max / 4)), { lorebookRecursionDepth: 0 }).triggered
     : [];
   const loreBudget = Math.min(5000, Math.floor(max / 3));
-  const focusLines = [session.pending.text, ...stateMatchLines(definition, state)];
+  const focusLines = [session.pending.text, ...stateMatchLines(definition, state, survival?.ledgerIds)];
   const focusMatched = matcher.matchWithBudget(keywordEntries, focusLines, state, loreBudget, recursion).triggered;
   const focusIds = new Set(focusMatched.map(entry => entry.id));
   const usedChars = focusMatched.reduce((sum, entry) => sum + entry.content.length, 0);
@@ -166,9 +183,18 @@ export function buildActorPrompt(session: RoleplaySession, options: {
     ).triggered
     : [];
   const triggered = [...conditionalMatched, ...focusMatched, ...historyMatched];
-  const assembled = builder.buildSystemPrompt({ ...definition, entries }, state,
-    triggered, undefined, state.ruleState?.activeDirectives, state.ruleState?.toggledEntries);
-  const deferredLore = builder.collectEntries({ ...definition, entries }, triggered, undefined, state.ruleState?.toggledEntries, state)
+  const recalled = requestedDeadEntries.length
+    ? matcher.matchWithBudget(requestedDeadEntries, requestedDeadEntries.flatMap(entry => entry.keywords), state,
+      Math.min(2400, Math.floor(max / 10)), { lorebookRecursionDepth: 0 }).triggered
+    : [];
+  const prioritized = recalled.length ? [...focusMatched, ...recalled] : [];
+  const priorityIds = new Set(prioritized.map(entry => entry.id));
+  const remainingEntries = priorityIds.size ? entries.filter(entry => !priorityIds.has(entry.id)) : entries;
+  const remainingMatches = priorityIds.size ? triggered.filter(entry => !priorityIds.has(entry.id)) : triggered;
+  const promptWorld = { ...definition, entries: remainingEntries };
+  const assembled = builder.buildSystemPrompt(promptWorld, state,
+    remainingMatches, undefined, state.ruleState?.activeDirectives, state.ruleState?.toggledEntries);
+  const deferredLore = builder.collectEntries(promptWorld, remainingMatches, undefined, state.ruleState?.toggledEntries, state)
     .filter(entry => entry.section !== 'system-presets' || entry.role === 'example')
     .map(entry => entry.content);
   const readableVariables = definition.variables.filter(variable => isAiReadable(variable, state, definition.worldbooks));
@@ -187,12 +213,13 @@ export function buildActorPrompt(session: RoleplaySession, options: {
       options: variable.options, rules: typeof rules === 'string' ? expandMacros(rules, macroContext) : rules,
     };
   });
-  const rawSetting = [definition.description, definition.settings.systemPrompt, assembled, ...deferredLore]
+  const rawSetting = [definition.description, definition.settings.systemPrompt, ...prioritized.map(entry => entry.content), assembled, ...deferredLore]
     .filter(Boolean)
     .join('\n\n');
   const summarySource = session.turns.find(turn => turn.id === session.pending?.summaryThrough);
   const details = {
     world: definition.name, player: session.playerName, action: session.pending.text,
+    ...(survival ? { deceased: survival.deceased.map(character => character.name) } : {}),
     setting: expandMacros(rawSetting, macroContext),
     stats,
     context: lastTurn(session).checkpoint.context.map(item => expandMacros(item, macroContext)),
@@ -200,7 +227,7 @@ export function buildActorPrompt(session: RoleplaySession, options: {
     recent: recent.filter(turn => turn.id !== summarySource?.id).map(turn => transcript(turn)),
   };
   const render = () => [
-    instructions, locationHint, options.submitInstruction,
+    instructions, survival ? deathInstruction : null, locationHint, options.submitInstruction,
     appearances.length ? appearanceInstruction : null, '인용 자료 JSON',
     quote(appearances.length ? { ...details, [appearanceField]: appearances } : details),
   ].filter(Boolean).join('\n');

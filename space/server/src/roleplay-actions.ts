@@ -12,6 +12,7 @@ import {
   fogHarbor,
   hasOwnPictures,
   importWorld,
+  lastTurn,
   loadSession,
   matchShipped,
   namesakeOf,
@@ -504,7 +505,7 @@ export const roleplayActions = {
 
   roleplaySubmit: defineAction({
     description:
-      "뮤즈 에이전트 전용: 롤플레잉의 한 턴 답을 저장합니다. segments는 kind(narration/speech), speaker, display(한국어), voice(일본어 대사 또는 null), expression, motion을 가집니다. status가 invalid이면 저장하지 않았으니 problems를 고쳐 다시 부릅니다.",
+      "뮤즈 에이전트 전용: 롤플레잉의 한 턴 답을 저장합니다. segments는 kind(narration/speech), speaker, display(한국어), voice(일본어 대사 또는 null), expression, motion을 가집니다. status가 invalid이면 저장하지 않았으니 problems를 고쳐 다시 부릅니다. narrateDeadSpeakers로 사망자 대사를 무음의 회상으로 바꿀 수 있습니다.",
     request: z.object({
       sessionId: z.string().min(1).max(64),
       revision: z.number().int().min(0),
@@ -513,6 +514,7 @@ export const roleplayActions = {
       choices: z.array(z.string()).nullable().optional(),
       summary: z.string().nullable().optional(),
       location: z.string().nullable().optional(),
+      narrateDeadSpeakers: z.boolean().optional(),
     }),
     response: z.object({
       status: z.enum(["applied", "stale", "invalid", "missing"]),
@@ -533,11 +535,17 @@ export const roleplayActions = {
       } catch (error) {
         return submitResult("invalid", { problems: [errorMessage(error)] });
       }
-      const result = applyActorReply(session, { revision: args.revision, reply, now: Date.now(), random: Math.random });
-      if (result.status === "invalid") return submitResult("invalid", { problems: [result.session.problem ?? "답을 처리하지 못했습니다."] });
+      const result = applyActorReply(session, {
+        revision: args.revision, reply, now: Date.now(), random: Math.random, narrateDeadSpeakers: args.narrateDeadSpeakers,
+      });
+      if (result.status === "invalid") {
+        return submitResult("invalid", { problems: result.problems ?? [result.session.problem ?? "답을 처리하지 못했습니다."] });
+      }
       if (result.status !== "applied" || !(await commitSession(store, session, result.session))) return submitResult("stale");
+      const savedSegments = lastTurn(result.session).segments;
       return submitResult("applied", {
-        speakInput: speakInputFor(reply.segments),
+        speakInput: speakInputFor(reply.segments.map((segment, index) =>
+          savedSegments[index]?.kind === "speech" ? segment : { voice: null })),
         rejected: result.rejected.map((item) => `${item.text} (${item.reason})`),
       });
     },

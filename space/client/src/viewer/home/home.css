@@ -568,6 +568,18 @@ button {
   box-shadow: 0 0 0 1px var(--muse-ui-accent);
 }
 
+#menu .menu-reply-progress {
+  position: absolute;
+  top: 0.2rem;
+  left: 0.25rem;
+  padding: 0.32rem 0.27rem;
+  color: var(--muse-ui-accent-strong);
+  background: var(--muse-ui-field);
+  border: 1px solid var(--muse-ui-accent);
+  border-radius: 1rem;
+  pointer-events: none;
+}
+
 #menu button:disabled {
   cursor: not-allowed;
   opacity: 0.62;
@@ -750,6 +762,20 @@ button {
 .talk-status[data-failed] {
   font-weight: 700;
   color: var(--muse-ui-alert);
+}
+
+#dialogue[data-reply-progress] .talk-status:not([data-failed]) {
+  display: none;
+}
+
+.talk-head .reply-indicator,
+.talk-open .reply-indicator {
+  color: var(--talk-accent);
+  font-size: 0.85rem;
+}
+
+#dialogue .reply-dots {
+  color: var(--talk-ring);
 }
 
 .talk-actions {
@@ -1264,6 +1290,77 @@ button {
   background: var(--muse-ui-field);
   border-radius: 34%;
   user-select: none;
+}
+
+.chat-reply-progress {
+  align-items: center;
+  margin-top: 0.6rem;
+}
+
+.reply-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-width: 0;
+  color: var(--muse-ui-accent-strong);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.chat-reply-progress .reply-indicator {
+  padding: 0.45rem 0.75rem;
+  background: var(--muse-ui-bubble);
+  border-radius: var(--muse-ui-radius);
+}
+
+.reply-elapsed {
+  flex: none;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muse-ui-muted);
+}
+
+.reply-dots {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.19em;
+}
+
+.reply-indicator[hidden],
+.reply-dots[hidden],
+.reply-elapsed[hidden] {
+  display: none;
+}
+
+.reply-dots i {
+  width: 0.32em;
+  height: 0.32em;
+  background: currentColor;
+  border-radius: 50%;
+  animation: reply-dot 1.25s ease-in-out infinite;
+}
+
+.menu-reply-progress i {
+  width: 0.24rem;
+  height: 0.24rem;
+}
+
+.reply-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.reply-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes reply-dot {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-0.2em); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reply-dots i { animation: none; }
 }
 
 .chat-line.muse:not(.first) .chat-said {
@@ -1882,6 +1979,18 @@ button {
 }
 
 @media (max-width: 640px) {
+  .talk-head:has(.reply-indicator:not([hidden])) {
+    gap: 0.4rem;
+  }
+
+  .talk-head:has(.reply-indicator:not([hidden])) .name-ribbon {
+    padding-inline: 0.55rem;
+  }
+
+  #dialogue[data-replying] .talk-head .reply-indicator {
+    display: none;
+  }
+
   .talk-action {
     padding-inline: 0.45rem;
   }

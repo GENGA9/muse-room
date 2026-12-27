@@ -6,6 +6,7 @@ import type { ConnectionState } from "./connection";
 import { DialogueFlow, type DialogueFrame, type HomeSpokenLine } from "./dialogue-flow";
 import { chooseFocusAfterClose, isTextInput } from "./dialogue-focus";
 import { describeStatus, type MuseSigns } from "./dialogue-status";
+import { ReplyIndicator, type ReplyDisplay } from "./reply-activity";
 import { sendDraft } from "./draft-send";
 import type { LineBubble } from "./home-lines";
 import { icon, type IconName } from "./icons";
@@ -46,6 +47,8 @@ function setConcealed(element: HTMLElement, concealed: boolean): void {
 export class Dialogue implements LineBubble {
   private readonly band = createElement("div", { className: "talk-band" });
   private readonly status = createElement("small", { className: "talk-status" });
+  private readonly replyProgress = new ReplyIndicator();
+  private readonly tuckedProgress = new ReplyIndicator();
   private readonly body = createElement("div", { className: "talk-body", tabIndex: -1, ariaLabel: "대사 넘기기" });
   private readonly said = createElement("span");
   private readonly unsaid = createElement("span", { className: "talk-unsaid" });
@@ -95,7 +98,7 @@ export class Dialogue implements LineBubble {
   showSpeaker(name: string): void {
     this.nameRibbon.textContent = name;
     this.openButton.innerHTML = icon("unfold");
-    this.openButton.append(name);
+    this.openButton.append(name, this.tuckedProgress.element);
     this.replyInput.placeholder = `${name}에게 보낼 말`;
     this.replyInput.ariaLabel = `${name}에게 답하기`;
   }
@@ -139,6 +142,12 @@ export class Dialogue implements LineBubble {
     this.showStatus();
   }
 
+  showReplyProgress(display: ReplyDisplay | null): void {
+    this.element.toggleAttribute("data-reply-progress", display !== null);
+    this.replyProgress.show(display);
+    this.tuckedProgress.show(display);
+  }
+
   private build(speakerName: string): void {
     this.body.setAttribute("role", "button");
     this.announcer.setAttribute("aria-live", "polite");
@@ -154,10 +163,10 @@ export class Dialogue implements LineBubble {
     actions.append(this.replyButton, createAction("지난 대사", "history", () => this.host.openHistory()), this.tuckButton);
     const head = createElement("div", { className: "talk-head" });
     this.nameRibbon.textContent = speakerName;
-    head.append(this.nameRibbon, this.status, this.replyForm, actions);
+    head.append(this.nameRibbon, this.status, this.replyProgress.element, this.replyForm, actions);
     this.band.append(head, this.body);
     this.openButton.innerHTML = icon("unfold");
-    this.openButton.append(speakerName);
+    this.openButton.append(speakerName, this.tuckedProgress.element);
     this.element.append(this.band, this.openButton, this.announcer);
     this.replyButton.setAttribute("aria-expanded", "false");
   }

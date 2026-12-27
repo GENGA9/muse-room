@@ -82,6 +82,8 @@ export function originOf(url: string): FileOrigin | undefined {
   return { scheme: address.protocol.replace(":", ""), own: address.origin !== "null" && address.origin === new URL(location.href).origin };
 }
 
+export type Supply = { [Member in keyof ClipSupply]: ClipSupply[Member] };
+
 export class ClipSupply {
   private started = false;
   private waiting = false;
@@ -175,6 +177,13 @@ export class ClipSupply {
     if (this.wholeFile && this.fetchesWhole) return void this.fetchWhole(this.wholeFile);
     this.readDirectly();
     if (this.wholeFile) queueMicrotask(this.wholeFile.onSettled);
+  }
+
+  adopt(file: Blob): void {
+    if (this.started) return;
+    this.started = true;
+    this.whole = true;
+    this.keep(file);
   }
 
   connect(): Promise<void> {

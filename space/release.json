@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "faef1e9",
- "builtAt": "2026-12-27T12:05:27.123Z",
+ "source": "b41482a",
+ "builtAt": "2026-12-27T13:59:26.102Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -737,6 +737,7 @@
   "client/src/viewer/home/chat-timeline.ts",
   "client/src/viewer/home/chat-window.ts",
   "client/src/viewer/home/clip-choice.ts",
+  "client/src/viewer/home/clip-join.ts",
   "client/src/viewer/home/clip-manifest.d.mts",
   "client/src/viewer/home/clip-manifest.mjs",
   "client/src/viewer/home/clip-manifest.ts",
@@ -814,6 +815,8 @@
   "client/src/viewer/home/presence.ts",
   "client/src/viewer/home/reaction-settings.ts",
   "client/src/viewer/home/reactions.ts",
+  "client/src/viewer/home/reel-supply.ts",
+  "client/src/viewer/home/reply-activity.ts",
   "client/src/viewer/home/reply-banner.ts",
   "client/src/viewer/home/reply-notice.ts",
   "client/src/viewer/home/reply-watch.ts",
@@ -828,6 +831,8 @@
   "client/src/viewer/home/script-performance.ts",
   "client/src/viewer/home/scripted-clips.ts",
   "client/src/viewer/home/settings-window.ts",
+  "client/src/viewer/home/show-journal.ts",
+  "client/src/viewer/home/show-words.ts",
   "client/src/viewer/home/situations.ts",
   "client/src/viewer/home/space-drawing.ts",
   "client/src/viewer/home/space-framing.ts",
@@ -972,6 +977,7 @@
   "server/src/roleplay/core/session.ts",
   "server/src/roleplay/core/speaker.ts",
   "server/src/roleplay/core/store.ts",
+  "server/src/roleplay/core/survival.ts",
   "server/src/roleplay/core/world.ts",
   "server/src/roleplay/vendor/yumina-engine/engine.d.ts",
   "server/src/roleplay/vendor/yumina-engine/engine.js",
@@ -4622,8 +4628,8 @@
   },
   {
    "path": "client/src/viewer/home/character-stage.ts",
-   "size": 24691,
-   "sha256": "87b9d4bf06576f1cbd84363e95753d87b79fdad7e6d81a3e3e488f336727d376"
+   "size": 24946,
+   "sha256": "7f77e6fc91c44d7e35af6a0153e222e7dc3612f6b1c1a116328abf5fcfcc101f"
   },
   {
    "path": "client/src/viewer/home/chat-attachments.css",
@@ -4652,13 +4658,18 @@
   },
   {
    "path": "client/src/viewer/home/chat-window.ts",
-   "size": 17142,
-   "sha256": "135261a2e08c11a0682fa1e37c49383767813a4236280b842bcd2199527ef51b"
+   "size": 21362,
+   "sha256": "5d36c1f56ab96a69057292c7416e7f06e98d233871904e7d94faae39b620db61"
   },
   {
    "path": "client/src/viewer/home/clip-choice.ts",
    "size": 1602,
    "sha256": "85bd700aa3775736cacb5e5625975b4de69a69411a9842775240bcc443325aee"
+  },
+  {
+   "path": "client/src/viewer/home/clip-join.ts",
+   "size": 9715,
+   "sha256": "038818d091d5c20b1b995f35573ad1a7633b978e9c93d59b7d8bba93f2687599"
   },
   {
    "path": "client/src/viewer/home/clip-manifest.d.mts",
@@ -4677,8 +4688,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-player.ts",
-   "size": 76310,
-   "sha256": "923796002cbfce390ffee80a1f31ccb0c113c08d35283590b966f472d936bc88"
+   "size": 87337,
+   "sha256": "b62a2f0dda97b0d57e7ce782776d2b660f38d03d941367229961767ca206e453"
   },
   {
    "path": "client/src/viewer/home/clip-rotation.ts",
@@ -4697,8 +4708,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-supply.ts",
-   "size": 12816,
-   "sha256": "ea53c291b45cebbfe9c7119014e11c44faeb89c424d702bd2c27cd358291c403"
+   "size": 13024,
+   "sha256": "3bde9d42b0376244bd0f22fd36b35ecc417913a27bf3a75ee3c67aaf26b8c184"
   },
   {
    "path": "client/src/viewer/home/clock.ts",
@@ -4742,8 +4753,8 @@
   },
   {
    "path": "client/src/viewer/home/dialogue.ts",
-   "size": 11460,
-   "sha256": "b65692f9ae45f981fc0b24f80b265f70d1617143d74d515b0c057aecbae6ac59"
+   "size": 11946,
+   "sha256": "cf88b28de730c60a8576cbde381caff253b01e15ab4ba6bf874fc8eefd059abc"
   },
   {
    "path": "client/src/viewer/home/draft-send.ts",
@@ -4902,8 +4913,8 @@
   },
   {
    "path": "client/src/viewer/home/home.css",
-   "size": 38074,
-   "sha256": "34b65265a029664291f2bbb5194ee0f5c63013b52c371fda9fa14251e30cdd1a"
+   "size": 40096,
+   "sha256": "b9ffd792b5d55f12d8228bbba0d98eabefe0631963f465eceaf4d46f53c6ebf2"
   },
   {
    "path": "client/src/viewer/home/icons.ts",
@@ -4957,8 +4968,8 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 41607,
-   "sha256": "c80866d8c00accf7f63616ea63c00a4eb01daede5b96d9e84f46acf873cbc379"
+   "size": 43132,
+   "sha256": "a84de56e91e5d53e7cf4610947b1c1375207234a08f77e13d47202cb27734cf2"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -5046,6 +5057,16 @@
    "sha256": "fd907ff15e2f23b89621d720c81190d5d0c675027a1c7a410c6b2560e31e393d"
   },
   {
+   "path": "client/src/viewer/home/reel-supply.ts",
+   "size": 10576,
+   "sha256": "50d9c90553f4d4c31fc3cd44cd5d760024e0bfa3623327fce36099953d207365"
+  },
+  {
+   "path": "client/src/viewer/home/reply-activity.ts",
+   "size": 1796,
+   "sha256": "5c9cbacb9b5429252af5f9970bfc0826dc457b2a91021cf64418019d22453b7d"
+  },
+  {
    "path": "client/src/viewer/home/reply-banner.ts",
    "size": 1441,
    "sha256": "ac0c6d95ca1254296c454fa70d548662a3bfa88a988fc3297352e6a0f95def7f"
@@ -5072,8 +5093,8 @@
   },
   {
    "path": "client/src/viewer/home/room-transport.ts",
-   "size": 4572,
-   "sha256": "9f36e8082c93e6ec57a8374b44df197fc61864af648c1cb921f7fda98c954607"
+   "size": 4827,
+   "sha256": "c3ad88539442c204bf926d3a34fa2f59d19a8a3b6d938e0a00e9889a0da1479d"
   },
   {
    "path": "client/src/viewer/home/room-visits.ts",
@@ -5116,6 +5137,16 @@
    "sha256": "d9343e0a9610ce6debb6b72210479524b1592b33e0034a92bbbae8a617e40001"
   },
   {
+   "path": "client/src/viewer/home/show-journal.ts",
+   "size": 3009,
+   "sha256": "eb09d8130f4c455a10d4a6a1b65ad0d997971d7fe57e96cb548488cdc73d5732"
+  },
+  {
+   "path": "client/src/viewer/home/show-words.ts",
+   "size": 2529,
+   "sha256": "df05c86cad9a86d8a8d76c1b9a4b82b3610d275d5896efb89b506c27fc35da59"
+  },
+  {
    "path": "client/src/viewer/home/situations.ts",
    "size": 1509,
    "sha256": "7a9c7612d7bdde7bd5f30a3d62b183ea1f877a7fdd7ec07e6849543f409846ff"
@@ -5142,13 +5173,13 @@
   },
   {
    "path": "client/src/viewer/home/space-transport.ts",
-   "size": 45252,
-   "sha256": "06232c16ca303291299b62fcd3c425eda8520aed252073e39ab3a1c48868d5ff"
+   "size": 48982,
+   "sha256": "7d1c8a4926d4a8ee9174fa4e004c4315c1134d142f91e870b0129e4a76a75227"
   },
   {
    "path": "client/src/viewer/home/stage-status.ts",
-   "size": 6540,
-   "sha256": "855f726d2c892b02d3cbad7179b2bc8a71c1f450707a9a0e25e41459c1b12678"
+   "size": 6667,
+   "sha256": "ab4ca58cbd12f8741c4ab22e8ec2587b33f4cce4ed76fb5668b60a4bc85da791"
   },
   {
    "path": "client/src/viewer/home/status-panel.ts",
@@ -5282,23 +5313,23 @@
   },
   {
    "path": "client/src/viewer/home/video-trial-panel.ts",
-   "size": 5698,
-   "sha256": "47c5f06352815ff59c332502c9b9c277012f12e68845cd54c1f308ef1aa6a339"
+   "size": 6346,
+   "sha256": "cc01b63ea77c9d62e6caebc9ce4230c9ca8f43968e11827536df28d134c1ce5d"
   },
   {
    "path": "client/src/viewer/home/video-trial-report.ts",
-   "size": 8278,
-   "sha256": "22defc19a6affaf85ae8aeac5a19f59d49e2c51f8f6fc67cc755888780d530b6"
+   "size": 9777,
+   "sha256": "6f590406534277fbe6dda040c4477a26c4a3fb3e98a2645334f53865891fc487"
   },
   {
    "path": "client/src/viewer/home/video-trial-verdict.ts",
-   "size": 11069,
-   "sha256": "a0673c03c5b3d5e368d47e419a7b877c6177a18d50848b394c3f08fecf3f1bcd"
+   "size": 11796,
+   "sha256": "ddb2c2c44908a066531926bdb8637e7054fe894cb59419b2c5cbfab208801f8c"
   },
   {
    "path": "client/src/viewer/home/video-trial.ts",
-   "size": 12691,
-   "sha256": "9a98f2d4b826dc80624c88cf72b6799412500828c6e8bf687ca3335db4e0c89a"
+   "size": 13927,
+   "sha256": "e635a6b9eb138cfc373726d17003c3d83e88c7fb664b0a524354a06449e40372"
   },
   {
    "path": "client/src/viewer/home/way-finder.ts",
@@ -5682,8 +5713,8 @@
   },
   {
    "path": "server/src/actions.ts",
-   "size": 34006,
-   "sha256": "ec42b38ecb68ba80e8e511449c722d7b75a9b5dc42ae8e1c6ae344951512fe8b"
+   "size": 34241,
+   "sha256": "2c1cd717a4a7d200bb4959e2306ac57f7f9a8a57efba0dc23679b3f680644c3c"
   },
   {
    "path": "server/src/attachments.ts",
@@ -5722,8 +5753,8 @@
   },
   {
    "path": "server/src/prompt.ts",
-   "size": 13393,
-   "sha256": "bcd6a4d43dfecb910b6c75d1825b5d3d582f7126ad413bc78c82a8a4bd7ce9ce"
+   "size": 14072,
+   "sha256": "322125a4bc59bc9a2e9887474643788b9051cd344cc82b5ff50220515d8f4522"
   },
   {
    "path": "server/src/roleplay/contract.ts",
@@ -5747,8 +5778,8 @@
   },
   {
    "path": "server/src/roleplay/core/engine.ts",
-   "size": 6576,
-   "sha256": "cd2eab5a012bd43418bc58ee505f3c48e0c5ebc1a6c81eee3586998e6ed317be"
+   "size": 7231,
+   "sha256": "8c1849bc172c2db19337c382cf6c07267f8fa5b0cd5834d15a7630194514a0a3"
   },
   {
    "path": "server/src/roleplay/core/fingerprint.ts",
@@ -5772,8 +5803,8 @@
   },
   {
    "path": "server/src/roleplay/core/prompt.ts",
-   "size": 13342,
-   "sha256": "a5260207ae84df83e5696b542373986547662a9a6eaaf13fd9e52f9440394fc4"
+   "size": 15582,
+   "sha256": "2a95548908db41afa5122a157443841f1573017d36bf51c77132d0a0de5b1a1e"
   },
   {
    "path": "server/src/roleplay/core/reply.ts",
@@ -5787,8 +5818,8 @@
   },
   {
    "path": "server/src/roleplay/core/session.ts",
-   "size": 20445,
-   "sha256": "0c5621d47792abbd0218d98223622a93ce1321ad1e7117ba53ac5bb917e5fda0"
+   "size": 21928,
+   "sha256": "41367461e2afc0c72f8f72acc11b13656b056f5159049e2b3b4075610e76095c"
   },
   {
    "path": "server/src/roleplay/core/speaker.ts",
@@ -5799,6 +5830,11 @@
    "path": "server/src/roleplay/core/store.ts",
    "size": 1700,
    "sha256": "1cd4159fdb252cc8b1023d52130e9f60e961c8e7c232bee25eede56c81f46a35"
+  },
+  {
+   "path": "server/src/roleplay/core/survival.ts",
+   "size": 5436,
+   "sha256": "004cd18689facc3cfdeb09a528c2a0e5de8eb6409ddff126c56ba0dedc3305a5"
   },
   {
    "path": "server/src/roleplay/core/world.ts",
@@ -5852,8 +5888,8 @@
   },
   {
    "path": "server/src/roleplay-actions.ts",
-   "size": 21370,
-   "sha256": "4cd0fb9639ae9c46b34f07a5f78749f2c3a8912ad747bff8edbc72e4ed847a5c"
+   "size": 21789,
+   "sha256": "656aa12c3bffa86e2295b5ccb3a44214952a5ffb911ae5d256cc889aafef7c49"
   },
   {
    "path": "server/src/roleplay-added-cards.ts",

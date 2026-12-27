@@ -15,6 +15,7 @@ import {
 import { parseActorReply, parseChoices, parseSegments } from './reply';
 import type { ActorSegment } from './reply';
 import { cleanDialogueText, expandMacros } from './sanitize';
+import { playerNameVariableId, survivalState, type SurvivalState } from './survival';
 import { summarizeWorld, validValue, validateWorld } from './world';
 import type { RoleplayWorld } from './world';
 
@@ -79,13 +80,13 @@ export function lastTurn(session: RoleplaySession): SavedTurn {
   return turn;
 }
 
-export function engineState(session: RoleplaySession): GameState {
+export function engineState(session: RoleplaySession, survival: SurvivalState | null = survivalState(session) ?? null): GameState {
   const checkpoint = copy(lastTurn(session).checkpoint);
   return {
     worldId: session.world.definition.id,
     activeGreetingId: session.greetingId,
     turnCount: session.turns.length - 1,
-    variables: checkpoint.variables,
+    variables: survival?.reconcile(checkpoint.variables) ?? checkpoint.variables,
     metadata: {},
     ...(checkpoint.rules ? { ruleState: checkpoint.rules } : {}),
   };
@@ -136,9 +137,9 @@ export function startSession(world: RoleplayWorld, input: TurnInputs & {
   const now = timestamp(input.now);
   const defaults = new GameStateManager(world.definition).getSnapshot();
   const variables: Record<string, EngineValue> = { ...defaults.variables, ...opening.initialValues };
-  const playerNameVar = world.definition.variables.find(item => item.id === 'player-name' && item.type === 'string');
-  if (playerNameVar && variables['player-name'] === '' && validValue(playerNameVar, playerName)) {
-    variables['player-name'] = playerName;
+  const playerNameVar = world.definition.variables.find(item => item.id === playerNameVariableId && item.type === 'string');
+  if (playerNameVar && variables[playerNameVariableId] === '' && validValue(playerNameVar, playerName)) {
+    variables[playerNameVariableId] = playerName;
   }
   const initial = runEngine(world.definition, {
     ...defaults, activeGreetingId: opening.id, variables,
@@ -231,9 +232,14 @@ export interface ApplyResult {
   rejected: RejectedDirective[];
   firedRules: string[];
   notifications: string[];
+  problems?: string[];
 }
 
-export function applyActorReply(session: RoleplaySession, input: TurnInputs & { revision: number; reply: unknown }): ApplyResult {
+export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
+  revision: number;
+  reply: unknown;
+  narrateDeadSpeakers?: boolean | undefined;
+}): ApplyResult {
   const output: ApplyResult = { session, status: 'stale', rejected: [], firedRules: [], notifications: [] };
   const pending = session.pending;
   if (!pending || input.revision !== session.revision || session.problem !== null) return output;
@@ -242,12 +248,30 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & { 
     const reply = parseActorReply(input.reply);
     const previous = lastTurn(session).checkpoint;
     const world = session.world.definition;
-    const original = engineState(session);
+    const survival = survivalState(session);
+    const problems: string[] = [];
+    const segments = reply.segments.map((segment, index): ActorSegment => {
+      if (segment.kind !== 'speech' || segment.speaker === null) return segment;
+      const deceased = survival?.deadSpeaker(segment.speaker);
+      if (!deceased) return segment;
+      if (input.narrateDeadSpeakers) {
+        const lead = `${deceased.name}의 지난 말이 기억 속에 떠올랐다. “`;
+        return {
+          kind: 'narration', speaker: null, voice: null, expression: 'normal', motion: null,
+          display: `${lead}${segment.display.slice(0, MAX_TEXT - lead.length - 1)}”`,
+        };
+      }
+      problems.push(`segments[${index}]: ${deceased.name}은(는) 이미 사망했습니다. 현재 장면의 대사를 고치세요. 회상·녹음·환각은 narration으로 쓰세요. 과거 대사 인용으로 남기려면 narrateDeadSpeakers: true로 다시 제출할 수 있습니다.`);
+      return segment;
+    });
+    if (problems.length) return { ...output, status: 'invalid', problems };
+    const original = engineState(session, survival ?? null);
     const result = runEngine(world, { ...original, turnCount: original.turnCount + 1 }, {
       random: input.random,
+      survival,
       turn: {
         directives: reply.directives, playerText: pending.text,
-        actorText: reply.segments.map(segment => segment.display).join('\n'),
+        actorText: segments.map(segment => segment.display).join('\n'),
       },
     });
     const presentation = session.world.presentation;
@@ -266,7 +290,7 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & { 
       ? { text: reply.summary, through: pending.summaryThrough } : previous.memory;
     const turn: SavedTurn = {
       id: session.nextTurnId, playerText: pending.text, clientMessageId: pending.clientMessageId,
-      segments: reply.segments, changes, createdAt: now, revision: input.revision,
+      segments, changes, createdAt: now, revision: input.revision,
       checkpoint: makeCheckpoint(
         result.state,
         result.rules.contextMessages.map(item => item.message),
@@ -357,7 +381,8 @@ function savedRules(value: unknown): boolean {
 
 function sessionStats(session: RoleplaySession): Stat[] {
   const { definition, presentation } = session.world;
-  const { variables } = lastTurn(session).checkpoint;
+  const checkpoint = lastTurn(session).checkpoint;
+  const variables = survivalState(session)?.reconcile(checkpoint.variables) ?? checkpoint.variables;
   if (presentation?.stats) {
     return buildPresentedStats(definition, variables, presentation);
   }

@@ -5,6 +5,7 @@ import {
 } from '../vendor/yumina-engine/engine.js';
 import type { Effect, EngineValue, GameState, Variable, WorldDefinition } from '../vendor/yumina-engine/engine.js';
 import { safeJson } from './data';
+import type { SurvivalState } from './survival';
 import { validValue } from './world';
 import type { BoundedVariable } from './world';
 
@@ -47,7 +48,7 @@ function projectedValue(effect: Effect, old: EngineValue): unknown {
   }
 }
 
-function checkValue(variable: Variable, effect: Effect, old: EngineValue): RejectedDirective['reason'] | null {
+function checkValue(variable: Variable, effect: Effect, old: EngineValue, limitDelta: boolean): RejectedDirective['reason'] | null {
   if (effect.valueRef !== undefined || !safeJson(effect.value)) return 'invalid-value';
   let value = projectedValue(effect, old);
   if (effect.operation === 'set' && variable.type === 'json' && typeof value === 'string' && /^\s*[{[]/.test(value)) {
@@ -60,14 +61,16 @@ function checkValue(variable: Variable, effect: Effect, old: EngineValue): Rejec
   if (variable.type === 'json' && typeof old === 'object' &&
       (value === null || typeof value !== 'object' || Array.isArray(value) !== Array.isArray(old))) return 'invalid-value';
   if (variable.type === 'number' && typeof old === 'number' && typeof value === 'number' &&
-      (!validValue(variable, value) || value - old > (variable.deltaUp ?? Infinity) ||
-        old - value > (variable.deltaDown ?? Infinity))) return 'out-of-range';
+      (!validValue(variable, value) || (limitDelta && (value - old > (variable.deltaUp ?? Infinity) ||
+        old - value > (variable.deltaDown ?? Infinity))))) return 'out-of-range';
   if (!validValue(variable, value)) return 'invalid-value';
   if (variable.onceTrue && old === true && value !== true) return 'once-true';
   return null;
 }
 
-function applyDirectives(world: WorldDefinition, manager: GameStateManager, directives: string[]): RejectedDirective[] {
+function applyDirectives(
+  world: WorldDefinition, manager: GameStateManager, directives: string[], survivorCountId?: string,
+): RejectedDirective[] {
   const rejected: RejectedDirective[] = [];
   for (const text of directives) {
     const line = text.trim();
@@ -84,7 +87,7 @@ function applyDirectives(world: WorldDefinition, manager: GameStateManager, dire
           reason = 'read-only';
         } else {
           const old = manager.get(variable.id);
-          reason = old === undefined ? 'unknown-variable' : checkValue(variable, effect, old);
+          reason = old === undefined ? 'unknown-variable' : checkValue(variable, effect, old, variable.id !== survivorCountId);
           if (reason === null) manager.applyEffects([effect]);
         }
       }
@@ -97,11 +100,21 @@ function applyDirectives(world: WorldDefinition, manager: GameStateManager, dire
 export function runEngine(world: WorldDefinition, state: GameState, input: {
   random: () => number;
   turn?: { directives: string[]; playerText: string; actorText: string };
+  survival?: SurvivalState | undefined;
 }) {
   const turn = input.turn;
   const manager = new GameStateManager(world, turn ? withWorldbookSwitches(world, state, turn.playerText) : state);
   if (turn) manager.expireDirectives(state.turnCount);
-  const rejected = turn ? applyDirectives(world, manager, turn.directives) : [];
+  const survival = input.survival;
+  const rejected = turn ? applyDirectives(world, manager, turn.directives, survival?.countId) : [];
+  if (survival) {
+    const { variables } = manager.getSnapshot();
+    const reconciled = survival.reconcile(variables);
+    const count = reconciled[survival.countId];
+    if (reconciled !== variables && typeof count === 'number') {
+      manager.applyEffects([{ variableId: survival.countId, operation: 'set', value: count }]);
+    }
+  }
   manager.recomputeFormulas();
   const events = turn ? [
     buildMessageUserEvent(turn.playerText), buildMessageAIEvent(turn.actorText), buildTurnCompleteEvent(state.turnCount),
@@ -118,6 +131,7 @@ export function runEngine(world: WorldDefinition, state: GameState, input: {
   const rules = runReactionChain(evaluator, manager, events, world.reactions ?? [], world.rules,
     world.worldbooks ? { worldbooks: world.worldbooks } : undefined);
   const next = manager.getSnapshot();
+  if (survival) next.variables = survival.reconcile(next.variables);
   for (const variable of world.variables as BoundedVariable[]) {
     const list = next.variables[variable.id];
     if (variable.maxItems !== undefined && Array.isArray(list)) next.variables[variable.id] = list.slice(-variable.maxItems);

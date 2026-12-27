@@ -2,7 +2,7 @@
 import { HOME_SCENES } from "../home-scenes.mjs";
 import { createElement } from "../desktop/dom";
 import type { ClipManifest, PhoneFiles, PictureRect, Scenery } from "./clip-manifest";
-import { ClipPlayer, type ClipPlayerEvents, type ClipVitals, type ShowRecord } from "./clip-player";
+import { ClipPlayer, type ClipPlayerEvents, type ClipVitals, type ShowRecord, type ShownVideo } from "./clip-player";
 import { ClipScene, type ClipStep } from "./clip-scene";
 import type { ReadFailure } from "./clip-supply";
 import { chooseClip, REST_CLIP, TALK_CLIP } from "./clip-choice";
@@ -46,8 +46,8 @@ export interface StageEvents {
   canOpen(appId: string): boolean;
   mayPlay(clip: string): boolean;
   onScene(source: { manifest: ClipManifest; fileAddress: FileAddress } | null): void;
-  onClipShown(step: ClipStep, video: HTMLVideoElement): void;
-  voiceTime?(video: HTMLVideoElement): number | null;
+  onClipShown(step: ClipStep, video: ShownVideo): void;
+  voiceTime?(video: ShownVideo): number | null;
   isExpected?(clip: string): boolean;
 }
 
@@ -111,6 +111,7 @@ export class CharacterStage {
   private keptShow: ShowRecord | null = null;
   private keptPastShow: ShowRecord | null = null;
   private lent = false;
+  private joinsParts = true;
 
   constructor(
     private readonly element: HTMLElement,
@@ -167,7 +168,11 @@ export class CharacterStage {
     return this.player?.msUntilReady(clip) ?? null;
   }
 
-  pictureTime(video: HTMLVideoElement): number {
+  noteVoice(): void {
+    this.player?.noteVoice();
+  }
+
+  pictureTime(video: ShownVideo): number {
     return this.player?.pictureTime(video) ?? video.currentTime;
   }
 
@@ -239,6 +244,12 @@ export class CharacterStage {
     if (!this.lent) return;
     this.lent = false;
     this.updateMotion();
+  }
+
+  joinParts(on: boolean): void {
+    if (this.joinsParts === on) return;
+    this.joinsParts = on;
+    if (!this.lent) this.updateMotion();
   }
 
   refreshScenery(): void {
@@ -494,7 +505,7 @@ export class CharacterStage {
 
     const wholeClips = keepsWholeClips();
     this.cut = wholeClips ? (this.active?.cut ?? null) : null;
-    const cuts = this.cut ? [{ files: this.cut.files, wanted: this.placeCut(this.cut) }] : [];
+    const cuts = this.cut ? [{ files: this.cut.files, wanted: this.placeCut(this.cut), joined: this.joinsParts }] : [];
     this.playback = freshPlayback();
     const isShown = () => this.manifest === manifest;
     const update = (change: Partial<Playback>) => {

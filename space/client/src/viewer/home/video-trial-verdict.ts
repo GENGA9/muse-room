@@ -30,6 +30,7 @@ export interface GreetingReading {
 
 export interface TrialFacts {
   greeting: GreetingReading | null;
+  pieced?: GreetingReading | null;
   line: LineReading | null;
   fill: FillReading | null;
   neededMegabits: number | null;
@@ -37,7 +38,7 @@ export interface TrialFacts {
   seen: ReadonlySet<TrialId>;
 }
 
-export type Cause = "refused" | "line" | "intake" | "supply" | "device" | "address" | "measuring" | "blur" | "panel" | "together" | "size" | "voice" | "start" | "unknown";
+export type Cause = "refused" | "line" | "intake" | "supply" | "device" | "address" | "measuring" | "blur" | "panel" | "together" | "size" | "voice" | "parts" | "start" | "unknown";
 
 export interface Verdict {
   cause: Cause;
@@ -91,13 +92,14 @@ function findingOf({ runs, seen }: TrialFacts, id: TrialId): Finding {
 const isRough = ({ smoothness, repeated }: Finding): boolean => smoothness === "rough" && repeated;
 const isSmooth = ({ smoothness }: Finding): boolean => smoothness === "smooth";
 
+export const stoppedMsOf = ({ clockStoppedMs, supply }: ShowRecord): number => Math.max(clockStoppedMs, (supply?.starved.ms ?? 0) + (supply?.choked.ms ?? 0));
+
 export function isGreetingRough({ show, fps }: GreetingReading): boolean {
   if (!show || show.firstPictureMs === null) return false;
   const shownMs = (show.elapsedMs ?? 0) - show.firstPictureMs;
   if (shownMs <= 0) return false;
-  const stoppedMs = Math.max(show.clockStoppedMs, (show.supply?.starved.ms ?? 0) + (show.supply?.choked.ms ?? 0));
   const loss = 1 - show.drawn / ((shownMs / 1000) * fps);
-  return show.longestStillMs >= ROUGH_STILL_MS || stoppedMs / shownMs >= ROUGH_CLOCK_SHARE || loss >= ROUGH_LOSS;
+  return show.longestStillMs >= ROUGH_STILL_MS || stoppedMsOf(show) / shownMs >= ROUGH_CLOCK_SHARE || loss >= ROUGH_LOSS;
 }
 
 const neverStarted = ({ show, share }: GreetingReading): boolean => (show === null || show.firstPictureMs === null) && share !== null && share < 1;
@@ -145,9 +147,11 @@ const NAMED: Readonly<Record<Exclude<Cause, "unknown">, string>> = {
   together: "대기 영상이 함께 재생되면 끊깁니다.",
   size: "원본 크기에서만 끊깁니다. 휴대폰용 영상은 매끄럽습니다.",
   voice: "음성이 함께 나오면 끊깁니다.",
+  parts: "한 영상으로 이어 재생하면 매끄럽고, 부분마다 다른 영상으로 바꿔 재생하면 끊깁니다. 영상을 바꿔 끼우는 과정이 원인입니다.",
   start: "따로 틀면 모두 매끄럽고 실제 인사만 끊겼습니다. 인사를 시작하거나 다음 영상으로 넘어가는 과정이 의심됩니다.",
 };
 
+const START_IN_ONE = "따로 틀면 모두 매끄럽고 실제 인사만 끊겼습니다. 이번 인사는 한 영상으로 이어 재생했으니 영상을 바꿔 끼우는 과정은 원인이 아닙니다. 아래 멈춤 기록에서 그때 한 일을 봐 주세요.";
 const DEVICE_WITHOUT_HELD = "영상 하나만 틀어도 끊깁니다. 데이터는 있었습니다. 통째로 받아 재생한 결과를 얻지 못했거나 애매해서, 기기의 부담인지 영상 주소를 읽는 방식인지는 가리지 못했습니다.";
 const ADDRESS_OF_APP = "주소로 바로 재생할 때만 끊기고, 같은 영상을 통째로 받아 재생하면 매끄럽습니다. 앱 전용 주소 읽기가 원인입니다.";
 
@@ -179,7 +183,7 @@ function causeOfRoughAlone(facts: TrialFacts, { held, unmeasured }: Record<Trial
 }
 
 export function judgeTrial(facts: TrialFacts): Verdict {
-  const { greeting, runs, seen } = facts;
+  const { greeting, pieced, runs, seen } = facts;
   if (runs.length > 0 && runs.every(({ reading }) => reading.refused !== null)) return { cause: "refused", text: NAMED.refused };
   const found = Object.fromEntries((Object.keys(TRIALS) as TrialId[]).map((id) => [id, findingOf(facts, id)])) as Record<TrialId, Finding>;
   const { alone } = found;
@@ -201,7 +205,8 @@ export function judgeTrial(facts: TrialFacts): Verdict {
   if (alone.smoothness === null) return unknown("데이터를 다 받은 상태로 비교하지 못했습니다.");
   if (!isSmooth(alone)) return unknown("같은 조건(가)을 두 번 잰 값이 서로 다르거나 애매합니다.");
   const everySmooth = Object.values(found).every(({ smoothness }) => smoothness === null || smoothness === "smooth");
-  if (everySmooth && greeting && isGreetingRough(greeting)) return { cause: "start", text: NAMED.start };
+  if (everySmooth && greeting && isGreetingRough(greeting)) return { cause: "start", text: greeting.show?.joined ? START_IN_ONE : NAMED.start };
+  if (everySmooth && greeting?.show?.joined && pieced && isGreetingRough(pieced)) return { cause: "parts", text: NAMED.parts };
   if (everySmooth && seen.size === 0) return unknown("이번에는 끊김이 나타나지 않았습니다. 끊길 때 다시 눌러 주세요.");
   return unknown("조건마다 값이 흔들려 한 가지로 말할 수 없습니다.");
 }

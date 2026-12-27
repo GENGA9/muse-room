@@ -11,6 +11,7 @@ import { countRoomVisit } from "./room-visits";
 import { registerHomeApps } from "./app-registry";
 import { Autonomy } from "./autonomy";
 import { CharacterStage, keepsWholeClips } from "./character-stage";
+import type { ShownVideo } from "./clip-player";
 import { ChatWindow } from "./chat-window";
 import { REST_CLIP, TALK_CLIP, wishWhileTalking } from "./clip-choice";
 import { dockChat, dockRoleplay, dockWidth } from "./chat-dock";
@@ -42,6 +43,7 @@ import { Presence, watchPresence } from "./presence";
 import { watchPhoneScreen } from "./phone-screen";
 import { ReactionState } from "./reactions";
 import { mountReplyBanner } from "./reply-banner";
+import { replyDots } from "./reply-activity";
 import { connectReplyNotices, type SaveNoticeSource } from "./reply-notice";
 import type { RoomScene, RoomTransport } from "./room-transport";
 import { RoutineWindow } from "./routine-window";
@@ -156,7 +158,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
   const smallDevice = keepsWholeClips();
   let roomIsCovered = false;
   let roomLent = false;
-  const spokenTimeline = new SpokenTimeline((video) => stage.pictureTime(video as HTMLVideoElement));
+  const spokenTimeline = new SpokenTimeline((video) => stage.pictureTime(video as ShownVideo));
   const isExpected = (clip: string) => clip !== WELCOME_CLIP || (welcomeDue && !greeted) || welcome.awaited;
   const stage = new CharacterStage(byId("stage"), {
     onStatus: (status) => {
@@ -234,7 +236,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
   let voicedActId: number | null = null;
   let scriptVoiced = false;
   const speaksSeated = () => scriptVoiced && spokenAloud() && scripted.speechPending && !scripted.onVideo(WELCOME_CLIP);
-  const awaitsReply = () => sendingMessages > 0 || Date.now() - waitingForReplySince < THINKING_SECONDS * 1000;
+  const awaitsReply = () => showingReplyProgress || sendingMessages > 0 || Date.now() - waitingForReplySince < THINKING_SECONDS * 1000;
   const showWish = () => {
     const { current } = reactions;
     const urgent = reactions.origin !== "self";
@@ -287,7 +289,16 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
   });
   const inbox = transport.createInbox(cueUrl);
   let sendingMessages = 0;
+  let showingReplyProgress = false;
   let waitingForReplySince = 0;
+  const chatActivity = replyDots();
+  chatActivity.classList.add("menu-reply-progress");
+  chatActivity.hidden = true;
+  menu.buttonFor("chat")?.append(chatActivity);
+  const replyAnnouncement = document.createElement("p");
+  replyAnnouncement.className = "talk-announcer";
+  replyAnnouncement.setAttribute("role", "status");
+  document.body.append(replyAnnouncement);
   const chat = new ChatWindow(async (text, attachmentIds) => {
     const sentAt = Date.now();
     sendingMessages++;
@@ -307,6 +318,14 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     onBack: () => desk.close("chat"),
     sendFailed: labels?.sendFailed,
     attachments: inbox.attachments,
+    replyTiming: inbox.replyTiming,
+    onReplyActivity: (display) => {
+      showingReplyProgress = display !== null;
+      dialogue.showReplyProgress(display);
+      chatActivity.hidden = !display;
+      const label = display?.label ?? "";
+      if (replyAnnouncement.textContent !== label) replyAnnouncement.textContent = label;
+    },
   });
   let fullScreenWindow: FullScreenWindow | null = null;
   let roleplayOpen = false;
@@ -360,6 +379,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
       scriptVoiced = spoken !== null;
       showWish();
       if (!spoken) return;
+      stage.noteVoice();
       dialogue.voiceTimed(url, sentence.seconds, performance.now() + spoken.startsInSeconds * 1000);
       void spoken.done.then(showWish);
     },
@@ -645,6 +665,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     },
     greetingShare: () => stage.clipShare(WELCOME_CLIP),
     stopGreeting: () => welcome.stop("영상 시험"),
+    joinParts: (on) => stage.joinParts(on),
     takeRoom: lendRoom,
     onStage: (step) => trialBar.show(step),
     onDone: (result: TrialResult) => {
@@ -717,7 +738,10 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
         title: "뮤즈와 대화",
         content: chat.element,
         firstSpot: { x: 1, y: 0.42 },
-        onOpen: () => chat.markSeen(),
+        onOpen: () => {
+          chat.markSeen();
+          void inbox.refreshHistory?.();
+        },
         fillsScreen: isPhone,
         dock: (size) => {
           const zones = stage.museZones();
@@ -874,13 +898,25 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     })
     : null;
   const replyBanner = inbox.onReplyNotice ? mountReplyBanner(byId("notes")) : null;
-  const stopReplyNotice = connectReplyNotices(inbox, [
+  const replyInbox = {
+    onReplyNotice: inbox.onReplyNotice,
+    retry: inbox.retry && (async (text: string, turnId?: number) => {
+      const finish = chat.beginRetry(turnId);
+      try {
+        return await inbox.retry!(text, turnId);
+      } finally {
+        finish();
+      }
+    }),
+  };
+  const stopReplyNotice = connectReplyNotices(replyInbox, [
     { show: (notice, resend) => replyBanner?.show(notice, resend), clear: () => replyBanner?.clear() },
     { show: ({ message }, resend) => chat.showRetry(message, resend), clear: () => chat.clearRetry() },
   ], {
     sendFailed: labels?.sendFailed,
     onTrouble: () => (waitingForReplySince = 0),
   });
+  const stopTurnUpdates = inbox.onTurnUpdate?.((id, activity, lines) => chat.showTurn(id, activity, lines));
   const saveBanner = transport.onSaveNotice ? mountReplyBanner(byId("notes"), "save-banner") : null;
   const stopSaveNotice = transport.onSaveNotice?.((message) => {
     if (message) saveBanner?.show({ kind: "error", message });
@@ -954,7 +990,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
   const stopReceipts = inbox.watchReceipts(chat, (readAt) => {
     const secondsLeft = THINKING_SECONDS - (Date.now() - readAt) / 1000;
     if (secondsLeft <= 0 || chat.lastReplyAt() >= readAt) return;
-    waitingForReplySince = Math.max(waitingForReplySince, readAt);
+    if (transport.mode === "http") waitingForReplySince = Math.max(waitingForReplySince, readAt);
     reactions.think(readAt, secondsLeft);
   });
 
@@ -1024,6 +1060,9 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
       stopCues();
       stopReceipts();
       stopReplyNotice();
+      stopTurnUpdates?.();
+      chat.stopReplyActivity();
+      replyAnnouncement.remove();
       stopSaveNotice?.();
       replyBanner?.dispose();
       saveBanner?.dispose();

@@ -1,8 +1,21 @@
 // @ts-nocheck
 import { createElement } from "../desktop/dom";
 import type { TrialResult } from "./video-trial";
-import { ADDRESS_NAMES, ADDRESS_ROWS, compareAddresses, describeTrial, type TrialDevice, verdictOf } from "./video-trial-report";
+import { ADDRESS_NAMES, ADDRESS_ROWS, compareAddresses, compareGreetings, describeTrial, GREETING_WAYS, type TrialDevice, verdictOf } from "./video-trial-report";
 import { type TrialId, TRIALS } from "./video-trial-verdict";
+
+function fillTable(table: HTMLTableElement, caption: string, heads: readonly string[], rows: readonly (readonly string[])[]): void {
+  const row = (name: string, cells: HTMLElement[]) => {
+    const line = createElement("tr");
+    line.append(createElement("th", { scope: "row", textContent: name }), ...cells);
+    return line;
+  };
+  table.replaceChildren(
+    createElement("caption", { textContent: caption }),
+    row("", heads.map((textContent) => createElement("th", { scope: "col", textContent }))),
+    ...rows.map(([name, ...cells]) => row(name, cells.map((textContent) => createElement("td", { textContent })))),
+  );
+}
 
 export class TrialBar {
   private readonly element = createElement("div", { className: "trial-bar" });
@@ -39,6 +52,7 @@ export class TrialReport {
   private readonly note = createElement("p", { className: "hint" });
   private readonly verdict = createElement("p", { className: "trial-verdict" });
   private readonly addresses = createElement("table", { className: "trial-addresses", hidden: true });
+  private readonly ways = createElement("table", { className: "trial-addresses", hidden: true });
   private readonly marks = createElement("div", { className: "trial-marks" });
   private readonly text = createElement("textarea", { readOnly: true, rows: 10, ariaLabel: "영상 시험 결과" });
   private readonly copyNote = createElement("span", { className: "hint" });
@@ -55,7 +69,7 @@ export class TrialReport {
     for (const line of [this.note, this.copyNote, this.verdict]) line.setAttribute("role", "status");
     const controls = createElement("div", { className: "trial-controls" });
     controls.append(copy, this.copyNote);
-    this.outcome.append(this.verdict, this.addresses, this.marks, controls, this.text);
+    this.outcome.append(this.verdict, this.ways, this.addresses, this.marks, controls, this.text);
     this.element.append(start, about, this.note, this.outcome);
     this.refresh();
   }
@@ -79,18 +93,18 @@ export class TrialReport {
   }
 
   private compare(result: TrialResult): void {
+    const greetings = compareGreetings(result);
+    this.ways.hidden = greetings === null;
+    if (greetings) fillTable(this.ways, "실제 인사를 두 가지로 재생한 결과", GREETING_WAYS, greetings);
+    else this.ways.replaceChildren();
     const pair = compareAddresses(result);
     this.addresses.hidden = pair === null;
     if (!pair) return this.addresses.replaceChildren();
-    const row = (name: string, cells: HTMLElement[]) => {
-      const line = createElement("tr");
-      line.append(createElement("th", { scope: "row", textContent: name }), ...cells);
-      return line;
-    };
-    this.addresses.replaceChildren(
-      createElement("caption", { textContent: "같은 영상을 두 가지로 재생한 결과" }),
-      row("", pair.map(({ id }) => createElement("th", { scope: "col", textContent: `${TRIALS[id].mark}. ${ADDRESS_NAMES[id]}` }))),
-      ...ADDRESS_ROWS.map(([name, read]) => row(name, pair.map((tally) => createElement("td", { textContent: read(tally) })))),
+    fillTable(
+      this.addresses,
+      "같은 영상을 두 가지로 재생한 결과",
+      pair.map(({ id }) => `${TRIALS[id].mark}. ${ADDRESS_NAMES[id]}`),
+      ADDRESS_ROWS.map(([name, read]) => [name, ...pair.map(read)]),
     );
   }
 

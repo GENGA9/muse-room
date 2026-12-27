@@ -16,6 +16,7 @@ import type { PictureRect } from "./clip-manifest";
 import type { RoomDrawing } from "./drawing/contract";
 import type { Placement, Size } from "./cover-geometry";
 import type { MaidSource } from "./maid-set";
+import type { ReplyActivity, ReplyTiming } from "./reply-activity";
 import type { SceneCatalog } from "./scene-choice";
 import type { Schedule } from "./steady-timer";
 
@@ -56,11 +57,14 @@ export interface RoomCueSource {
 
 export interface RoomInbox {
   readonly attachments?: AttachmentDesk;
+  readonly replyTiming?: ReplyTiming;
   send(text: string, attachmentIds?: readonly string[]): Promise<{ id: number; at: string }>;
   watchReceipts(log: ReceiptLog, onRead: (readAt: number) => void): () => void;
   loadHistory?(): Promise<ChatLine[]>;
   retry?(text: string, turnId?: number): Promise<{ id: number; at: string }>;
   onReplyNotice?(listener: (notice: RoomReplyNotice) => void): () => void;
+  onTurnUpdate?(listener: (id: number, activity: ReplyActivity | null, lines?: ChatLine[]) => void): () => void;
+  refreshHistory?(): Promise<void>;
 }
 
 export interface RoomSceneCue {

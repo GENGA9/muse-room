@@ -18,6 +18,7 @@ import { sendDraft } from "./draft-send";
 import { icon, type IconName } from "./icons";
 import { badgeText } from "./menu";
 import portrait from "./muse-portrait.webp";
+import { describeReply, ReplyIndicator, type ReplyActivity, type ReplyDisplay, type ReplyTiming } from "./reply-activity";
 import { isStorageHydrated, readRawStored, writeRawStored } from "./storage";
 import { formatDate, formatTime } from "./time-format";
 
@@ -38,6 +39,8 @@ export type ChatSender = (text: string, attachmentIds?: readonly string[]) => Pr
 export interface ChatHost {
   sendFailed?: string;
   attachments?: AttachmentDesk;
+  replyTiming?: ReplyTiming;
+  onReplyActivity?(display: ReplyDisplay | null): void;
   isOpen(): boolean;
   onUnseen(count: number): void;
   onTyping(): void;
@@ -87,6 +90,11 @@ export function mergeHistory(shown: readonly ChatLine[], history: readonly ChatL
 export class ChatWindow implements ReceiptLog {
   readonly element = createElement("div", { className: "chat" });
   private readonly list = createElement("ol", { className: "chat-lines" });
+  private readonly replyActivities = new Map<string, ReplyActivity & { anchor?: string }>();
+  private readonly sendingLines = new Map<string, AttachedLine>();
+  private readonly replyRows = new Map<string, { row: HTMLLIElement; face: HTMLImageElement; indicator: ReplyIndicator }>();
+  private nextSendingId = 0;
+  private replyTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly status = createElement("p", { className: "form-error" });
   private readonly historyProblem = createElement("p", { className: "form-error" });
   private readonly input = createElement("input", {
@@ -193,7 +201,46 @@ export class ChatWindow implements ReceiptLog {
 
   addHistory(history: readonly ChatLine[]): void {
     this.historyProblem.textContent = "";
-    this.replaceLines(mergeHistory(this.lines, history));
+    this.update(mergeHistory(this.lines, history), false);
+  }
+
+  showTurn(id: number, activity: ReplyActivity | null, lines?: ChatLine[]): void {
+    const key = `turn:${id}`;
+    if (activity) this.replyActivities.set(key, activity);
+    else this.replyActivities.delete(key);
+    if (lines) this.addHistory(lines);
+    this.refreshReplyActivity();
+  }
+
+  beginRetry(id: number | undefined): () => void {
+    const timing = this.host.replyTiming;
+    const anchor = id === undefined ? undefined : `turn:${id}`;
+    const active = anchor ? this.replyActivities.get(anchor) : undefined;
+    if (!timing || (active && describeReply(active, timing))) return () => {};
+    const at = timing.now();
+    const key = `retry:${++this.nextSendingId}`;
+    this.replyActivities.set(key, { startedAt: at, quietSince: at, anchor });
+    this.refreshReplyActivity();
+    return () => {
+      this.replyActivities.delete(key);
+      this.refreshReplyActivity();
+    };
+  }
+
+  stopReplyActivity(): void {
+    clearTimeout(this.replyTimer);
+    this.replyActivities.clear();
+  }
+
+  private refreshReplyActivity(): void {
+    clearTimeout(this.replyTimer);
+    this.render(false);
+    const timing = this.host.replyTiming;
+    if (!timing) return;
+    const sorted = [...this.replyActivities.values()].sort((a, b) => b.startedAt - a.startedAt);
+    const display = sorted.map((activity) => describeReply(activity, timing)).find((progress) => progress !== null) ?? null;
+    this.host.onReplyActivity?.(display);
+    if (display) this.replyTimer = setTimeout(() => this.refreshReplyActivity(), 1000);
   }
 
   showHistoryProblem(): void {
@@ -248,12 +295,12 @@ export class ChatWindow implements ReceiptLog {
     this.host.onUnseen(count);
   }
 
-  private update(lines: ChatLine[]): void {
+  private update(lines: ChatLine[], animate = this.host.isOpen()): void {
     if (lines === this.lines) return;
     this.showBelow(countBelow(this.below, this.following, this.lines, lines));
     this.lines = lines;
     writeRawStored(STORAGE_KEY, JSON.stringify(lines));
-    this.render(this.host.isOpen());
+    this.render(animate);
     if (this.host.isOpen()) this.recordSeen();
     else this.reportUnseen();
   }
@@ -268,10 +315,26 @@ export class ChatWindow implements ReceiptLog {
   }
 
   async deliver(text: string, attachments: readonly AttachmentInfo[] = []): Promise<void> {
-    const { id, at } = await this.sendMessage(text, attachments.map((attachment) => attachment.id));
-    this.setFollowing(true);
-    const line: AttachedLine = { key: `user:${id}`, role: "user", text, at: Date.parse(at), ...(attachments.length > 0 && { attachments }) };
-    this.add(line);
+    const timing = this.host.replyTiming;
+    const key = `sending:${++this.nextSendingId}`;
+    if (timing) {
+      const at = timing.now();
+      this.sendingLines.set(key, { key, role: "user", text, at, attachments });
+      this.replyActivities.set(key, { startedAt: at, quietSince: at });
+      this.refreshReplyActivity();
+    }
+    try {
+      const { id, at } = await this.sendMessage(text, attachments.map((attachment) => attachment.id));
+      const line: AttachedLine = { key: `user:${id}`, role: "user", text, at: Date.parse(at), ...(attachments.length > 0 && { attachments }) };
+      if (!timing) this.setFollowing(true);
+      if (!this.lines.some((stored) => stored.key === line.key)) this.add(line);
+    } finally {
+      if (timing) {
+        this.sendingLines.delete(key);
+        this.replyActivities.delete(key);
+        this.refreshReplyActivity();
+      }
+    }
   }
 
   private takeFiles(tray: AttachmentTray): void {
@@ -334,7 +397,7 @@ export class ChatWindow implements ReceiptLog {
   }
 
   private render(animate: boolean): void {
-    if (this.lines.length === 0) {
+    if (this.lines.length === 0 && this.sendingLines.size === 0) {
       this.shown.clear();
       this.list.replaceChildren(
         ...(this.historyProblem.textContent ? [] : [createElement("li", { className: "empty", textContent: "아직 나눈 대화가 없습니다." })]),
@@ -343,8 +406,26 @@ export class ChatWindow implements ReceiptLog {
     }
     const anchor = this.following ? undefined : this.topmostShown();
     const offset = anchor ? anchor.offsetTop - this.list.scrollTop : 0;
-    const rows = arrangeChat(this.lines);
-    const elements = rows.map((row) => this.showRow(row, animate));
+    const rows = arrangeChat([...this.lines, ...this.sendingLines.values()]);
+    const lastRows = new Map<string, string>();
+    for (const row of rows) {
+      if (row.kind !== "line") continue;
+      const place = turnPlace(row.line);
+      lastRows.set(place ? `turn:${place.turn}` : row.line.key, row.key);
+    }
+    const replies = new Map<string, HTMLLIElement>();
+    const timing = this.host.replyTiming;
+    for (const [key, activity] of this.replyActivities) {
+      const after = lastRows.get(activity.anchor ?? key);
+      const display = timing && describeReply(activity, timing);
+      if (after && display) replies.set(after, this.showReplyRow(key, display));
+    }
+    const elements = rows.flatMap((row) => {
+      const element = this.showRow(row, animate);
+      const reply = replies.get(row.key);
+      return reply ? [element, reply] : [element];
+    });
+    for (const key of this.replyRows.keys()) if (!this.replyActivities.has(key)) this.replyRows.delete(key);
     const keys = new Set(rows.map(({ key }) => key));
     for (const key of this.shown.keys()) if (!keys.has(key)) this.shown.delete(key);
     const kept = new Set<Element>(elements);
@@ -354,6 +435,21 @@ export class ChatWindow implements ReceiptLog {
     });
     if (this.following) this.scrollToLatest();
     else if (anchor?.isConnected) this.list.scrollTop = anchor.offsetTop - offset;
+  }
+
+  private showReplyRow(key: string, display: ReplyDisplay): HTMLLIElement {
+    let shown = this.replyRows.get(key);
+    if (!shown) {
+      const row = createElement("li", { className: "chat-line muse chat-reply-progress" });
+      const face = createFace(this.face);
+      const indicator = new ReplyIndicator();
+      row.append(face, indicator.element);
+      shown = { row, face, indicator };
+      this.replyRows.set(key, shown);
+    }
+    if (shown.face.getAttribute("src") !== this.face) shown.face.src = this.face;
+    shown.indicator.show(display);
+    return shown.row;
   }
 
   private topmostShown(): HTMLElement | undefined {

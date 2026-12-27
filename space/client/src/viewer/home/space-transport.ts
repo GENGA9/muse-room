@@ -8,7 +8,8 @@ import { AppRequestError, type AppDataClient } from "./app-data";
 import type { AttachedLine, AttachmentDesk, AttachmentInfo, PreparedAttachment } from "./chat-attachments";
 import { parseManifest } from "./clip-manifest";
 import type { SaveNoticeSource } from "./reply-notice";
-import { ReplyWatcher, restartWait, withinRequestLimit, type ReplyProgress, type ReplyWait } from "./reply-watch";
+import { browserPage, ReplyWatcher, restartWait, withinRequestLimit, type ReplyProgress, type ReplyWait } from "./reply-watch";
+import type { ReplyActivity } from "./reply-activity";
 import type { RoomLabels, RoomReplyNotice, RoomRoutines, RoomTransport, RoutineState } from "./room-transport";
 import type { RoleplayArtFiles } from "../roleplay/art";
 import { HOME_SCENE_KEY, requestedScene, type SceneCatalog, type SceneSource } from "./scene-choice";
@@ -39,6 +40,8 @@ export interface SpaceTurn {
   dispatched: boolean;
   done: boolean;
   repliedAt: string | null;
+  lastSegmentAt?: string | null;
+  observedAt?: number;
   error: string | null;
   segments: SpaceReplySegment[];
   attachments?: AttachmentInfo[];
@@ -173,6 +176,7 @@ const DEFAULT_NEXT_VOICE_WAIT_MS = 20_000;
 const AFTER_TIMEOUT_VOICE_WAIT_MS = 5_000;
 const VOICE_REQUEST_RETRIES = 3;
 const RECEIPT_CHECK_MS = 300;
+const ROOM_HISTORY_CHECK_MS = 30_000;
 const DEFAULT_READING_MS_PER_CHAR = 90;
 const DEFAULT_MIN_TEXT_HOLD_MS = 1_500;
 const DEFAULT_AUDIO_PADDING_MS = 150;
@@ -531,6 +535,8 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     .filter(([name]) => /^pat-\d+\.wav$/.test(name))
     .flatMap(([, voice]) => typeof voice === "string" ? [voice] : []))];
   const noticeListeners = new Set<(notice: RoomReplyNotice) => void>();
+  const turnListeners = new Set<(id: number, activity: ReplyActivity | null, lines?: AttachedLine[]) => void>();
+  const observedTurns = new Map<number, SpaceTurn>();
   const watches = new Map<number, TurnWatch>();
   const attachmentDesk = createAttachmentDesk(api);
   const answeredTurns = new Set<number>();
@@ -547,6 +553,39 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
   let markAnsweredReceipts: () => void = () => {};
   let settleLateSettings: ((settings: Record<string, string>) => void) | null = null;
   let disposed = false;
+  let refreshingHistory = false;
+  let loadedHistory = false;
+
+  const activityOf = (turn: SpaceTurn): ReplyActivity => {
+    const localNow = now();
+    const serverNow = turn.observedAt ?? localNow;
+    const created = Date.parse(turn.createdAt);
+    const latest = Date.parse(turn.lastSegmentAt ?? turn.repliedAt ?? turn.createdAt);
+    const localTimeOf = (at: number) => localNow - Math.max(0, serverNow - at);
+    return {
+      startedAt: localTimeOf(Number.isFinite(created) ? created : latest),
+      quietSince: localTimeOf(Number.isFinite(latest) ? latest : Number.isFinite(created) ? created : -Infinity),
+    };
+  };
+
+  const publishTurn = (turn: SpaceTurn, includeLines = true) => {
+    const previous = observedTurns.get(turn.id);
+    if (previous && (
+      (previous.done && !turn.done) ||
+      (previous.error && !turn.done && !turn.error) ||
+      previous.segments.length > turn.segments.length ||
+      JSON.stringify({ ...previous, observedAt: turn.observedAt }) === JSON.stringify(turn)
+    )) return false;
+    observedTurns.set(turn.id, turn);
+    const activity = turn.dispatched && !turn.done && !turn.error ? activityOf(turn) : null;
+    const lines = includeLines && turnListeners.size > 0 ? turnsToChatLines([turn]) : undefined;
+    for (const listener of turnListeners) listener(turn.id, activity, lines);
+    return true;
+  };
+
+  const clearActivity = (id: number) => {
+    for (const listener of turnListeners) listener(id, null);
+  };
 
   const emitNotice = (notice: RoomReplyNotice) => {
     for (const listener of noticeListeners) listener(notice);
@@ -575,6 +614,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     const watch = watches.get(turnId);
     if (!watch) return;
     watch.superseded = true;
+    clearActivity(turnId);
     replyWatcher.wake();
     for (let index = queue.length - 1; index >= 0; index--) {
       const item = queue[index]!;
@@ -806,11 +846,15 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
 
   const takeTurn = (watch: TurnWatch, turn: SpaceTurn | null, late: boolean): ReplyProgress => {
     if (watch.held) return "quiet";
-    if (!turn) return "finished";
+    if (!turn) {
+      clearActivity(watch.turnId);
+      return "finished";
+    }
+    publishTurn(turn);
     const { turnId, userText } = watch;
     const heardMore = enqueue(watch, turn.segments, turnReplyAt(turn), late && spokeSince(watch));
     if (!turn.error && !turn.done) return heardMore ? "progress" : "quiet";
-    if (turn.error && !watch.received) emitNotice({ kind: "error", message: turn.error, turnId, retryText: userText || WORDLESS_RETRY });
+    if (turn.error) emitNotice({ kind: "error", message: turn.error, turnId, ...(watch.received ? {} : { retryText: userText || WORDLESS_RETRY }) });
     else emitNotice({ kind: "clear", message: "", turnId });
     return "finished";
   };
@@ -837,6 +881,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
       })
       .finally(() => {
         watch.following = false;
+        clearActivity(turnId);
       });
   };
 
@@ -854,7 +899,8 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     newestTurnId = Math.max(newestTurnId, turn.id);
     contactListener?.(true);
     emitNotice({ kind: "clear", message: "" });
-    if (!turn.dispatched && (turn.error || !deduped)) {
+    if (turn.error || (!turn.dispatched && !turn.done && !deduped)) {
+      publishTurn(turn);
       emitNotice({
         kind: "error",
         message: turn.error ?? "뮤즈를 깨우지 못했습니다.",
@@ -917,7 +963,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     for (const { id } of turns) newestTurnId = Math.max(newestTurnId, id);
     for (const turn of turns) {
       if (turn.done || turn.error || watches.has(turn.id)) continue;
-      const heardAt = Math.min(now(), turnReplyAt(turn));
+      const heardAt = activityOf(turn).quietSince;
       if (now() - heardAt >= replyWatchLimitMs) continue;
       const watch = watchFor(turn.id, turn.userText);
       if (replyWatcher.isLate(heardAt)) {
@@ -925,6 +971,31 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
         watch.received = turn.segments.length > 0;
       } else enqueue(watch, turn.segments, turnReplyAt(turn), false);
       followTurn(watch, heardAt, newestTurnId === turn.id);
+    }
+  };
+
+  const acceptHistory = (turns: readonly SpaceTurn[], initial: boolean): void => {
+    for (const { id } of turns) newestTurnId = Math.max(newestTurnId, id);
+    for (const turn of turns) {
+      const watch = watches.get(turn.id);
+      if (watch?.following || watch?.held) continue;
+      const previousError = observedTurns.get(turn.id)?.error;
+      if (publishTurn(turn, !initial) && turn.error && turn.error !== previousError && turn.id === newestTurnId) {
+        emitNotice({ kind: "error", message: turn.error, turnId: turn.id, ...(turn.segments.length ? {} : { retryText: turn.userText || WORDLESS_RETRY }) });
+      }
+    }
+    followUnfinished(turns);
+  };
+
+  const refreshHistory = async (): Promise<void> => {
+    if (disposed || !loadedHistory || refreshingHistory || typeof document === "undefined" || document.hidden) return;
+    refreshingHistory = true;
+    try {
+      const { turns } = await withinRequestLimit(api.getRoomState({}));
+      if (!disposed) acceptHistory(turns, false);
+    } catch {
+    } finally {
+      refreshingHistory = false;
     }
   };
 
@@ -1047,6 +1118,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     createInbox() {
       return {
         ...(attachmentDesk ? { attachments: attachmentDesk } : {}),
+        replyTiming: { now, lateAfterMs: replyTimeoutMs, giveUpAfterMs: replyWatchLimitMs },
         async send(text, attachments = []) {
           return receiptOf(await sendTyped({ text, attachments }));
         },
@@ -1071,11 +1143,26 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
         async loadHistory() {
           const booted = initialRoomState;
           initialRoomState = null;
-          const state = await (booted ? booted.catch(() => api.getRoomState({})) : api.getRoomState({}));
-          if (isRecord(state.settings)) settleLateSettings?.(state.settings);
-          contactListener?.(true);
-          followUnfinished(state.turns);
-          return turnsToChatLines(state.turns);
+          try {
+            const state = await (booted ? booted.catch(() => api.getRoomState({})) : api.getRoomState({}));
+            if (isRecord(state.settings)) settleLateSettings?.(state.settings);
+            contactListener?.(true);
+            if (!disposed) acceptHistory(state.turns, true);
+            return turnsToChatLines(state.turns.map((turn) => observedTurns.get(turn.id) ?? turn));
+          } finally {
+            loadedHistory = true;
+          }
+        },
+        refreshHistory,
+        onTurnUpdate(listener) {
+          turnListeners.add(listener);
+          const timer = setInterval(() => void refreshHistory(), ROOM_HISTORY_CHECK_MS);
+          const stopListening = browserPage.listen(() => void refreshHistory());
+          return () => {
+            clearInterval(timer);
+            stopListening();
+            turnListeners.delete(listener);
+          };
         },
         onReplyNotice(listener) {
           noticeListeners.add(listener);

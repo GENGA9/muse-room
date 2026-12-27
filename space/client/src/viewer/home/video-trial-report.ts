@@ -1,9 +1,10 @@
 // @ts-nocheck
 import type { ShowRecord } from "./clip-player";
+import { describeJoining, describeStalls } from "./show-words";
 import type { TrialResult } from "./video-trial";
 import type { LineReading } from "./video-trial-line";
 import type { FillReading, PlayReading } from "./video-trial-meter";
-import { isStarved, judgeTrial, smoothnessOf, type TrialId, TRIALS, type Verdict } from "./video-trial-verdict";
+import { type GreetingReading, isStarved, judgeTrial, smoothnessOf, stoppedMsOf, type TrialId, TRIALS, type Verdict } from "./video-trial-verdict";
 
 const LOW_SCREEN_RATE = 40;
 
@@ -72,16 +73,17 @@ function describeShow(show: ShowRecord): string {
     `시계 멈춤 ${orNone(clockStoppedMs)}`,
     `처리 막힘 ${orNone(longestBlockMs)}`,
     `연결 영상 ${connected}개`,
+    ...describeJoining(show),
     ...(supply ? [supply.cut ? "휴대폰용" : "원본", `모자라 멈춤 ${orNone(supply.starved.ms)}`, `있는데 멈춤 ${orNone(supply.choked.ms)}`] : []),
   ].join(" · ");
 }
 
-function describeGreeting({ greeting, greetingProblem }: TrialResult): string {
-  if (greetingProblem) return `실제 인사: 재지 못함(${greetingProblem})`;
-  if (!greeting) return "실제 인사: 재지 못함";
+function describeGreeting(name: string, greeting: GreetingReading | null, problem: string | null): string[] {
+  if (problem) return [`${name}: 재지 못함(${problem})`];
+  if (!greeting) return [`${name}: 재지 못함`];
   const { waitedMs, share, show } = greeting;
-  if (!show || show.firstPictureMs === null) return `실제 인사: ${inSeconds(waitedMs)} 안에 시작하지 않음(영상 ${share === null ? "받은 양 모름" : `${Math.floor(share * 100)}% 받음`})`;
-  return `실제 인사: 누르고 ${inSeconds(waitedMs)} 뒤 시작 · ${describeShow(show)}`;
+  if (!show || show.firstPictureMs === null) return [`${name}: ${inSeconds(waitedMs)} 안에 시작하지 않음(영상 ${share === null ? "받은 양 모름" : `${Math.floor(share * 100)}% 받음`})`];
+  return [`${name}: ${inSeconds(waitedMs)} 뒤 시작 · ${describeShow(show)}`, ...describeStalls(show).map((stall) => `- ${stall}`)];
 }
 
 const ENDINGS: Readonly<Record<TrialResult["endedBy"], string | null>> = { finish: null, user: "그만두기를 눌러 도중에 끝남", interruption: "도중에 끝남" };
@@ -118,6 +120,27 @@ export function compareAddresses(result: TrialResult): readonly [AddressTally, A
   return direct && held && [direct, held];
 }
 
+export const GREETING_WAYS = ["한 영상으로 이어", "옛 방식(부분마다)"] as const;
+
+function measureGreeting({ show, fps }: GreetingReading): string[] | null {
+  if (!show || show.firstPictureMs === null) return null;
+  const seconds = Math.max(0, (show.elapsedMs ?? 0) - show.firstPictureMs) / 1000;
+  const stopped = stoppedMsOf(show);
+  return [`${show.drawn}/${Math.round(seconds * fps)}장`, orNone(stopped), inSeconds(show.longestStillMs, 2)];
+}
+
+export function compareGreetings({ greeting, pieced }: Pick<TrialResult, "greeting" | "pieced">): string[][] | null {
+  const [joined, parted] = [greeting && measureGreeting(greeting), pieced ? measureGreeting(pieced) : null];
+  if (!joined || !parted) return null;
+  return ["그린 그림", "멈춘 시간", "가장 긴 멈춤"].map((name, index) => [name, joined[index], parted[index]]);
+}
+
+function describeWays(result: TrialResult): string[] {
+  const rows = compareGreetings(result);
+  if (!rows) return [];
+  return [`인사 방식 비교: ${GREETING_WAYS.map((way, side) => `${way} ${rows.map((row) => `${row[0]} ${row[side + 1]}`).join("·")}`).join(" / ")}`];
+}
+
 export const ADDRESS_NAMES: Readonly<Partial<Record<TrialId, string>>> = { alone: "주소로 바로", held: "통째로 받아" };
 
 export const ADDRESS_ROWS: readonly (readonly [string, (tally: AddressTally) => string])[] = [
@@ -135,7 +158,7 @@ function describeAddresses(result: TrialResult): string[] {
 }
 
 export function describeTrial(result: TrialResult, seen: ReadonlySet<TrialId>, device: TrialDevice, before: string | null): string {
-  const { line, fill, neededMegabits, runs, skipped, endedBy, reason, ms } = result;
+  const { greeting, greetingProblem, pieced, line, fill, neededMegabits, runs, skipped, endedBy, reason, ms } = result;
   const ending = [ENDINGS[endedBy], reason].filter((part) => part !== null).join(" - ");
   const screens = runs.flatMap(({ reading: { screenRate } }) => screenRate ?? []);
   const lowScreen = screens.length > 0 && Math.max(...screens) < LOW_SCREEN_RATE;
@@ -146,7 +169,9 @@ export function describeTrial(result: TrialResult, seen: ReadonlySet<TrialId>, d
     `기기 ${device.system} · 화면 ${device.width}x${device.height}(${device.density}배) · 걸린 시간 ${inSeconds(ms)}`,
     ...(line ? [describeLine(line, neededMegabits)] : []),
     ...(fill ? [describeFill(fill)] : []),
-    describeGreeting(result),
+    ...describeGreeting("실제 인사", greeting, greetingProblem),
+    ...(pieced ? describeGreeting("옛 방식 인사(비교용)", pieced, null) : []),
+    ...describeWays(result),
     ...describeAddresses(result),
     ...runs.map(({ id, reading }) => describeRun(id, reading)),
     `눈으로 끊겨 보인 조건: ${seen.size === 0 ? "표시 안 함" : [...seen].map((id) => TRIALS[id].mark).join(", ")}`,

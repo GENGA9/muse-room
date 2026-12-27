@@ -1,6 +1,7 @@
 // @ts-nocheck
 import type { ClipVitals, FileWay, PartBuffer, ShowRecord, ShowSupply, StallCount } from "./clip-player";
 import type { FileOrigin, ReadFailure } from "./clip-supply";
+import { describeJoining, describeStalls } from "./show-words";
 import type { GreetingEnd } from "./welcome";
 
 export type StageStatus =
@@ -135,6 +136,8 @@ function describeGreeting(last: LastGreeting): string[] {
       `처리 막힘 ${inSeconds(show.longestBlockMs)}`,
       `연결 영상 ${show.connected}개`,
       ...(show.supply ? describeSupply(show.supply) : []),
+      ...describeJoining(show),
+      ...describeStalls(show),
     ]),
   ];
 }

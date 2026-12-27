@@ -14,6 +14,9 @@ const SETTLE_MS = 400;
 const WARM_UP_MS = 600;
 const GREETING_WAIT_MS = 15_000;
 const GREETING_MS = 8000;
+const PIECED_WAIT_MS = 6000;
+const PIECED_MS = 6500;
+const ASK_AGAIN_FOR_MS = 2000;
 const GREETING_CHECK_MS = 100;
 const REPEATS_UNTIL_MS = 60_000;
 const MEGABIT = 1_000_000;
@@ -46,6 +49,7 @@ export interface TrialHost {
   greetingShow(startedAfter: number): ShowRecord | null;
   greetingShare(): number | null;
   stopGreeting(): void;
+  joinParts?(on: boolean): void;
   takeRoom(): TrialRoom | null;
   onStage(stage: string): void;
   onDone(result: TrialResult): void;
@@ -145,7 +149,9 @@ export class VideoTrial {
 
   private async run(videos: readonly [HTMLVideoElement, HTMLVideoElement], signal: AbortSignal): Promise<void> {
     await this.watchGreeting(signal);
+    await this.watchPieced(signal);
     const room = this.host.takeRoom();
+    this.host.joinParts?.(true);
     if (!room) throw new TrialStop("interruption", "방을 비울 수 없었습니다.");
     this.cleanings.push(() => room.giveBack());
     this.found.fps = room.fps;
@@ -160,10 +166,31 @@ export class VideoTrial {
 
   private async watchGreeting(signal: AbortSignal): Promise<void> {
     this.host.onStage("실제 인사를 그대로 재는 중");
+    const { found } = this;
+    found.greetingProblem = this.host.greet();
+    if (found.greetingProblem) return;
+    await this.followGreeting((reading) => (found.greeting = reading), GREETING_WAIT_MS, GREETING_MS, signal);
+  }
+
+  private async watchPieced(signal: AbortSignal): Promise<void> {
+    const { host, found } = this;
+    if (!host.joinParts || !found.greeting?.show?.joined) return;
+    host.onStage("옛 방식 인사와 비교하는 중");
+    this.cleanings.push(() => host.joinParts!(true));
+    host.joinParts(false);
+    const askedAt = performance.now();
+    let problem = host.greet();
+    while (problem && performance.now() - askedAt < ASK_AGAIN_FOR_MS) {
+      await pause(GREETING_CHECK_MS, signal);
+      problem = host.greet();
+    }
+    if (problem) return void found.skipped.push(`옛 방식 인사는 재지 못함(${problem})`);
+    await this.followGreeting((reading) => (found.pieced = reading), PIECED_WAIT_MS, PIECED_MS, signal);
+  }
+
+  private async followGreeting(keep: (reading: GreetingReading) => void, waitLimitMs: number, watchMs: number, signal: AbortSignal): Promise<void> {
     const { host, found } = this;
     const askedAt = performance.now();
-    found.greetingProblem = host.greet();
-    if (found.greetingProblem) return;
     let stopped = false;
     const stop = () => {
       if (stopped) return;
@@ -173,19 +200,19 @@ export class VideoTrial {
     this.cleanings.push(stop);
     const read = (): ShowRecord | null => host.greetingShow(askedAt);
     let show = read();
-    while ((show === null || show.firstPictureMs === null) && performance.now() - askedAt < GREETING_WAIT_MS) {
+    while ((show === null || show.firstPictureMs === null) && performance.now() - askedAt < waitLimitMs) {
       await pause(GREETING_CHECK_MS, signal);
       show = read();
     }
     const waitedMs = performance.now() - askedAt;
     const share = host.greetingShare();
-    const note = (): GreetingReading => ({ waitedMs, share, show, fps: this.found.fps });
-    found.greeting = note();
+    const note = () => keep({ waitedMs, share, show, fps: found.fps });
+    note();
     const shownAt = performance.now();
-    while (show?.firstPictureMs != null && show.running && !show.finished && performance.now() - shownAt < GREETING_MS) {
+    while (show?.firstPictureMs != null && show.running && !show.finished && performance.now() - shownAt < watchMs) {
       await pause(GREETING_CHECK_MS, signal);
       show = read() ?? show;
-      found.greeting = note();
+      note();
     }
     stop();
     await pause(SETTLE_MS, signal);
@@ -194,6 +221,7 @@ export class VideoTrial {
   private async compare(room: TrialRoom, video: HTMLVideoElement, rest: HTMLVideoElement, signal: AbortSignal): Promise<void> {
     const { host, found } = this;
     if (found.greeting) found.greeting = { ...found.greeting, fps: room.fps };
+    if (found.pieced) found.pieced = { ...found.pieced, fps: room.fps };
     const file = room.phone ?? room.whole;
     host.onStage("영상 서버 속도를 재는 중");
     let bytes: Blob | null = null;
