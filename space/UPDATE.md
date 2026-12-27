@@ -4,6 +4,14 @@
 
 파일을 지우고 복사하는 일은 손으로 하지 않고 `update-space.mjs`가 한다. 이 스크립트는 기본이 미리 보기이고, `--apply`를 붙일 때만 바꾼다. 하는 일은 4번에 모두 적었다.
 
+## 이번 판에서 바뀐 것
+
+- '병 속의 독' 카드의 `saito-akira` 그림 6장이 새 그림(`poison-saito-akira-boy-…`)으로 바뀌었다.
+- 그 카드 40명의 그림 240장(한 명에 6장)이 가슴에 이름표를 단 그림(`…-nameplate-b`)으로 바뀌었다.
+- 옛 그림 파일도 묶음의 `client/src/art/portraits/`에 남아 있다. 지우지 않는다.
+- `9006d0e` 판에서 올라오면 새 마이그레이션은 없다. 더 옛 판에서 올라오면 그 사이에 생긴 것이 3번의 `migrations.added`에 나온다.
+- 번들 그림이 `9006d0e` 판보다 35,177,440바이트 늘었다. 게시 전에 남은 디스크 공간을 확인한다. 새 판 3단계의 `client/`는 322,963,293바이트다([STAGES.md](STAGES.md)).
+
 ## 1. 저장소 최신화
 
 ```sh
@@ -59,7 +67,7 @@ node "<REPO>/scripts/inspect-space.mjs" --space "<SPACE>" --installed "<설치�
 
 ## 3. 바꿀 목록 미리 보기
 
-`<백업 폴더>`는 `$HOME/.muse-room/space-backup-<날짜-시각>`처럼 스페이스 밖의 아직 없는 폴더다. 미리 보기는 아무것도 쓰지 않는다.
+`<백업 폴더>`는 `$HOME/.muse-room/space-backup-<날짜-시각>`처럼 스페이스 밖의 아직 없는 폴더다. 미리 보기는 아무것도 쓰지 않는다. 백업 폴더에는 설치돼 있는 `client/src`와 `server/src`가 통째로 복사된다(`9006d0e` 판 3단계 설치면 약 290MB). 4번 전에 그만큼의 공간이 남아 있는지 `df -h "$HOME"`로 본다.
 
 ```sh
 node "<REPO>/scripts/update-space.mjs" --space "<SPACE>" --record "<보관 폴더>/record.json" --backup "<백업 폴더>"

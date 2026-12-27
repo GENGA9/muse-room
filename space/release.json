@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "4854484",
- "builtAt": "2026-12-27T08:40:18.984Z",
+ "source": "faef1e9",
+ "builtAt": "2026-12-27T12:05:27.123Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -195,149 +195,287 @@
   "client/src/art/portraits/muse-maid-surprised.webp",
   "client/src/art/portraits/muse-maid-tsun.webp",
   "client/src/art/portraits/muse-maid-wink.webp",
+  "client/src/art/portraits/poison-araki-sara-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-araki-sara-angry.webp",
+  "client/src/art/portraits/poison-araki-sara-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-araki-sara-normal.webp",
+  "client/src/art/portraits/poison-araki-sara-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-araki-sara-sad.webp",
+  "client/src/art/portraits/poison-araki-sara-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-araki-sara-shy.webp",
+  "client/src/art/portraits/poison-araki-sara-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-araki-sara-smile.webp",
+  "client/src/art/portraits/poison-araki-sara-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-araki-sara-surprised.webp",
+  "client/src/art/portraits/poison-arisawa-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-arisawa-angry.webp",
+  "client/src/art/portraits/poison-arisawa-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-arisawa-normal.webp",
+  "client/src/art/portraits/poison-arisawa-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-arisawa-sad.webp",
+  "client/src/art/portraits/poison-arisawa-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-arisawa-shy.webp",
+  "client/src/art/portraits/poison-arisawa-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-arisawa-smile.webp",
+  "client/src/art/portraits/poison-arisawa-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-arisawa-surprised.webp",
+  "client/src/art/portraits/poison-asai-ryo-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-asai-ryo-angry.webp",
+  "client/src/art/portraits/poison-asai-ryo-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-asai-ryo-normal.webp",
+  "client/src/art/portraits/poison-asai-ryo-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-asai-ryo-sad.webp",
+  "client/src/art/portraits/poison-asai-ryo-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-asai-ryo-shy.webp",
+  "client/src/art/portraits/poison-asai-ryo-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-asai-ryo-smile.webp",
+  "client/src/art/portraits/poison-asai-ryo-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-asai-ryo-surprised.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-ayase-mizuki-angry.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-ayase-mizuki-normal.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-ayase-mizuki-sad.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-ayase-mizuki-shy.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-ayase-mizuki-smile.webp",
+  "client/src/art/portraits/poison-ayase-mizuki-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-ayase-mizuki-surprised.webp",
+  "client/src/art/portraits/poison-fujiwara-so-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-fujiwara-so-angry.webp",
+  "client/src/art/portraits/poison-fujiwara-so-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-fujiwara-so-normal.webp",
+  "client/src/art/portraits/poison-fujiwara-so-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-fujiwara-so-sad.webp",
+  "client/src/art/portraits/poison-fujiwara-so-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-fujiwara-so-shy.webp",
+  "client/src/art/portraits/poison-fujiwara-so-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-fujiwara-so-smile.webp",
+  "client/src/art/portraits/poison-fujiwara-so-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-fujiwara-so-surprised.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-fukuda-ibuki-angry.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-fukuda-ibuki-normal.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-fukuda-ibuki-sad.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-fukuda-ibuki-shy.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-fukuda-ibuki-smile.webp",
+  "client/src/art/portraits/poison-fukuda-ibuki-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-fukuda-ibuki-surprised.webp",
+  "client/src/art/portraits/poison-gondo-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-gondo-angry.webp",
+  "client/src/art/portraits/poison-gondo-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-gondo-normal.webp",
+  "client/src/art/portraits/poison-gondo-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-gondo-sad.webp",
+  "client/src/art/portraits/poison-gondo-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-gondo-shy.webp",
+  "client/src/art/portraits/poison-gondo-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-gondo-smile.webp",
+  "client/src/art/portraits/poison-gondo-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-gondo-surprised.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-hasegawa-nagi-angry.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-hasegawa-nagi-normal.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-hasegawa-nagi-sad.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-hasegawa-nagi-shy.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-hasegawa-nagi-smile.webp",
+  "client/src/art/portraits/poison-hasegawa-nagi-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-hasegawa-nagi-surprised.webp",
   "client/src/art/portraits/poison-ishii-minato-angry.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-ishii-minato-girl-angry.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-ishii-minato-girl-normal.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-ishii-minato-girl-sad.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-ishii-minato-girl-shy.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-ishii-minato-girl-smile.webp",
+  "client/src/art/portraits/poison-ishii-minato-girl-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-ishii-minato-girl-surprised.webp",
   "client/src/art/portraits/poison-ishii-minato-normal.webp",
   "client/src/art/portraits/poison-ishii-minato-sad.webp",
   "client/src/art/portraits/poison-ishii-minato-shy.webp",
   "client/src/art/portraits/poison-ishii-minato-smile.webp",
   "client/src/art/portraits/poison-ishii-minato-surprised.webp",
+  "client/src/art/portraits/poison-kasu-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-kasu-angry.webp",
+  "client/src/art/portraits/poison-kasu-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-kasu-normal.webp",
+  "client/src/art/portraits/poison-kasu-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-kasu-sad.webp",
+  "client/src/art/portraits/poison-kasu-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-kasu-shy.webp",
+  "client/src/art/portraits/poison-kasu-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-kasu-smile.webp",
+  "client/src/art/portraits/poison-kasu-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-kasu-surprised.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-kimura-hotaru-angry.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-kimura-hotaru-normal.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-kimura-hotaru-sad.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-kimura-hotaru-shy.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-kimura-hotaru-smile.webp",
+  "client/src/art/portraits/poison-kimura-hotaru-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-kimura-hotaru-surprised.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-kirishima-takumi-angry.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-kirishima-takumi-normal.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-kirishima-takumi-sad.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-kirishima-takumi-shy.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-kirishima-takumi-smile.webp",
+  "client/src/art/portraits/poison-kirishima-takumi-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-kirishima-takumi-surprised.webp",
+  "client/src/art/portraits/poison-kishimoto-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-kishimoto-angry.webp",
+  "client/src/art/portraits/poison-kishimoto-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-kishimoto-normal.webp",
+  "client/src/art/portraits/poison-kishimoto-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-kishimoto-sad.webp",
+  "client/src/art/portraits/poison-kishimoto-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-kishimoto-shy.webp",
+  "client/src/art/portraits/poison-kishimoto-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-kishimoto-smile.webp",
+  "client/src/art/portraits/poison-kishimoto-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-kishimoto-surprised.webp",
+  "client/src/art/portraits/poison-kono-haruka-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-angry.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-hairpin-angry.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-hairpin-normal.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-hairpin-sad.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-hairpin-shy.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-hairpin-smile.webp",
+  "client/src/art/portraits/poison-kono-haruka-hairpin-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-hairpin-surprised.webp",
+  "client/src/art/portraits/poison-kono-haruka-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-normal.webp",
+  "client/src/art/portraits/poison-kono-haruka-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-sad.webp",
+  "client/src/art/portraits/poison-kono-haruka-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-shy.webp",
+  "client/src/art/portraits/poison-kono-haruka-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-smile.webp",
+  "client/src/art/portraits/poison-kono-haruka-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-kono-haruka-surprised.webp",
+  "client/src/art/portraits/poison-kurien-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-kurien-angry.webp",
+  "client/src/art/portraits/poison-kurien-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-kurien-normal.webp",
+  "client/src/art/portraits/poison-kurien-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-kurien-sad.webp",
+  "client/src/art/portraits/poison-kurien-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-kurien-shy.webp",
+  "client/src/art/portraits/poison-kurien-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-kurien-smile.webp",
+  "client/src/art/portraits/poison-kurien-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-kurien-surprised.webp",
+  "client/src/art/portraits/poison-kuroki-ao-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-kuroki-ao-angry.webp",
+  "client/src/art/portraits/poison-kuroki-ao-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-kuroki-ao-normal.webp",
+  "client/src/art/portraits/poison-kuroki-ao-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-kuroki-ao-sad.webp",
+  "client/src/art/portraits/poison-kuroki-ao-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-kuroki-ao-shy.webp",
+  "client/src/art/portraits/poison-kuroki-ao-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-kuroki-ao-smile.webp",
+  "client/src/art/portraits/poison-kuroki-ao-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-kuroki-ao-surprised.webp",
+  "client/src/art/portraits/poison-maeda-ren-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-maeda-ren-angry.webp",
+  "client/src/art/portraits/poison-maeda-ren-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-maeda-ren-normal.webp",
+  "client/src/art/portraits/poison-maeda-ren-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-maeda-ren-sad.webp",
+  "client/src/art/portraits/poison-maeda-ren-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-maeda-ren-shy.webp",
+  "client/src/art/portraits/poison-maeda-ren-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-maeda-ren-smile.webp",
+  "client/src/art/portraits/poison-maeda-ren-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-maeda-ren-surprised.webp",
+  "client/src/art/portraits/poison-maruyama-toru-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-maruyama-toru-angry.webp",
+  "client/src/art/portraits/poison-maruyama-toru-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-maruyama-toru-normal.webp",
+  "client/src/art/portraits/poison-maruyama-toru-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-maruyama-toru-sad.webp",
+  "client/src/art/portraits/poison-maruyama-toru-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-maruyama-toru-shy.webp",
+  "client/src/art/portraits/poison-maruyama-toru-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-maruyama-toru-smile.webp",
+  "client/src/art/portraits/poison-maruyama-toru-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-maruyama-toru-surprised.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-matsumoto-yuya-angry.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-matsumoto-yuya-normal.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-matsumoto-yuya-sad.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-matsumoto-yuya-shy.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-matsumoto-yuya-smile.webp",
+  "client/src/art/portraits/poison-matsumoto-yuya-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-matsumoto-yuya-surprised.webp",
+  "client/src/art/portraits/poison-miyake-yui-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-miyake-yui-angry.webp",
+  "client/src/art/portraits/poison-miyake-yui-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-miyake-yui-normal.webp",
+  "client/src/art/portraits/poison-miyake-yui-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-miyake-yui-sad.webp",
+  "client/src/art/portraits/poison-miyake-yui-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-miyake-yui-shy.webp",
+  "client/src/art/portraits/poison-miyake-yui-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-miyake-yui-smile.webp",
+  "client/src/art/portraits/poison-miyake-yui-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-miyake-yui-surprised.webp",
+  "client/src/art/portraits/poison-miyashita-serina-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-miyashita-serina-angry.webp",
+  "client/src/art/portraits/poison-miyashita-serina-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-miyashita-serina-normal.webp",
+  "client/src/art/portraits/poison-miyashita-serina-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-miyashita-serina-sad.webp",
+  "client/src/art/portraits/poison-miyashita-serina-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-miyashita-serina-shy.webp",
+  "client/src/art/portraits/poison-miyashita-serina-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-miyashita-serina-smile.webp",
+  "client/src/art/portraits/poison-miyashita-serina-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-miyashita-serina-surprised.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-nagase-kirihito-angry.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-nagase-kirihito-normal.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-nagase-kirihito-sad.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-nagase-kirihito-shy.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-nagase-kirihito-smile.webp",
+  "client/src/art/portraits/poison-nagase-kirihito-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-nagase-kirihito-surprised.webp",
   "client/src/art/portraits/poison-nakajima-haruka-angry.webp",
   "client/src/art/portraits/poison-nakajima-haruka-normal.webp",
@@ -345,107 +483,215 @@
   "client/src/art/portraits/poison-nakajima-haruka-shy.webp",
   "client/src/art/portraits/poison-nakajima-haruka-smile.webp",
   "client/src/art/portraits/poison-nakajima-haruka-surprised.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-nishimura-yuzuki-angry.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-nishimura-yuzuki-normal.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-nishimura-yuzuki-sad.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-nishimura-yuzuki-shy.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-nishimura-yuzuki-smile.webp",
+  "client/src/art/portraits/poison-nishimura-yuzuki-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-nishimura-yuzuki-surprised.webp",
+  "client/src/art/portraits/poison-noguchi-hina-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-noguchi-hina-angry.webp",
+  "client/src/art/portraits/poison-noguchi-hina-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-noguchi-hina-normal.webp",
+  "client/src/art/portraits/poison-noguchi-hina-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-noguchi-hina-sad.webp",
+  "client/src/art/portraits/poison-noguchi-hina-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-noguchi-hina-shy.webp",
+  "client/src/art/portraits/poison-noguchi-hina-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-noguchi-hina-smile.webp",
+  "client/src/art/portraits/poison-noguchi-hina-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-noguchi-hina-surprised.webp",
+  "client/src/art/portraits/poison-onodera-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-onodera-angry.webp",
+  "client/src/art/portraits/poison-onodera-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-onodera-normal.webp",
+  "client/src/art/portraits/poison-onodera-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-onodera-sad.webp",
+  "client/src/art/portraits/poison-onodera-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-onodera-shy.webp",
+  "client/src/art/portraits/poison-onodera-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-onodera-smile.webp",
+  "client/src/art/portraits/poison-onodera-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-onodera-surprised.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-osawa-ritsu-angry.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-osawa-ritsu-normal.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-osawa-ritsu-sad.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-osawa-ritsu-shy.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-osawa-ritsu-smile.webp",
+  "client/src/art/portraits/poison-osawa-ritsu-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-osawa-ritsu-surprised.webp",
+  "client/src/art/portraits/poison-otori-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-otori-angry.webp",
+  "client/src/art/portraits/poison-otori-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-otori-normal.webp",
+  "client/src/art/portraits/poison-otori-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-otori-sad.webp",
+  "client/src/art/portraits/poison-otori-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-otori-shy.webp",
+  "client/src/art/portraits/poison-otori-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-otori-smile.webp",
+  "client/src/art/portraits/poison-otori-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-otori-surprised.webp",
   "client/src/art/portraits/poison-saito-akira-angry.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-angry-nameplate-b.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-angry.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-normal-nameplate-b.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-normal.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-sad-nameplate-b.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-sad.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-shy-nameplate-b.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-shy.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-smile-nameplate-b.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-smile.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-surprised-nameplate-b.webp",
+  "client/src/art/portraits/poison-saito-akira-boy-surprised.webp",
   "client/src/art/portraits/poison-saito-akira-normal.webp",
   "client/src/art/portraits/poison-saito-akira-sad.webp",
   "client/src/art/portraits/poison-saito-akira-shy.webp",
   "client/src/art/portraits/poison-saito-akira-smile.webp",
   "client/src/art/portraits/poison-saito-akira-surprised.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-sakamoto-wataru-angry.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-sakamoto-wataru-normal.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-sakamoto-wataru-sad.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-sakamoto-wataru-shy.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-sakamoto-wataru-smile.webp",
+  "client/src/art/portraits/poison-sakamoto-wataru-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-sakamoto-wataru-surprised.webp",
+  "client/src/art/portraits/poison-sakurai-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-sakurai-angry.webp",
+  "client/src/art/portraits/poison-sakurai-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-sakurai-normal.webp",
+  "client/src/art/portraits/poison-sakurai-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-sakurai-sad.webp",
+  "client/src/art/portraits/poison-sakurai-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-sakurai-shy.webp",
+  "client/src/art/portraits/poison-sakurai-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-sakurai-smile.webp",
+  "client/src/art/portraits/poison-sakurai-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-sakurai-surprised.webp",
+  "client/src/art/portraits/poison-sano-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-sano-angry.webp",
+  "client/src/art/portraits/poison-sano-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-sano-normal.webp",
+  "client/src/art/portraits/poison-sano-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-sano-sad.webp",
+  "client/src/art/portraits/poison-sano-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-sano-shy.webp",
+  "client/src/art/portraits/poison-sano-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-sano-smile.webp",
+  "client/src/art/portraits/poison-sano-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-sano-surprised.webp",
+  "client/src/art/portraits/poison-sawamura-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-sawamura-angry.webp",
+  "client/src/art/portraits/poison-sawamura-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-sawamura-normal.webp",
+  "client/src/art/portraits/poison-sawamura-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-sawamura-sad.webp",
+  "client/src/art/portraits/poison-sawamura-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-sawamura-shy.webp",
+  "client/src/art/portraits/poison-sawamura-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-sawamura-smile.webp",
+  "client/src/art/portraits/poison-sawamura-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-sawamura-surprised.webp",
+  "client/src/art/portraits/poison-shiiba-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-shiiba-angry.webp",
+  "client/src/art/portraits/poison-shiiba-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-shiiba-normal.webp",
+  "client/src/art/portraits/poison-shiiba-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-shiiba-sad.webp",
+  "client/src/art/portraits/poison-shiiba-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-shiiba-shy.webp",
+  "client/src/art/portraits/poison-shiiba-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-shiiba-smile.webp",
+  "client/src/art/portraits/poison-shiiba-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-shiiba-surprised.webp",
+  "client/src/art/portraits/poison-tamura-soma-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-tamura-soma-angry.webp",
+  "client/src/art/portraits/poison-tamura-soma-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-tamura-soma-normal.webp",
+  "client/src/art/portraits/poison-tamura-soma-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-tamura-soma-sad.webp",
+  "client/src/art/portraits/poison-tamura-soma-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-tamura-soma-shy.webp",
+  "client/src/art/portraits/poison-tamura-soma-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-tamura-soma-smile.webp",
+  "client/src/art/portraits/poison-tamura-soma-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-tamura-soma-surprised.webp",
+  "client/src/art/portraits/poison-tatebayashi-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-tatebayashi-angry.webp",
+  "client/src/art/portraits/poison-tatebayashi-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-tatebayashi-normal.webp",
+  "client/src/art/portraits/poison-tatebayashi-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-tatebayashi-sad.webp",
+  "client/src/art/portraits/poison-tatebayashi-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-tatebayashi-shy.webp",
+  "client/src/art/portraits/poison-tatebayashi-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-tatebayashi-smile.webp",
+  "client/src/art/portraits/poison-tatebayashi-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-tatebayashi-surprised.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-tsuchiya-shu-angry.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-tsuchiya-shu-normal.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-tsuchiya-shu-sad.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-tsuchiya-shu-shy.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-tsuchiya-shu-smile.webp",
+  "client/src/art/portraits/poison-tsuchiya-shu-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-tsuchiya-shu-surprised.webp",
+  "client/src/art/portraits/poison-tsurugi-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-tsurugi-angry.webp",
+  "client/src/art/portraits/poison-tsurugi-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-tsurugi-normal.webp",
+  "client/src/art/portraits/poison-tsurugi-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-tsurugi-sad.webp",
+  "client/src/art/portraits/poison-tsurugi-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-tsurugi-shy.webp",
+  "client/src/art/portraits/poison-tsurugi-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-tsurugi-smile.webp",
+  "client/src/art/portraits/poison-tsurugi-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-tsurugi-surprised.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-uehara-chihiro-angry.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-uehara-chihiro-normal.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-uehara-chihiro-sad.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-uehara-chihiro-shy.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-uehara-chihiro-smile.webp",
+  "client/src/art/portraits/poison-uehara-chihiro-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-uehara-chihiro-surprised.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-angry-nameplate-b.webp",
   "client/src/art/portraits/poison-yaginuma-rin-angry.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-normal-nameplate-b.webp",
   "client/src/art/portraits/poison-yaginuma-rin-normal.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-sad-nameplate-b.webp",
   "client/src/art/portraits/poison-yaginuma-rin-sad.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-shy-nameplate-b.webp",
   "client/src/art/portraits/poison-yaginuma-rin-shy.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-smile-nameplate-b.webp",
   "client/src/art/portraits/poison-yaginuma-rin-smile.webp",
+  "client/src/art/portraits/poison-yaginuma-rin-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-yaginuma-rin-surprised.webp",
   "client/src/emotion-voice.ts",
   "client/src/line-voice.ts",
@@ -1705,9 +1951,19 @@
    "sha256": "eb983abd5901fe07eb8045393119166206b3d869460ff44fd3bb71afc869109f"
   },
   {
+   "path": "client/src/art/portraits/poison-araki-sara-angry-nameplate-b.webp",
+   "size": 143418,
+   "sha256": "3dd1fa04c301880245ebf1376345101eb2b6ebda55f9d63eb5b40fe9b203bee5"
+  },
+  {
    "path": "client/src/art/portraits/poison-araki-sara-angry.webp",
    "size": 140512,
    "sha256": "de2a18407b5002182f9e6aa20259964943442886eec487a3ecc558300b4a8681"
+  },
+  {
+   "path": "client/src/art/portraits/poison-araki-sara-normal-nameplate-b.webp",
+   "size": 139300,
+   "sha256": "5fadd942aeeb8c907ccf83f97880eaf29771b29ce2ded6fa04c43a67386eb020"
   },
   {
    "path": "client/src/art/portraits/poison-araki-sara-normal.webp",
@@ -1715,9 +1971,19 @@
    "sha256": "bb9b8d6eb98bb186ee6f37262e070ca00ae5c6852a9de9e03bd4d21f84a0e9cf"
   },
   {
+   "path": "client/src/art/portraits/poison-araki-sara-sad-nameplate-b.webp",
+   "size": 139300,
+   "sha256": "d6b5bf0364880cd609911c9a87986f5a58c71e677bddb4653daba5f44b1d1f56"
+  },
+  {
    "path": "client/src/art/portraits/poison-araki-sara-sad.webp",
    "size": 136220,
    "sha256": "762573b9bb45d46d8d369c912028f09d8be67dbdaf96a295d8716a6976f12cfd"
+  },
+  {
+   "path": "client/src/art/portraits/poison-araki-sara-shy-nameplate-b.webp",
+   "size": 139938,
+   "sha256": "3c5356198bf4c18ad445eea3dfcea853a0e11b802722015c42a9333ab796fa78"
   },
   {
    "path": "client/src/art/portraits/poison-araki-sara-shy.webp",
@@ -1725,9 +1991,19 @@
    "sha256": "5387e32b8a0a2b743feca918cc84d54359b799860a551ba712ec84a0762313fb"
   },
   {
+   "path": "client/src/art/portraits/poison-araki-sara-smile-nameplate-b.webp",
+   "size": 143804,
+   "sha256": "a4707e95930613a2847b07099453f45938bc0f8425450f1e25d817b877d77b8b"
+  },
+  {
    "path": "client/src/art/portraits/poison-araki-sara-smile.webp",
    "size": 141812,
    "sha256": "113170b21cd37f227b3236e728d56802d90c85f24ba5b6ba8592cce9f03407a5"
+  },
+  {
+   "path": "client/src/art/portraits/poison-araki-sara-surprised-nameplate-b.webp",
+   "size": 144734,
+   "sha256": "31df16bfcf551357a0b489e93bbfa346256bc78fbe16fb97cf480d98895bd960"
   },
   {
    "path": "client/src/art/portraits/poison-araki-sara-surprised.webp",
@@ -1735,9 +2011,19 @@
    "sha256": "f47852db91f03dd4f36b2594943529321935c7929c51ed998022ad7806d76173"
   },
   {
+   "path": "client/src/art/portraits/poison-arisawa-angry-nameplate-b.webp",
+   "size": 173344,
+   "sha256": "239d824cec791ba8cda978acd0a713cc15dd491118355a61feddc9fd85c05147"
+  },
+  {
    "path": "client/src/art/portraits/poison-arisawa-angry.webp",
    "size": 168752,
    "sha256": "de3db086d3098b4b928e1ecb87306d77879fefa07b1180a5bab25ac1df98859e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-arisawa-normal-nameplate-b.webp",
+   "size": 172960,
+   "sha256": "17cf4591964caf4dc512469d49f47772dde5125c45c7951c4f715058dcd1b9e3"
   },
   {
    "path": "client/src/art/portraits/poison-arisawa-normal.webp",
@@ -1745,9 +2031,19 @@
    "sha256": "f07434ba1389db7e8b80eccb5d37432e91be44a2632f1035dcbbf48ea59b3e13"
   },
   {
+   "path": "client/src/art/portraits/poison-arisawa-sad-nameplate-b.webp",
+   "size": 172996,
+   "sha256": "da278b4f14934f3dc99937a23f92553498f959d3a28dfdfb64bd2d8780680afc"
+  },
+  {
    "path": "client/src/art/portraits/poison-arisawa-sad.webp",
    "size": 168384,
    "sha256": "2feff08f66eb99750f0058b2f42923b9df8378ad64a0125824b42bc0fd3b43b8"
+  },
+  {
+   "path": "client/src/art/portraits/poison-arisawa-shy-nameplate-b.webp",
+   "size": 172142,
+   "sha256": "d9f336d22e46cf131aa2bd915739ca8105178d97d5396f0f67598c2d9843bc0c"
   },
   {
    "path": "client/src/art/portraits/poison-arisawa-shy.webp",
@@ -1755,9 +2051,19 @@
    "sha256": "cbaabe8ecfef9c22a73ed4f98244a86bcc13e0baa3f7dc7dea5a9e09f55bce9d"
   },
   {
+   "path": "client/src/art/portraits/poison-arisawa-smile-nameplate-b.webp",
+   "size": 172414,
+   "sha256": "cb5e52c8508b40af521152cfc1692fe72fe5afd81f0bbb708c7b6c86f71feae6"
+  },
+  {
    "path": "client/src/art/portraits/poison-arisawa-smile.webp",
    "size": 167576,
    "sha256": "8fe5866bced5fee6b5690303c41d67a8e985d3482de0483b314ccbe27a133fc1"
+  },
+  {
+   "path": "client/src/art/portraits/poison-arisawa-surprised-nameplate-b.webp",
+   "size": 172398,
+   "sha256": "587d7ba10f19d5f450d089e0ea4b28d093aaabe09a878fcc532f46b446c5785a"
   },
   {
    "path": "client/src/art/portraits/poison-arisawa-surprised.webp",
@@ -1765,9 +2071,19 @@
    "sha256": "3839ca5f1504039f54a1b9630ff194204d2bb07908719b2390610ead916c3b58"
   },
   {
+   "path": "client/src/art/portraits/poison-asai-ryo-angry-nameplate-b.webp",
+   "size": 140338,
+   "sha256": "6230a51b1349beea12189f9dd178afe314cf15029f8bb1189c7bb8bb3c6b4e79"
+  },
+  {
    "path": "client/src/art/portraits/poison-asai-ryo-angry.webp",
    "size": 137422,
    "sha256": "4d72ebfbffe64dce4037c761e68d8f9cf191762073dff67f77709be09b6d25ad"
+  },
+  {
+   "path": "client/src/art/portraits/poison-asai-ryo-normal-nameplate-b.webp",
+   "size": 140570,
+   "sha256": "5fec4a1b9b80f7e965ae79331981e3256414f4a6421ecdb9b4cda9ac7acea44b"
   },
   {
    "path": "client/src/art/portraits/poison-asai-ryo-normal.webp",
@@ -1775,9 +2091,19 @@
    "sha256": "395a939b1596121802d05e0e23a47aadcdbf327f29944d6c943d74c8b38a6510"
   },
   {
+   "path": "client/src/art/portraits/poison-asai-ryo-sad-nameplate-b.webp",
+   "size": 140378,
+   "sha256": "8308b5b61fef4daf2afb4190806c7e79f321a336489dea153a0af303e357d39c"
+  },
+  {
    "path": "client/src/art/portraits/poison-asai-ryo-sad.webp",
    "size": 137420,
    "sha256": "a635d32c1ae80b43d60266cdd52b5cab151674bc64463a3bd80255185b01968b"
+  },
+  {
+   "path": "client/src/art/portraits/poison-asai-ryo-shy-nameplate-b.webp",
+   "size": 140328,
+   "sha256": "241700e58da5c90fe32ecf1bc8c53fc142e28c00968b79573ac99530518a3295"
   },
   {
    "path": "client/src/art/portraits/poison-asai-ryo-shy.webp",
@@ -1785,9 +2111,19 @@
    "sha256": "22344b2464dc4c31473c16a1b2599faa45e4957897bbec7a06e3fee98cd7a88d"
   },
   {
+   "path": "client/src/art/portraits/poison-asai-ryo-smile-nameplate-b.webp",
+   "size": 140394,
+   "sha256": "9f7e32bdbdc0b667cdee42fc798a2c17fdd87110e76917f77cd6c6865e0b0279"
+  },
+  {
    "path": "client/src/art/portraits/poison-asai-ryo-smile.webp",
    "size": 137466,
    "sha256": "6f480188927cfaf204ccc5ed4cb01edf8f505f1ad9fb56e9aff1e371354686b8"
+  },
+  {
+   "path": "client/src/art/portraits/poison-asai-ryo-surprised-nameplate-b.webp",
+   "size": 140592,
+   "sha256": "9cfbcb943dc5dc6266cdfc7b1bd40644ef218f90e426575178359897427870a3"
   },
   {
    "path": "client/src/art/portraits/poison-asai-ryo-surprised.webp",
@@ -1795,9 +2131,19 @@
    "sha256": "a5022e94b17988a3e2828d9599a5838d0b85da1cd77e76f63c2d08c582494e02"
   },
   {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-angry-nameplate-b.webp",
+   "size": 133656,
+   "sha256": "64e188c56ced0f71233a7be65e422fe09b43bd4e065f572a354777634ed152d0"
+  },
+  {
    "path": "client/src/art/portraits/poison-ayase-mizuki-angry.webp",
    "size": 136696,
    "sha256": "2e92f3da670b1166405cd88074a7675a56ac3d4057d14c4cb28cf7de243babc2"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-normal-nameplate-b.webp",
+   "size": 133298,
+   "sha256": "35e929d8a504cf5c998e9b0115e4a77c3e7ddcf6c9a846b4930d9a4619dd9e65"
   },
   {
    "path": "client/src/art/portraits/poison-ayase-mizuki-normal.webp",
@@ -1805,9 +2151,19 @@
    "sha256": "39227a2654ebee1f95cc492586945f69532eddd1962a43fd64f09eb31b492bed"
   },
   {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-sad-nameplate-b.webp",
+   "size": 133450,
+   "sha256": "aa48dba1b44c0f5e743defe6c7907b9d1013a6ac6b953ea4d0c683b8a2ccde76"
+  },
+  {
    "path": "client/src/art/portraits/poison-ayase-mizuki-sad.webp",
    "size": 136646,
    "sha256": "4ce1a7e520ef09ffaba4c8969d06f16d8992c788e64b9b263148eb95f9215660"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-shy-nameplate-b.webp",
+   "size": 133318,
+   "sha256": "66856e88ac59db42e8708cb136ce97980a947aa8e7222210b9ae8f46b567b680"
   },
   {
    "path": "client/src/art/portraits/poison-ayase-mizuki-shy.webp",
@@ -1815,9 +2171,19 @@
    "sha256": "624810e6eb561bb34299ab0910b4f772298959fb187ef84fa2b07af2ef06de06"
   },
   {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-smile-nameplate-b.webp",
+   "size": 133720,
+   "sha256": "1715e373e09a64a091d396113e7e18b9e02f35cb835f34caa5db86262b959c69"
+  },
+  {
    "path": "client/src/art/portraits/poison-ayase-mizuki-smile.webp",
    "size": 136694,
    "sha256": "bb7f35ecfdd22dc56a83f127f9d99d5041b19579c819a5b0020d951d31b1c570"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ayase-mizuki-surprised-nameplate-b.webp",
+   "size": 133798,
+   "sha256": "a465a1eb0d18e846ee1c44628f85c0a47303a68c128eb4ae267aa6cd5b6009c1"
   },
   {
    "path": "client/src/art/portraits/poison-ayase-mizuki-surprised.webp",
@@ -1825,9 +2191,19 @@
    "sha256": "423d8b055fcba94a170991d5bd50679718b2bac875ad118779297f5396c450bc"
   },
   {
+   "path": "client/src/art/portraits/poison-fujiwara-so-angry-nameplate-b.webp",
+   "size": 119666,
+   "sha256": "77f2a4c7bd7c42a314e46c547f41e07aacfaed865a56577b68366c71583d3415"
+  },
+  {
    "path": "client/src/art/portraits/poison-fujiwara-so-angry.webp",
    "size": 112158,
    "sha256": "d403ce78308085a1943d718f39fba0f4ec375afdfd256e4f1f9da89656beb086"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fujiwara-so-normal-nameplate-b.webp",
+   "size": 119632,
+   "sha256": "26435463b54ee63f9e612fab5585e4b7615cd818dc6ffe242891437b83f0f766"
   },
   {
    "path": "client/src/art/portraits/poison-fujiwara-so-normal.webp",
@@ -1835,9 +2211,19 @@
    "sha256": "37cdc262b6c5c1e89ebfea0e6345cc5ff545e4a15b35e444b122a4e153908508"
   },
   {
+   "path": "client/src/art/portraits/poison-fujiwara-so-sad-nameplate-b.webp",
+   "size": 119866,
+   "sha256": "fefa4ea580ed4431caa2b659e20581e1a037493721face0bbe357c525b74831c"
+  },
+  {
    "path": "client/src/art/portraits/poison-fujiwara-so-sad.webp",
    "size": 111944,
    "sha256": "b7b0e0b03f0cdfb43b96d137a8087da40cd936efa46a4d8230a628c9e26e7ea6"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fujiwara-so-shy-nameplate-b.webp",
+   "size": 119758,
+   "sha256": "e6b29c4a077cd7d48c00294307c97132126ccd030cfdacc6e4c5de73ffcf83b9"
   },
   {
    "path": "client/src/art/portraits/poison-fujiwara-so-shy.webp",
@@ -1845,9 +2231,19 @@
    "sha256": "1d5a923c5089eb46908e7dd1b8f26fb548437a271d353b4f5fd95fa1bbdc34e4"
   },
   {
+   "path": "client/src/art/portraits/poison-fujiwara-so-smile-nameplate-b.webp",
+   "size": 119766,
+   "sha256": "655ee5571aadae54c47c5c45d047552475a9dbf85f69011b44aa17e36c9d13bb"
+  },
+  {
    "path": "client/src/art/portraits/poison-fujiwara-so-smile.webp",
    "size": 112120,
    "sha256": "203b0ad54f29a104fe93134760970ae51f4a8ea37581dd15cb44a9d069ed0aa2"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fujiwara-so-surprised-nameplate-b.webp",
+   "size": 119872,
+   "sha256": "51212198d7c3a94932272757cb5006398688da56492303cce0ad5012b077601a"
   },
   {
    "path": "client/src/art/portraits/poison-fujiwara-so-surprised.webp",
@@ -1855,9 +2251,19 @@
    "sha256": "44044207acbaf2457a9e9f2b25d3ee3cc677741f4c5d696f9148e2087ecbdbe9"
   },
   {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-angry-nameplate-b.webp",
+   "size": 167526,
+   "sha256": "9dc85d6ef12b510011bb8f492dfa78e4a6d57dc1f943de2481c4bcc050a2659c"
+  },
+  {
    "path": "client/src/art/portraits/poison-fukuda-ibuki-angry.webp",
    "size": 157024,
    "sha256": "54b4414b39e5db09ee1f677078e36fb88b73d22929d6e2af86b7968ee0fb6bce"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-normal-nameplate-b.webp",
+   "size": 152702,
+   "sha256": "241912a865e963a1ec3cfa6818898a6bca5760075d61d49e0d8a7036e0ced5a3"
   },
   {
    "path": "client/src/art/portraits/poison-fukuda-ibuki-normal.webp",
@@ -1865,9 +2271,19 @@
    "sha256": "5e65dd94f2d73e808823e273039dd54260b005fb111e26715bfad71418b98fea"
   },
   {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-sad-nameplate-b.webp",
+   "size": 152738,
+   "sha256": "c793957af71568ab441192eb45f835f3c37f103d6ab5c0ccf3fb5cd618c54292"
+  },
+  {
    "path": "client/src/art/portraits/poison-fukuda-ibuki-sad.webp",
    "size": 156662,
    "sha256": "16810f0311d8e11e7e290b17326bbd0979b1a733c25ffc0c9fd9ecc89734f882"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-shy-nameplate-b.webp",
+   "size": 167166,
+   "sha256": "e95475b8aab47c490980e86013c123537531646b88fd6ae2497327a5ac442565"
   },
   {
    "path": "client/src/art/portraits/poison-fukuda-ibuki-shy.webp",
@@ -1875,9 +2291,19 @@
    "sha256": "97e7afc9108879eae6b2c2a36e7df976f830a3bab38f156a8bde77e5b0980c59"
   },
   {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-smile-nameplate-b.webp",
+   "size": 167492,
+   "sha256": "e0999eedfd21a3e68a2395e15cc23952f7f2975151b1539d6278ad32af3845ea"
+  },
+  {
    "path": "client/src/art/portraits/poison-fukuda-ibuki-smile.webp",
    "size": 156978,
    "sha256": "8f12f478cb03841a5d150994ac5d9a505b07622ac2e9e2f8922d589f106ccb08"
+  },
+  {
+   "path": "client/src/art/portraits/poison-fukuda-ibuki-surprised-nameplate-b.webp",
+   "size": 167610,
+   "sha256": "6868bf363da1e0ca08d257caa3f8d6c5b2d483d70c1bd4c449f41f3051e7260e"
   },
   {
    "path": "client/src/art/portraits/poison-fukuda-ibuki-surprised.webp",
@@ -1885,9 +2311,19 @@
    "sha256": "e360f9ac19462cb0092eaefe74a6af3876713383a536539963b13dcfa402d435"
   },
   {
+   "path": "client/src/art/portraits/poison-gondo-angry-nameplate-b.webp",
+   "size": 198160,
+   "sha256": "0a29c6bf7a6c08b1aba9660d0065b5adb502365d62bf10408fca414937d1ce04"
+  },
+  {
    "path": "client/src/art/portraits/poison-gondo-angry.webp",
    "size": 187704,
    "sha256": "2c513e84cd9022f456bef532790d2c247dc65bc821be5ff60d931d8faab03c76"
+  },
+  {
+   "path": "client/src/art/portraits/poison-gondo-normal-nameplate-b.webp",
+   "size": 197924,
+   "sha256": "e0e9341774675af8e96be96547b9ffafb1c2427169898e156bf4c1eca891cebe"
   },
   {
    "path": "client/src/art/portraits/poison-gondo-normal.webp",
@@ -1895,9 +2331,19 @@
    "sha256": "93d15236f8fe34f1f8644b85dc3071627b67373320849fb3a6ef7a7d871c2230"
   },
   {
+   "path": "client/src/art/portraits/poison-gondo-sad-nameplate-b.webp",
+   "size": 198178,
+   "sha256": "708f62d41cdd41e3f662b3f4399303e858b9e31484b3d9b6637cc29d571d4393"
+  },
+  {
    "path": "client/src/art/portraits/poison-gondo-sad.webp",
    "size": 187738,
    "sha256": "617d0357a2fd8def47a8ba792466c064acdebc2023908ab50910c6e5f28d331e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-gondo-shy-nameplate-b.webp",
+   "size": 198208,
+   "sha256": "f5298d819ab70daecc639aad1d11bffb36f3a0c13a2241b58e6006695e7ba1e1"
   },
   {
    "path": "client/src/art/portraits/poison-gondo-shy.webp",
@@ -1905,9 +2351,19 @@
    "sha256": "e9f3acae8bc692982c49c6c87213c1add962221f3e6a85df44d038f25a503279"
   },
   {
+   "path": "client/src/art/portraits/poison-gondo-smile-nameplate-b.webp",
+   "size": 198456,
+   "sha256": "7183f99d1c4b48154c67c5fef28ee937a4c9a4e0b75121c5e9e373e3e99215af"
+  },
+  {
    "path": "client/src/art/portraits/poison-gondo-smile.webp",
    "size": 188006,
    "sha256": "2ee47085c4d85ef91cab13652654a11f1c990c620e5f75602fd035c2245792c3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-gondo-surprised-nameplate-b.webp",
+   "size": 198236,
+   "sha256": "a7f11859c274138fdef5e4025667b89608e41cf933f7ac297a7ce29202adcb54"
   },
   {
    "path": "client/src/art/portraits/poison-gondo-surprised.webp",
@@ -1915,9 +2371,19 @@
    "sha256": "f19c021dccbc7616e25ae5f9db225d109fb82eaac892e85902af26172116fdf0"
   },
   {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-angry-nameplate-b.webp",
+   "size": 146636,
+   "sha256": "dcd4bcfb33b08150f60db20461fec73397c8eaf596752fa29c1a64ab2c4f6233"
+  },
+  {
    "path": "client/src/art/portraits/poison-hasegawa-nagi-angry.webp",
    "size": 151644,
    "sha256": "e4d3498edcacc3b44f8c705ebc00534f7613b6e9b749698bdb697d232e106ff3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-normal-nameplate-b.webp",
+   "size": 146732,
+   "sha256": "cbc2fda47f00ac210be9e2bed957c4a5831193b4e49122fc540d51aa33f27a77"
   },
   {
    "path": "client/src/art/portraits/poison-hasegawa-nagi-normal.webp",
@@ -1925,9 +2391,19 @@
    "sha256": "580d74352e80eaf35df7baa673f244df8293a9673e7726145676e7d2ac9ed724"
   },
   {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-sad-nameplate-b.webp",
+   "size": 146226,
+   "sha256": "a8eaae94e9bb24d6d7d9ac7676d803c622fa955b3a9ff99fd5651f21d8d6907b"
+  },
+  {
    "path": "client/src/art/portraits/poison-hasegawa-nagi-sad.webp",
    "size": 151412,
    "sha256": "8defbf1e8f81087453171b4f6e36a03a72cceba6f1e4e606df524c16c110c358"
+  },
+  {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-shy-nameplate-b.webp",
+   "size": 146584,
+   "sha256": "7b789efd2417ec1290d1a47b0408d7eed8123108c90139181284bc404ff2601f"
   },
   {
    "path": "client/src/art/portraits/poison-hasegawa-nagi-shy.webp",
@@ -1935,9 +2411,19 @@
    "sha256": "71b295bf7f2f4ebe277f9845cad4f59de00462c041e2603a2fb53561baacb5f6"
   },
   {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-smile-nameplate-b.webp",
+   "size": 146834,
+   "sha256": "bf93846200364c18e39f656fafb91e2998cdde4ac1277a5c08f9130878e59bd3"
+  },
+  {
    "path": "client/src/art/portraits/poison-hasegawa-nagi-smile.webp",
    "size": 156580,
    "sha256": "b937aac5934e249b087c5b64fc7a3ae14cd185fe5ec40eb91e12a8b2fec72033"
+  },
+  {
+   "path": "client/src/art/portraits/poison-hasegawa-nagi-surprised-nameplate-b.webp",
+   "size": 145384,
+   "sha256": "bb462df1d1f3b66a491b968fb91a4100af0422209d7e6193e60ba4f908d5f10e"
   },
   {
    "path": "client/src/art/portraits/poison-hasegawa-nagi-surprised.webp",
@@ -1950,9 +2436,19 @@
    "sha256": "7aca4fd125a08d25e9469805e129ad83f231c32a9b147cc939c8d68a96996c3c"
   },
   {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-angry-nameplate-b.webp",
+   "size": 148740,
+   "sha256": "d9b61e0eae7d51b3dde8373c5f48dcf11a78e267b723b20e43c730fc0964b88c"
+  },
+  {
    "path": "client/src/art/portraits/poison-ishii-minato-girl-angry.webp",
    "size": 144204,
    "sha256": "ad6ba748afd090a0eab234da8c0c811a265b5abdeb8019e0a4ec9b8aefdcccf7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-normal-nameplate-b.webp",
+   "size": 149084,
+   "sha256": "3023dea279ae6c6435bf59bbbd5db01ef79a036d39c42ba4538ae15b82308e01"
   },
   {
    "path": "client/src/art/portraits/poison-ishii-minato-girl-normal.webp",
@@ -1960,9 +2456,19 @@
    "sha256": "c3f0196664734df5d286393a4d782e6ba3320cf75e134595c7db0615defdc10a"
   },
   {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-sad-nameplate-b.webp",
+   "size": 148486,
+   "sha256": "4d9fd5ad4f07aa9a64a5a44ad6c28c43b88dd699260b9bc4374e700478f3bd4c"
+  },
+  {
    "path": "client/src/art/portraits/poison-ishii-minato-girl-sad.webp",
    "size": 144054,
    "sha256": "c72623bd9c7c396f8ca15e2c62c0fc8499ed5a44a3864fd299cc73df3fe5eb4a"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-shy-nameplate-b.webp",
+   "size": 148374,
+   "sha256": "a541a905753831f8095514b03cef7ef4a281f978cde99fd34534e55af1ec9ba9"
   },
   {
    "path": "client/src/art/portraits/poison-ishii-minato-girl-shy.webp",
@@ -1970,9 +2476,19 @@
    "sha256": "099a0362d2265322790ea5ff3e9b11f91f72dd4ddc482414fc3ebbd2abac23b8"
   },
   {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-smile-nameplate-b.webp",
+   "size": 149456,
+   "sha256": "8c8752b1a7f94493be9ce22c92527ac3636717345d4b96739bc575ddbae994ba"
+  },
+  {
    "path": "client/src/art/portraits/poison-ishii-minato-girl-smile.webp",
    "size": 144416,
    "sha256": "84b030626c20c703d86d9091a19bdef64f919a80bf9db217c1b8e297ab85feef"
+  },
+  {
+   "path": "client/src/art/portraits/poison-ishii-minato-girl-surprised-nameplate-b.webp",
+   "size": 149448,
+   "sha256": "9eafceb61b0ee359c1d684988669cb50373da8812c5ea2020f7dc482cc5e5fb6"
   },
   {
    "path": "client/src/art/portraits/poison-ishii-minato-girl-surprised.webp",
@@ -2005,9 +2521,19 @@
    "sha256": "5eda640f1638ad86c42163735755c1356c061733195184e4c83c73c53ff58d68"
   },
   {
+   "path": "client/src/art/portraits/poison-kasu-angry-nameplate-b.webp",
+   "size": 120630,
+   "sha256": "582931f67d45f28de23805d6aa88c0f56ba655fafd806bd3d75d7c6a1b88f7f5"
+  },
+  {
    "path": "client/src/art/portraits/poison-kasu-angry.webp",
    "size": 118042,
    "sha256": "2e57aa1e17aa92ecdb153722b2ce9a885bd28103da7832089dc0fe7b1c39ed99"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kasu-normal-nameplate-b.webp",
+   "size": 120468,
+   "sha256": "6f741e802adbb56e5d1560b026566b731fc603b02df7f4e2ccbef9700b01f00d"
   },
   {
    "path": "client/src/art/portraits/poison-kasu-normal.webp",
@@ -2015,9 +2541,19 @@
    "sha256": "8a90ff417795c5e0eba1734f98f1cb34b33ebf3de47bb39682a58d2722a7ae10"
   },
   {
+   "path": "client/src/art/portraits/poison-kasu-sad-nameplate-b.webp",
+   "size": 120394,
+   "sha256": "d126f683ec19b232e77b65087cdecc6729d0317edf3cde02692e2ff4d119a616"
+  },
+  {
    "path": "client/src/art/portraits/poison-kasu-sad.webp",
    "size": 118028,
    "sha256": "10a87b6d724f0a6945956ca01843d754f209706afd99f4894a518b9ac44cd98f"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kasu-shy-nameplate-b.webp",
+   "size": 120668,
+   "sha256": "cf5ae41c4780ac806c61087e3b6fa7efc56f196caaf0bc5e839963be5ddbe1ee"
   },
   {
    "path": "client/src/art/portraits/poison-kasu-shy.webp",
@@ -2025,9 +2561,19 @@
    "sha256": "33fcbe0d8a2f3b505b04496ba358b7cadc2e8d279cb1b56a0fef747b5d349642"
   },
   {
+   "path": "client/src/art/portraits/poison-kasu-smile-nameplate-b.webp",
+   "size": 120488,
+   "sha256": "27dac5ddc21413ee514a0bac1afc0ed0546eb3e2d4ce40cff7c5bdd7e9a72604"
+  },
+  {
    "path": "client/src/art/portraits/poison-kasu-smile.webp",
    "size": 117936,
    "sha256": "e85cb70c40df55520f778544a0dad1947760651d973a2276c2a2cb40757a8b8c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kasu-surprised-nameplate-b.webp",
+   "size": 120580,
+   "sha256": "ab8b96611f739e7805e801a56150b07cb110ea115c948e54280930c949a48f2a"
   },
   {
    "path": "client/src/art/portraits/poison-kasu-surprised.webp",
@@ -2035,9 +2581,19 @@
    "sha256": "58f29f83c7675ace4ef0a3dfaa38a5876d707e9eefa48ba8145b7b5988f8fd72"
   },
   {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-angry-nameplate-b.webp",
+   "size": 148758,
+   "sha256": "8028a52888fd0bc5fd9c3243aec744411392aaaaf8d73ed09e34968268694155"
+  },
+  {
    "path": "client/src/art/portraits/poison-kimura-hotaru-angry.webp",
    "size": 153706,
    "sha256": "1f4d04d37536bdd47c7dd7c63f4029d15e9a114d547c52d74a307d980bcbbff8"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-normal-nameplate-b.webp",
+   "size": 148688,
+   "sha256": "ecc56938a0cff92221eb4395ac2873d07924927cc006f52b43f0e6a131ce1de5"
   },
   {
    "path": "client/src/art/portraits/poison-kimura-hotaru-normal.webp",
@@ -2045,9 +2601,19 @@
    "sha256": "e546ef71791b50913d63f275cc5d6f242300287ca5deeb11303d32a8613d4b64"
   },
   {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-sad-nameplate-b.webp",
+   "size": 150280,
+   "sha256": "b51949f7db93413dbb76c1680664fa71818ee2c156595cad01d8ab12e929eaa0"
+  },
+  {
    "path": "client/src/art/portraits/poison-kimura-hotaru-sad.webp",
    "size": 153438,
    "sha256": "f01dccf6f2e84a9708c67967c3064873cd0d2572924befc08a3244614c602d20"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-shy-nameplate-b.webp",
+   "size": 148774,
+   "sha256": "ac4ea149790dd5b7f0e06776109cb518a240f8d9059fffe8289aa5efbe3a410f"
   },
   {
    "path": "client/src/art/portraits/poison-kimura-hotaru-shy.webp",
@@ -2055,9 +2621,19 @@
    "sha256": "1863d6f2894e4497abd820abcd7795f60601965812a2b5a28fede22d7b506771"
   },
   {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-smile-nameplate-b.webp",
+   "size": 149084,
+   "sha256": "faa83b11d9bac7a5be3f14b0791531a566a9aa0735987b20e6da2be642c6fd34"
+  },
+  {
    "path": "client/src/art/portraits/poison-kimura-hotaru-smile.webp",
    "size": 153652,
    "sha256": "7ca26cce50eb2bed2a8fb6289eacd19a8ee0dabe1e0b8f892553db970663acb0"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kimura-hotaru-surprised-nameplate-b.webp",
+   "size": 149352,
+   "sha256": "a092c1f5be11fe070672d604bd8408c9b233ab80963602f7bd1ef1c4b0fcb0e7"
   },
   {
    "path": "client/src/art/portraits/poison-kimura-hotaru-surprised.webp",
@@ -2065,9 +2641,19 @@
    "sha256": "a83e84fe8c0d8cf57f6d45b8873ac15e01c0e33f857d7104e0d62eea3e16ff02"
   },
   {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-angry-nameplate-b.webp",
+   "size": 125884,
+   "sha256": "c1cd0c982cf432b8e386a5ee96a2b82ce6f59dfda52e4c6f127809ac5185870f"
+  },
+  {
    "path": "client/src/art/portraits/poison-kirishima-takumi-angry.webp",
    "size": 121644,
    "sha256": "f34d21a9ef1fc4886859842a6c19f2bf1413492afc33448a7039f72d9a8a74d1"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-normal-nameplate-b.webp",
+   "size": 125730,
+   "sha256": "d9964afbade7878ea6055d11d877b8adc7d2d902e9a9295e131944903a6b2c20"
   },
   {
    "path": "client/src/art/portraits/poison-kirishima-takumi-normal.webp",
@@ -2075,9 +2661,19 @@
    "sha256": "8edbde0170fd45f7a96e3c5399914263be0bf28250a2ec8fc99504313096a530"
   },
   {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-sad-nameplate-b.webp",
+   "size": 128374,
+   "sha256": "9f7dbc86404b654a5552d0935c7e10889e8f55c9f1b6d91da3ec1fc5963f27fe"
+  },
+  {
    "path": "client/src/art/portraits/poison-kirishima-takumi-sad.webp",
    "size": 121456,
    "sha256": "afd4e83a0f7965db91c4825fe2e76cc8d60db6aee3eb8770212cb5905674c4d3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-shy-nameplate-b.webp",
+   "size": 128534,
+   "sha256": "154547f3c04dedb73abdd4c2a8977054d02a4017eed1cfcfa2c5345d7bb005a4"
   },
   {
    "path": "client/src/art/portraits/poison-kirishima-takumi-shy.webp",
@@ -2085,9 +2681,19 @@
    "sha256": "85f968d7bc1998117ca458251b3e62242b9bcb91beebb1b66922495201ed5b16"
   },
   {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-smile-nameplate-b.webp",
+   "size": 126006,
+   "sha256": "4549c2f28fd8675a9a72428abebb050d70182370e2d24c692e8d27373e201776"
+  },
+  {
    "path": "client/src/art/portraits/poison-kirishima-takumi-smile.webp",
    "size": 121776,
    "sha256": "4e680cb7a8f33b9011efa5ba0dec1e57c581894476e146e1a1c1653ef09fece3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kirishima-takumi-surprised-nameplate-b.webp",
+   "size": 126014,
+   "sha256": "70f4f23e4c4635f370e7775f43c1f3db9a9b95b029ced29b5c72671b208bb99e"
   },
   {
    "path": "client/src/art/portraits/poison-kirishima-takumi-surprised.webp",
@@ -2095,9 +2701,19 @@
    "sha256": "b734f250aa54bb9f1fa02b01b078c608d1bc54974356eaf54bb0e95aa3ab596e"
   },
   {
+   "path": "client/src/art/portraits/poison-kishimoto-angry-nameplate-b.webp",
+   "size": 133618,
+   "sha256": "3d259ef0f65c60542cb7798e77da7901c294ff0a5a8e5166833cd9fc072801a1"
+  },
+  {
    "path": "client/src/art/portraits/poison-kishimoto-angry.webp",
    "size": 129350,
    "sha256": "a244a5495aefaf9eb82696370304ee8b643abbd50349c8e021ddaa39a702b856"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kishimoto-normal-nameplate-b.webp",
+   "size": 133264,
+   "sha256": "474a36940e0b59dfec5ddbd945ec61c4387c4653643dff4809c398dd5fec3491"
   },
   {
    "path": "client/src/art/portraits/poison-kishimoto-normal.webp",
@@ -2105,9 +2721,19 @@
    "sha256": "d5c45352281b81e0727c18cc9b7919827ebf11cce0e3bec3e32453040dbaca4c"
   },
   {
+   "path": "client/src/art/portraits/poison-kishimoto-sad-nameplate-b.webp",
+   "size": 133336,
+   "sha256": "fe13f68114dda18ac79a32eb0572259ea9bd694049534ef73cf1375e4f1e02fe"
+  },
+  {
    "path": "client/src/art/portraits/poison-kishimoto-sad.webp",
    "size": 129118,
    "sha256": "bf701ab119fba1725e093f2208ae955e029263ce77c9c937211c873d603c2e54"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kishimoto-shy-nameplate-b.webp",
+   "size": 133512,
+   "sha256": "1262bb344a616133811ebf9d43d23f376e2b0a8cfd943719d8492acbc6d12a3c"
   },
   {
    "path": "client/src/art/portraits/poison-kishimoto-shy.webp",
@@ -2115,9 +2741,19 @@
    "sha256": "e5e69b8a50e137792a97c8569c4578e815d9f9426f51a7a6801e5515113f42dd"
   },
   {
+   "path": "client/src/art/portraits/poison-kishimoto-smile-nameplate-b.webp",
+   "size": 133480,
+   "sha256": "71823825afdab7882dc6152ead99f2636ef3441c9dced50b173cd543745993c4"
+  },
+  {
    "path": "client/src/art/portraits/poison-kishimoto-smile.webp",
    "size": 129266,
    "sha256": "ee90f194c0c27f31338b59d9f8a6da1a932189f43d78d6890c9c08ff9b2fc83b"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kishimoto-surprised-nameplate-b.webp",
+   "size": 133718,
+   "sha256": "21a1601057aa7c0516804f6525707186b491ba39968ab88cd37a9158365c99fc"
   },
   {
    "path": "client/src/art/portraits/poison-kishimoto-surprised.webp",
@@ -2125,9 +2761,19 @@
    "sha256": "ebb4dcb92d163cc464d7a441e6b5e610fb8108274a3e4f690e9f903894873003"
   },
   {
+   "path": "client/src/art/portraits/poison-kono-haruka-angry-nameplate-b.webp",
+   "size": 121960,
+   "sha256": "1cc3e9ff1b5ea5bbf505667826371242018fb1a9404bae00f3a33167abf39490"
+  },
+  {
    "path": "client/src/art/portraits/poison-kono-haruka-angry.webp",
    "size": 117102,
    "sha256": "e5747175fc3b7739a420518243e6d026d3e337cd01cff03f60be29c5df34a7d0"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-angry-nameplate-b.webp",
+   "size": 181320,
+   "sha256": "3fd20e6a1bcad5e683fad7ecb2c6d7513f8d616f301f57fce40c285db18cf788"
   },
   {
    "path": "client/src/art/portraits/poison-kono-haruka-hairpin-angry.webp",
@@ -2135,9 +2781,19 @@
    "sha256": "0cd4aecaedb072041e447f23df643b2637e57dc2a2d17a1094745e9ddc0187ec"
   },
   {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-normal-nameplate-b.webp",
+   "size": 181774,
+   "sha256": "5a5edb1c5f548f9b4d6ed53691a0d7123b4e17830795ffa0e6b2024fbf4dc080"
+  },
+  {
    "path": "client/src/art/portraits/poison-kono-haruka-hairpin-normal.webp",
    "size": 173618,
    "sha256": "a39f70dc93d34e4a50d47867a23733afa0dea0172aae4c72e8013ea948184f03"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-sad-nameplate-b.webp",
+   "size": 181398,
+   "sha256": "ecbfb72c12c3aeb3f962d97fdd42372c38324cb29cb3f844864e41a0340c3470"
   },
   {
    "path": "client/src/art/portraits/poison-kono-haruka-hairpin-sad.webp",
@@ -2145,9 +2801,19 @@
    "sha256": "e40fe1ee44dcb95c6882a46a6746e3b44cdeb92838387ee16c3df1cb6421a0d2"
   },
   {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-shy-nameplate-b.webp",
+   "size": 181212,
+   "sha256": "31c13e44baac49e0341b89896a9476b4749afbeddc05090a6ee00a0b65e08156"
+  },
+  {
    "path": "client/src/art/portraits/poison-kono-haruka-hairpin-shy.webp",
    "size": 174246,
    "sha256": "62b1f6594b262720b7bca71c5679388697b6295f9b74234c2e6a046b017ccfcb"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-smile-nameplate-b.webp",
+   "size": 181526,
+   "sha256": "615457c63e7fff2ae836d523d50a1279bcab125ebf8bc8e58a17b42c6a7267d6"
   },
   {
    "path": "client/src/art/portraits/poison-kono-haruka-hairpin-smile.webp",
@@ -2155,9 +2821,19 @@
    "sha256": "5ebcb21e947bba9690af9100b5bc2dfabc185e3bdf76d33e18897b779fa196f1"
   },
   {
+   "path": "client/src/art/portraits/poison-kono-haruka-hairpin-surprised-nameplate-b.webp",
+   "size": 181984,
+   "sha256": "f8ec6987ed06f2267fe4de2b838bd252270d2456388457549ccdbfbf615ff5c5"
+  },
+  {
    "path": "client/src/art/portraits/poison-kono-haruka-hairpin-surprised.webp",
    "size": 173780,
    "sha256": "bd275aa30af54c757753403a3a407d8dbf715236af5ac527823927debe8e6d01"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-normal-nameplate-b.webp",
+   "size": 121750,
+   "sha256": "81e874f388cd8409115c8aba306587f903dff4f53595022da99d79d9895265ac"
   },
   {
    "path": "client/src/art/portraits/poison-kono-haruka-normal.webp",
@@ -2165,9 +2841,19 @@
    "sha256": "122fc5eeab8851aaf7b08b87c69d55553efaf46a68f7fbf67bb0c5cd3189b76f"
   },
   {
+   "path": "client/src/art/portraits/poison-kono-haruka-sad-nameplate-b.webp",
+   "size": 121822,
+   "sha256": "16b95f36041c5c22f6c21f5c8a2b7b93e8ffe03d2877c7f345fe5c1075cd4cdd"
+  },
+  {
    "path": "client/src/art/portraits/poison-kono-haruka-sad.webp",
    "size": 116966,
    "sha256": "562ec157f93fc773e469b9afa2c01eadc4fdead86a9e502c02d2a7e69ee22e77"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-shy-nameplate-b.webp",
+   "size": 121826,
+   "sha256": "dd0a357bd646afdeee7dc52410aa509909fe293e653df5df4d2e9263f670c9d1"
   },
   {
    "path": "client/src/art/portraits/poison-kono-haruka-shy.webp",
@@ -2175,9 +2861,19 @@
    "sha256": "af1a7a5407a93257040376ba72d8d7611d9efa0cc2ce147298bdb59f7fe0228f"
   },
   {
+   "path": "client/src/art/portraits/poison-kono-haruka-smile-nameplate-b.webp",
+   "size": 121868,
+   "sha256": "732019c635a30b6e3618b7689f21260fcdde528b1137343ccd53fcbeab0f422d"
+  },
+  {
    "path": "client/src/art/portraits/poison-kono-haruka-smile.webp",
    "size": 117198,
    "sha256": "8110453ccf72bef5e54312569faf79a98b35c64bf6e2604d42fc48493f0c8592"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kono-haruka-surprised-nameplate-b.webp",
+   "size": 121902,
+   "sha256": "5a5422cbd98657beb67f7f81dd4e375fe12fede4d93c9e2ef7a3205deb3b65ad"
   },
   {
    "path": "client/src/art/portraits/poison-kono-haruka-surprised.webp",
@@ -2185,9 +2881,19 @@
    "sha256": "8a9c11ac3243280d83c70da4a119f03be517a1f626b9c9cc08c6f1c7de89fe86"
   },
   {
+   "path": "client/src/art/portraits/poison-kurien-angry-nameplate-b.webp",
+   "size": 169884,
+   "sha256": "3f2dd35ddd8b13adbc863f7c3e8d92d1e95dbd526e1e5320716ce945afa1f483"
+  },
+  {
    "path": "client/src/art/portraits/poison-kurien-angry.webp",
    "size": 164350,
    "sha256": "69c8094afdf55c75fcd44741431307148f10924d3603187b40cf4058de0a7cee"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kurien-normal-nameplate-b.webp",
+   "size": 169768,
+   "sha256": "1a5242c18e0e839c1106d1a10dfd99b6633ef37af8400e30cf1470b307d06f01"
   },
   {
    "path": "client/src/art/portraits/poison-kurien-normal.webp",
@@ -2195,9 +2901,19 @@
    "sha256": "a5ee18324bf0d76d4d6741071a7c0eb4cf32a45cc1240347ed40021a940cc07e"
   },
   {
+   "path": "client/src/art/portraits/poison-kurien-sad-nameplate-b.webp",
+   "size": 169076,
+   "sha256": "b5766ec60d436741d96b369acb9797ace07c3a60055b067587ac8c4f8179f9de"
+  },
+  {
    "path": "client/src/art/portraits/poison-kurien-sad.webp",
    "size": 164330,
    "sha256": "554a5b267d2e40d790e6fd1a52bddaa945581e13f0eb1d9669b1a3260d4a2c16"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kurien-shy-nameplate-b.webp",
+   "size": 169808,
+   "sha256": "37ff635890c8dc14a6bf23d4e5eb06c3974f5c419f972813f5153e9e0ec95b60"
   },
   {
    "path": "client/src/art/portraits/poison-kurien-shy.webp",
@@ -2205,9 +2921,19 @@
    "sha256": "56f1fa0194efe55cabb694e9b24517c2fce7721bf487d28b46084da01b6bb680"
   },
   {
+   "path": "client/src/art/portraits/poison-kurien-smile-nameplate-b.webp",
+   "size": 169984,
+   "sha256": "e0f99fd3468835dc93d96684d1b76c23e526e01c6869fb81abf73453dbcc378f"
+  },
+  {
    "path": "client/src/art/portraits/poison-kurien-smile.webp",
    "size": 164310,
    "sha256": "256f1307f9bccd1abdc521688a5fee353f0b017918c67e2d9598dddb80082777"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kurien-surprised-nameplate-b.webp",
+   "size": 169904,
+   "sha256": "b0753cc4bbb0fd28a87344356bcc29a4506588c8ee25336a113b290be68b8aef"
   },
   {
    "path": "client/src/art/portraits/poison-kurien-surprised.webp",
@@ -2215,9 +2941,19 @@
    "sha256": "f81d49c5fe1f3f8f98648eee0b1f0d53f4653dca9f240c91061c8ad5c8b09d79"
   },
   {
+   "path": "client/src/art/portraits/poison-kuroki-ao-angry-nameplate-b.webp",
+   "size": 124856,
+   "sha256": "64b121e5aa497665477f65bc5f360fe5f25251ef0cc53f533fc0f13bb690ebc7"
+  },
+  {
    "path": "client/src/art/portraits/poison-kuroki-ao-angry.webp",
    "size": 120822,
    "sha256": "1cd8ff2d1ac3f5f28c2de2dc8516c7dea7cd9157bc4ad72bc7a085cf1a3eb476"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kuroki-ao-normal-nameplate-b.webp",
+   "size": 124600,
+   "sha256": "6a705aa53b462016e8856a850b853d7ea803e772f66ac2da748b90511cbb3200"
   },
   {
    "path": "client/src/art/portraits/poison-kuroki-ao-normal.webp",
@@ -2225,9 +2961,19 @@
    "sha256": "d87a3036cc3c045356c2815672e606433ba93f24614e21e83093d7d2a5f2322e"
   },
   {
+   "path": "client/src/art/portraits/poison-kuroki-ao-sad-nameplate-b.webp",
+   "size": 124972,
+   "sha256": "8dc40da28c47bbb7cc8b46b6153a3fde0d47ea6ff230c2c3c605744cddc23158"
+  },
+  {
    "path": "client/src/art/portraits/poison-kuroki-ao-sad.webp",
    "size": 120910,
    "sha256": "c5fcfa0b5acdc1aefeaa0a0ef80d5a7b6234bafa79947e40a34eb41a518b4dc7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kuroki-ao-shy-nameplate-b.webp",
+   "size": 124940,
+   "sha256": "ff6db81b1433de840bbfdce963d09d158b348144faf8767a9408e2404613c5b1"
   },
   {
    "path": "client/src/art/portraits/poison-kuroki-ao-shy.webp",
@@ -2235,9 +2981,19 @@
    "sha256": "cf1e29bd109f8e9817abb2422962bc4834c3767f27b7591645ea8b0abbcd5a5c"
   },
   {
+   "path": "client/src/art/portraits/poison-kuroki-ao-smile-nameplate-b.webp",
+   "size": 124860,
+   "sha256": "e94da046afbe13881bcf56b7ad9f5acd34b5e7b33d4d55d9d4a0d927d737eb9b"
+  },
+  {
    "path": "client/src/art/portraits/poison-kuroki-ao-smile.webp",
    "size": 120902,
    "sha256": "0543af6d007a104c4d2882d1d962772d79d95565d6069c203f4c4501d98d6b7d"
+  },
+  {
+   "path": "client/src/art/portraits/poison-kuroki-ao-surprised-nameplate-b.webp",
+   "size": 125194,
+   "sha256": "a4fd9539f9ef930c6b926ae6bf2e143e37d332da8f033eaf37a8a83398186777"
   },
   {
    "path": "client/src/art/portraits/poison-kuroki-ao-surprised.webp",
@@ -2245,9 +3001,19 @@
    "sha256": "25cc9e43fe6789fdd6154d2d4ba3c7c5943e00039027b5cb3640a50f717a57eb"
   },
   {
+   "path": "client/src/art/portraits/poison-maeda-ren-angry-nameplate-b.webp",
+   "size": 138336,
+   "sha256": "46a0976cd84a4b12220d46c1d1ee8a95457d025e16f5e98a22b6168c0bd12532"
+  },
+  {
    "path": "client/src/art/portraits/poison-maeda-ren-angry.webp",
    "size": 134800,
    "sha256": "86a24817ae72748efdf9d1d4780c908cab3f9cf5e2bdaac499bbb3ccd4566ef7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maeda-ren-normal-nameplate-b.webp",
+   "size": 138126,
+   "sha256": "a3279db1c225cbc0c80c332422a138c4c204034149a07c4fa42df815d3447994"
   },
   {
    "path": "client/src/art/portraits/poison-maeda-ren-normal.webp",
@@ -2255,9 +3021,19 @@
    "sha256": "f829fdecf32887676d1fc8aefd8ede2c5433d9fd9f409bfc0a7dfe4072838b73"
   },
   {
+   "path": "client/src/art/portraits/poison-maeda-ren-sad-nameplate-b.webp",
+   "size": 138242,
+   "sha256": "63af62151bcecc9ec4cff9f77e8bca8bcf1f97087a922b0d310b79e28599d533"
+  },
+  {
    "path": "client/src/art/portraits/poison-maeda-ren-sad.webp",
    "size": 134516,
    "sha256": "0c8362aa941afae2f0af92c28d6ee12f47325c34d6dfd5536644e1b774177756"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maeda-ren-shy-nameplate-b.webp",
+   "size": 137972,
+   "sha256": "e4370d16fe6cf6a876103eaea9f83fcdf0bd3c2a057000a40e79ebacac1f0340"
   },
   {
    "path": "client/src/art/portraits/poison-maeda-ren-shy.webp",
@@ -2265,9 +3041,19 @@
    "sha256": "5b857e8806f3d6f5660b454bc7fc32e76d101024b9042ce465a003eada6d6b10"
   },
   {
+   "path": "client/src/art/portraits/poison-maeda-ren-smile-nameplate-b.webp",
+   "size": 138478,
+   "sha256": "bea2d6c2be5dc83767968131bd8d2f14ad4d2d49290b4c146f64348762376cb8"
+  },
+  {
    "path": "client/src/art/portraits/poison-maeda-ren-smile.webp",
    "size": 134744,
    "sha256": "dce76e72854681b4fc224d1f8ac963af98d7fa7197d67d0402b49a30d3603f8f"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maeda-ren-surprised-nameplate-b.webp",
+   "size": 141608,
+   "sha256": "a2552465f4ac48d537db9dfb725c9e0ff6fb2e36f85bd7ae7c758a537c165d5e"
   },
   {
    "path": "client/src/art/portraits/poison-maeda-ren-surprised.webp",
@@ -2275,9 +3061,19 @@
    "sha256": "811e63dea4eaecc2f529ef428b4b45ac58dfd4d573597e3a980277cfba95125c"
   },
   {
+   "path": "client/src/art/portraits/poison-maruyama-toru-angry-nameplate-b.webp",
+   "size": 129008,
+   "sha256": "1731a42f8e6c2bd9b9c527d348e978d39b132bdcd073b7f7871be040790daf79"
+  },
+  {
    "path": "client/src/art/portraits/poison-maruyama-toru-angry.webp",
    "size": 125008,
    "sha256": "c4fa4f04fc50e7325c1aebae9cb2d1afa8899b79e42d5955455a881cd0c44655"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maruyama-toru-normal-nameplate-b.webp",
+   "size": 128648,
+   "sha256": "09ec685e0b337a21954e5062e92dcbf099b46824e8813efe2ec1b71b3cd9035c"
   },
   {
    "path": "client/src/art/portraits/poison-maruyama-toru-normal.webp",
@@ -2285,9 +3081,19 @@
    "sha256": "4e0b2df4b81bad51aff44b4c03ac28b34703c642181bc67ae6d705262c8d8ee1"
   },
   {
+   "path": "client/src/art/portraits/poison-maruyama-toru-sad-nameplate-b.webp",
+   "size": 128682,
+   "sha256": "9917786c298735e1016be27760ac340a5b9904f55418ffda04758a112ebbdb23"
+  },
+  {
    "path": "client/src/art/portraits/poison-maruyama-toru-sad.webp",
    "size": 124902,
    "sha256": "ece9ddf24ad7d5ba11072afc84ac3add53ec9c374193e1c8db69a51477bb4fc1"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maruyama-toru-shy-nameplate-b.webp",
+   "size": 128698,
+   "sha256": "f4b1fb52294895b86e4c09d3305478291021f4757e5c7ea0fd416f0843f1f2e5"
   },
   {
    "path": "client/src/art/portraits/poison-maruyama-toru-shy.webp",
@@ -2295,9 +3101,19 @@
    "sha256": "1b250b8224d0e4703e030e680239bceeff717be391fa8279648c85f8a77b3444"
   },
   {
+   "path": "client/src/art/portraits/poison-maruyama-toru-smile-nameplate-b.webp",
+   "size": 128778,
+   "sha256": "d3d851cb76c94ffd2a92bb7036c1edc5f6ed56e2e049990c0a53d26016b5a923"
+  },
+  {
    "path": "client/src/art/portraits/poison-maruyama-toru-smile.webp",
    "size": 125074,
    "sha256": "fa0a5832e24a827a3af763f6db44fe74a60b7261d85d7cd149f1b1a8135c2e45"
+  },
+  {
+   "path": "client/src/art/portraits/poison-maruyama-toru-surprised-nameplate-b.webp",
+   "size": 128646,
+   "sha256": "c23357eeeaa845f430546ba1d89e0407bc15b31fa8ffde65900d0bd1f43165d3"
   },
   {
    "path": "client/src/art/portraits/poison-maruyama-toru-surprised.webp",
@@ -2305,9 +3121,19 @@
    "sha256": "1169004ef2463dcf513a8d7fcd0619ef0607bb39f8919628d3d180d050a8c1af"
   },
   {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-angry-nameplate-b.webp",
+   "size": 148462,
+   "sha256": "718b04191b28a23aa1bbbc3085a5817d9bed21389b8afdd8c5f5faaae643accb"
+  },
+  {
    "path": "client/src/art/portraits/poison-matsumoto-yuya-angry.webp",
    "size": 164012,
    "sha256": "1e29f902889567a2650ab67ff0e306f2e5f8a766c848fc99af867a8214f2a8e4"
+  },
+  {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-normal-nameplate-b.webp",
+   "size": 148450,
+   "sha256": "8f51314879dc6a726bfe8cb5690ed8e00c5ba8922679aa38dae8f2b75a3ddc34"
   },
   {
    "path": "client/src/art/portraits/poison-matsumoto-yuya-normal.webp",
@@ -2315,9 +3141,19 @@
    "sha256": "4b2794f98ac6e84b54ce639972eb9705e9123768697bc010d35004d6aff178ea"
   },
   {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-sad-nameplate-b.webp",
+   "size": 148620,
+   "sha256": "ea29e9f88210126ea717a44e3048fb320d1ecf42a48c574831fb18e535a9eac3"
+  },
+  {
    "path": "client/src/art/portraits/poison-matsumoto-yuya-sad.webp",
    "size": 164264,
    "sha256": "b7668c2d914585448f780b9d520580461b4776c547dc68a34f8cdc12941da98c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-shy-nameplate-b.webp",
+   "size": 148300,
+   "sha256": "7979f5eeaa2f7277f02bec4d2d7a0dc34ff6bc83388739b79eaa7bcadb9508ca"
   },
   {
    "path": "client/src/art/portraits/poison-matsumoto-yuya-shy.webp",
@@ -2325,9 +3161,19 @@
    "sha256": "eac78163aee08f7aa88dc28226cdb9e168df76324b976e3ceec23185a0a0ebdb"
   },
   {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-smile-nameplate-b.webp",
+   "size": 148706,
+   "sha256": "95179ab1c3133bbe74f1c8530a368033e9a814b7d6b21b8c798f9ca681046b0c"
+  },
+  {
    "path": "client/src/art/portraits/poison-matsumoto-yuya-smile.webp",
    "size": 163984,
    "sha256": "28faad53c23949aaf5f6bab268b3f586beb6e34cd7ba0f3f914fa7fa4fc16574"
+  },
+  {
+   "path": "client/src/art/portraits/poison-matsumoto-yuya-surprised-nameplate-b.webp",
+   "size": 148498,
+   "sha256": "18bf05078734c4d7c71fb9ebd7c462a414cfac5564c35cce22ea8a144a058f46"
   },
   {
    "path": "client/src/art/portraits/poison-matsumoto-yuya-surprised.webp",
@@ -2335,9 +3181,19 @@
    "sha256": "6be0c69a22f5333cf65a2d85f5100c76c40edf83d302b93a70b16f7be59ef26b"
   },
   {
+   "path": "client/src/art/portraits/poison-miyake-yui-angry-nameplate-b.webp",
+   "size": 163560,
+   "sha256": "176d41e282af75492378761fa1cc0506277c0459cf800d9bb274c9053df4d611"
+  },
+  {
    "path": "client/src/art/portraits/poison-miyake-yui-angry.webp",
    "size": 159728,
    "sha256": "eec68a3105dd5bd9a2fed23da4dc38e17abcfa5283c9d84b8110b6da6ec21c67"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyake-yui-normal-nameplate-b.webp",
+   "size": 163592,
+   "sha256": "c2eff8f8ac2d4afdf855a17ba0985a104ccda386d985179510156069a843e1df"
   },
   {
    "path": "client/src/art/portraits/poison-miyake-yui-normal.webp",
@@ -2345,9 +3201,19 @@
    "sha256": "75ac176323284c3b09cb002d83f976c87044c4dcbdbb41441f6224e95619e2f2"
   },
   {
+   "path": "client/src/art/portraits/poison-miyake-yui-sad-nameplate-b.webp",
+   "size": 163490,
+   "sha256": "b4c6f6639f58d721327ae6739ef76c456532e12c75030bc5f2c4ef37b4225d42"
+  },
+  {
    "path": "client/src/art/portraits/poison-miyake-yui-sad.webp",
    "size": 159494,
    "sha256": "86b4fd7c5c929168442e551cb89c21e8730af12fa2cfe1d22a1265765a8d9f5e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyake-yui-shy-nameplate-b.webp",
+   "size": 163342,
+   "sha256": "e3435b6aa7a436cc50c7a4f56d0fd27a9c31f0b92c0ad4a4b95922d49fa7bcf9"
   },
   {
    "path": "client/src/art/portraits/poison-miyake-yui-shy.webp",
@@ -2355,9 +3221,19 @@
    "sha256": "f3371454d1364fcdac7b67bafce7b00ca1d680f121731f3d1aef9eab01397ac3"
   },
   {
+   "path": "client/src/art/portraits/poison-miyake-yui-smile-nameplate-b.webp",
+   "size": 163372,
+   "sha256": "2e88e0cffbe29d58de2ccba5225b150005586b31b149fd46333072b2a66a6784"
+  },
+  {
    "path": "client/src/art/portraits/poison-miyake-yui-smile.webp",
    "size": 163708,
    "sha256": "d8a057bf169e6d8f6b963bf412af0e032d7e102890f4f82c4267006c1a349f39"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyake-yui-surprised-nameplate-b.webp",
+   "size": 163828,
+   "sha256": "37bc8c5cb8d8c5405c952b17609fee2ee5759110630249b934838814eff93da9"
   },
   {
    "path": "client/src/art/portraits/poison-miyake-yui-surprised.webp",
@@ -2365,9 +3241,19 @@
    "sha256": "c863af8dce8d37b819586f25db32067536fbec6d3b3461da37ed961ebf7661ec"
   },
   {
+   "path": "client/src/art/portraits/poison-miyashita-serina-angry-nameplate-b.webp",
+   "size": 134764,
+   "sha256": "33fd156357ecd0f38109245bb45c0688ad0fe8e8506cb14ad652e39b2a51006a"
+  },
+  {
    "path": "client/src/art/portraits/poison-miyashita-serina-angry.webp",
    "size": 138454,
    "sha256": "32b0b4a5708043c42627deef5d5690e6570d7d06c2c7c5e2efeaeb98dfc170f7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyashita-serina-normal-nameplate-b.webp",
+   "size": 134208,
+   "sha256": "a79d0a9cf02d23446dd8eb9e2c22920a1a1f6356f1d2e799e738830af2d5ce67"
   },
   {
    "path": "client/src/art/portraits/poison-miyashita-serina-normal.webp",
@@ -2375,9 +3261,19 @@
    "sha256": "a60c9e07f03da7e2ded4c4bc6f42527d1307bee5b9af82002b5f4aa0f135f806"
   },
   {
+   "path": "client/src/art/portraits/poison-miyashita-serina-sad-nameplate-b.webp",
+   "size": 133996,
+   "sha256": "634e6bf2265d7693a209d2ce42eb12b94cef9853cbcdd88d4c517bfc0e9cbb21"
+  },
+  {
    "path": "client/src/art/portraits/poison-miyashita-serina-sad.webp",
    "size": 138100,
    "sha256": "abb60f6ea5073721b6eaf015dc6ee8a7d2340f5614f123cb70e6360056432858"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyashita-serina-shy-nameplate-b.webp",
+   "size": 134348,
+   "sha256": "bd55d4c8af79fa08fae28fe57529816d4aeee27e6220ae97bce7c3dd2905d61e"
   },
   {
    "path": "client/src/art/portraits/poison-miyashita-serina-shy.webp",
@@ -2385,9 +3281,19 @@
    "sha256": "0d84e0a6721f3230c1aa3d811da111ae81c5967c8ad665ebc88062f73d38576a"
   },
   {
+   "path": "client/src/art/portraits/poison-miyashita-serina-smile-nameplate-b.webp",
+   "size": 134328,
+   "sha256": "1013b5375177efd9fe427f024bda0122e690ee7637ef4aeacf7ed90958e011e8"
+  },
+  {
    "path": "client/src/art/portraits/poison-miyashita-serina-smile.webp",
    "size": 138406,
    "sha256": "3e17b97b1c79fe4da66fe3d96a1c541300ad6f39d110302979071e0db0345457"
+  },
+  {
+   "path": "client/src/art/portraits/poison-miyashita-serina-surprised-nameplate-b.webp",
+   "size": 147700,
+   "sha256": "3c654dc87c37faba77770c9e425b15f7abad83616d15f0dfd89856bb7550c422"
   },
   {
    "path": "client/src/art/portraits/poison-miyashita-serina-surprised.webp",
@@ -2395,9 +3301,19 @@
    "sha256": "7d7daebeb0b5dfe68de63ee0f4d0e198b4ac70909c9876e62e22f3d37672cdba"
   },
   {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-angry-nameplate-b.webp",
+   "size": 138812,
+   "sha256": "bac157be71351007dc73bd82af62b8c2cd54159f698f09f26292587cf4923e03"
+  },
+  {
    "path": "client/src/art/portraits/poison-nagase-kirihito-angry.webp",
    "size": 129530,
    "sha256": "05d8b12bb07717d9521d18e8651bbc03ef179432fb894df22141382c03b7fb72"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-normal-nameplate-b.webp",
+   "size": 138516,
+   "sha256": "99f9651636c0507add9606b8290b5929f762b2070c02f30a4869f4ef84a1f21f"
   },
   {
    "path": "client/src/art/portraits/poison-nagase-kirihito-normal.webp",
@@ -2405,9 +3321,19 @@
    "sha256": "ce2e1ea4f9e10825a5377a328b1ef58147b147d7cc0c14ffe73733b577e120ee"
   },
   {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-sad-nameplate-b.webp",
+   "size": 138578,
+   "sha256": "cf94b568ddc2b9525212d5d0bfdd4c3403032d2456c01e180a468c10658ff823"
+  },
+  {
    "path": "client/src/art/portraits/poison-nagase-kirihito-sad.webp",
    "size": 129472,
    "sha256": "4ab7d88d358c1134c6d06a0929391d89bca420b83565ce113702c62139580c26"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-shy-nameplate-b.webp",
+   "size": 138712,
+   "sha256": "e033a0cf105e4476749c70867350954bfc550dbf1ab7d720584bb2a540c2c1ba"
   },
   {
    "path": "client/src/art/portraits/poison-nagase-kirihito-shy.webp",
@@ -2415,9 +3341,19 @@
    "sha256": "d425c58cb821281e22718a1074beb7e481a75fb7ad4cb9f9bac4e487fd101cb3"
   },
   {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-smile-nameplate-b.webp",
+   "size": 138912,
+   "sha256": "24de1a033dd10117188572180527446c6f599e47641715a85438c5c75ee1e266"
+  },
+  {
    "path": "client/src/art/portraits/poison-nagase-kirihito-smile.webp",
    "size": 132016,
    "sha256": "0fcb225814c4d93caa73e80d5a2160bb19641ecc26fa946810e07e63e07338b3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nagase-kirihito-surprised-nameplate-b.webp",
+   "size": 139022,
+   "sha256": "ad0d24d98b6601643892705e95ab1cd00c324f8dd393b901d9c0d918ba3288c9"
   },
   {
    "path": "client/src/art/portraits/poison-nagase-kirihito-surprised.webp",
@@ -2455,9 +3391,19 @@
    "sha256": "2bea6013769a04e1d0047b01fc22d899671f159e387f65a73d4eaf89657f038f"
   },
   {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-angry-nameplate-b.webp",
+   "size": 140090,
+   "sha256": "9d0902db1dc5b8672172988403ef3446e23c7ba01ae3dfe518538a7ef855b1c2"
+  },
+  {
    "path": "client/src/art/portraits/poison-nishimura-yuzuki-angry.webp",
    "size": 144940,
    "sha256": "938ebfc9a80199dc97c1ec859f506819025bbf6157094a6cca4d3fd9ce7c00b2"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-normal-nameplate-b.webp",
+   "size": 139904,
+   "sha256": "4bdd6d5721a582f7a6c158b4396c6dfb1ec702bc56a66632592898605073a040"
   },
   {
    "path": "client/src/art/portraits/poison-nishimura-yuzuki-normal.webp",
@@ -2465,9 +3411,19 @@
    "sha256": "344c01dfcdc3c8ef010962ce477148a7f65b9d922e3a3f694efb2ca3d9b7a126"
   },
   {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-sad-nameplate-b.webp",
+   "size": 139962,
+   "sha256": "c6207ee692993c0b8b44d8e2be68bb2deeb57164e97580669b52dbdc83f5dae2"
+  },
+  {
    "path": "client/src/art/portraits/poison-nishimura-yuzuki-sad.webp",
    "size": 144924,
    "sha256": "ae816e98a8b00fece88847da39bf0b5632632279be9356cc4887992a911d82c1"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-shy-nameplate-b.webp",
+   "size": 139936,
+   "sha256": "e7adf056f049f28c36c49f37ee0add0a83844912b44f3ca7485b25c0c0f2c2e0"
   },
   {
    "path": "client/src/art/portraits/poison-nishimura-yuzuki-shy.webp",
@@ -2475,9 +3431,19 @@
    "sha256": "397a9cce0c8a9cdcd75eedf78f912dcdd563b82da80eec4d820f2677dd714a9e"
   },
   {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-smile-nameplate-b.webp",
+   "size": 140248,
+   "sha256": "31d80e6ac120d9318d9c255366fcfc7c79602f907d2447d4974123777a34fd98"
+  },
+  {
    "path": "client/src/art/portraits/poison-nishimura-yuzuki-smile.webp",
    "size": 145174,
    "sha256": "26da96998f6316d131acc67074b60a148f9e7fdee0792e97176a9371e29ba9f7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-nishimura-yuzuki-surprised-nameplate-b.webp",
+   "size": 140364,
+   "sha256": "64c51d9a655da2a8bf06bccd32d4b01a7880292da9be03f92d71be8a83a198d5"
   },
   {
    "path": "client/src/art/portraits/poison-nishimura-yuzuki-surprised.webp",
@@ -2485,9 +3451,19 @@
    "sha256": "272f1ce323e249fec2fbc6c9e26cc41b09a561dd7f80d9f51f9d3ffafddf4037"
   },
   {
+   "path": "client/src/art/portraits/poison-noguchi-hina-angry-nameplate-b.webp",
+   "size": 124196,
+   "sha256": "6b7bf2cafb26b6afb79b5d3f1cf6a6505f15d699cc0212d7f40813855ecb7f22"
+  },
+  {
    "path": "client/src/art/portraits/poison-noguchi-hina-angry.webp",
    "size": 129802,
    "sha256": "af5c6f7c95126ad0c0e9f106ad31fcdb4e19b71d3393793f5509878018ee9425"
+  },
+  {
+   "path": "client/src/art/portraits/poison-noguchi-hina-normal-nameplate-b.webp",
+   "size": 124296,
+   "sha256": "3d988180a6a8e9f71f8fef0a9be70c660453846b36141b849ccc96e5c9de50c4"
   },
   {
    "path": "client/src/art/portraits/poison-noguchi-hina-normal.webp",
@@ -2495,9 +3471,19 @@
    "sha256": "9ad3c6880d4ef48fc500b49f60d6c008a6ff7a8a6e60339e62167eca13c02170"
   },
   {
+   "path": "client/src/art/portraits/poison-noguchi-hina-sad-nameplate-b.webp",
+   "size": 124026,
+   "sha256": "493e25b575c3760dd8cf20483e90db996661f7d49c59c884e11f4785c64111a5"
+  },
+  {
    "path": "client/src/art/portraits/poison-noguchi-hina-sad.webp",
    "size": 129486,
    "sha256": "dabf2e9099acf614247bc031030f1cbb13db411bf0c6d118c234a0f265bf3153"
+  },
+  {
+   "path": "client/src/art/portraits/poison-noguchi-hina-shy-nameplate-b.webp",
+   "size": 124120,
+   "sha256": "7651041c6cc29d1e6e1268fae8dac5e69f7f0515dcfa71557bba545e4cf53fc5"
   },
   {
    "path": "client/src/art/portraits/poison-noguchi-hina-shy.webp",
@@ -2505,9 +3491,19 @@
    "sha256": "b7d1ec0e2012087070deefa3103e0d2308a6f3ec12d7b557120f6404c693ecfd"
   },
   {
+   "path": "client/src/art/portraits/poison-noguchi-hina-smile-nameplate-b.webp",
+   "size": 137260,
+   "sha256": "17622ff5aa7a58c937f01a1a721ca7930fb6230cec4eb1ea73d2d58e5ae586ee"
+  },
+  {
    "path": "client/src/art/portraits/poison-noguchi-hina-smile.webp",
    "size": 129878,
    "sha256": "1b5bc67960bffa81943fa7ab04b352f66df4e74668fee80acc2cae6c8fb6b190"
+  },
+  {
+   "path": "client/src/art/portraits/poison-noguchi-hina-surprised-nameplate-b.webp",
+   "size": 124592,
+   "sha256": "4870cde85b6949e3426f7d7f0398bde4d6fe5bced98ba71f56af684d6b0eb92c"
   },
   {
    "path": "client/src/art/portraits/poison-noguchi-hina-surprised.webp",
@@ -2515,9 +3511,19 @@
    "sha256": "7cfdafa0cf62a67c55ad9a219858a159d3d907ca2254bb93d93e75f5a47fd8ce"
   },
   {
+   "path": "client/src/art/portraits/poison-onodera-angry-nameplate-b.webp",
+   "size": 126864,
+   "sha256": "0350b179d947a00d4df8863fdbdf85a2c5eec63e7d5b7b8c6a8ce46a910b5d27"
+  },
+  {
    "path": "client/src/art/portraits/poison-onodera-angry.webp",
    "size": 121956,
    "sha256": "6a1a4a2c462f18eda66ebe0e6aad69994515cfaa54ca6287f7849fa48c236414"
+  },
+  {
+   "path": "client/src/art/portraits/poison-onodera-normal-nameplate-b.webp",
+   "size": 126582,
+   "sha256": "b5fd0617e20ee9b64dea1b2c4911dbd2c436b74af7e9f6dfbc766a2ffc547e09"
   },
   {
    "path": "client/src/art/portraits/poison-onodera-normal.webp",
@@ -2525,9 +3531,19 @@
    "sha256": "ca789a0a797d84535b5a915b9bff3793f060f0f1048492de1767f48b58af6507"
   },
   {
+   "path": "client/src/art/portraits/poison-onodera-sad-nameplate-b.webp",
+   "size": 126444,
+   "sha256": "b95b205915f09d8a718888818184b896e8a61c69710de7e1a804d0e7b3ad60de"
+  },
+  {
    "path": "client/src/art/portraits/poison-onodera-sad.webp",
    "size": 121606,
    "sha256": "204408c5edd603eba6638a4943c47aae20c1c9aadab199f9eeee9aab5c656220"
+  },
+  {
+   "path": "client/src/art/portraits/poison-onodera-shy-nameplate-b.webp",
+   "size": 126768,
+   "sha256": "b411da4fa92d3d3dc027d0c30c4889880b8d275cba4eedbbd4e00dd2f03fc891"
   },
   {
    "path": "client/src/art/portraits/poison-onodera-shy.webp",
@@ -2535,9 +3551,19 @@
    "sha256": "eed16c51ae492ae9d1bad9ea557c97c5931012602068668a15fb56ff9a8e436d"
   },
   {
+   "path": "client/src/art/portraits/poison-onodera-smile-nameplate-b.webp",
+   "size": 127086,
+   "sha256": "e26b8e0e0c075c4f50bb8b5577d929f614858af848abb3d667ede9ee010fde0a"
+  },
+  {
    "path": "client/src/art/portraits/poison-onodera-smile.webp",
    "size": 122170,
    "sha256": "1351ca13466b759efa1533bd160ae0e2783d16ff4cb6089e833e2888ecd5323e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-onodera-surprised-nameplate-b.webp",
+   "size": 126982,
+   "sha256": "8055d91b3b12627f4f8b562c85fe416f02e30717b138a62bfa82ce891935c6ca"
   },
   {
    "path": "client/src/art/portraits/poison-onodera-surprised.webp",
@@ -2545,9 +3571,19 @@
    "sha256": "7ddd00d0acbe744ada8619db0236cca5d802a458bea32d8daa1a97d88f0246bf"
   },
   {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-angry-nameplate-b.webp",
+   "size": 138252,
+   "sha256": "971f63d2c5b224a8c5a2668b4c5fec8df7f2c6775b891dfef87b6e1b57163862"
+  },
+  {
    "path": "client/src/art/portraits/poison-osawa-ritsu-angry.webp",
    "size": 133726,
    "sha256": "2a1ea75b00cc95b30e5f164fc62f9ac3393ba97924a86193ddf1fcb54e2ae55f"
+  },
+  {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-normal-nameplate-b.webp",
+   "size": 138168,
+   "sha256": "7d36c3468bba0de8e51aa607901e5d346da42626e67f4fc13b587ef73ea317e2"
   },
   {
    "path": "client/src/art/portraits/poison-osawa-ritsu-normal.webp",
@@ -2555,9 +3591,19 @@
    "sha256": "5228618e1104562cd1cd17c4c83523c4ba6107ee456bed1000f2ad6f99be1177"
   },
   {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-sad-nameplate-b.webp",
+   "size": 138334,
+   "sha256": "3fa90748a300ae5038f9c241b9e8e516e3ca0b8dd99bc4a7619a57be04190e9d"
+  },
+  {
    "path": "client/src/art/portraits/poison-osawa-ritsu-sad.webp",
    "size": 133792,
    "sha256": "facee7c5a618231d2cb54e0bddcde7c114f24bd754ca2bd6a1649bd07525f384"
+  },
+  {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-shy-nameplate-b.webp",
+   "size": 138272,
+   "sha256": "e82ca3e2f85c9f63b9980166e0f95427fc1856be5003a9a78868193ddd864b96"
   },
   {
    "path": "client/src/art/portraits/poison-osawa-ritsu-shy.webp",
@@ -2565,9 +3611,19 @@
    "sha256": "8796f7a102816a507153f0796ee6227a19a2b6465da91958fb6c689229a70140"
   },
   {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-smile-nameplate-b.webp",
+   "size": 138370,
+   "sha256": "183a9f713f821d5285ee43427da3c4a355edf039d8b04bec67cea644092ac538"
+  },
+  {
    "path": "client/src/art/portraits/poison-osawa-ritsu-smile.webp",
    "size": 133874,
    "sha256": "55e0e09b8ca4f2b16999beae451ddbc9b9c0630bc4bf2a63c12070e90162e5b8"
+  },
+  {
+   "path": "client/src/art/portraits/poison-osawa-ritsu-surprised-nameplate-b.webp",
+   "size": 138344,
+   "sha256": "77ca96b745db44b23e27ec8033c60fc941e3c555c758decd3e22ff146895a7be"
   },
   {
    "path": "client/src/art/portraits/poison-osawa-ritsu-surprised.webp",
@@ -2575,9 +3631,19 @@
    "sha256": "cdbd1bbf4d2a3215df447be32a0cf67efe5c5f7d249f7f9aad149a6a63969add"
   },
   {
+   "path": "client/src/art/portraits/poison-otori-angry-nameplate-b.webp",
+   "size": 138890,
+   "sha256": "d6849835bf4f239978ed019520417c4857f4624a1ddb2013aec2d57416a88038"
+  },
+  {
    "path": "client/src/art/portraits/poison-otori-angry.webp",
    "size": 134298,
    "sha256": "affc72a2a9b9812b095ccb7267e61152c8a347251080010748dac17e03ae84b6"
+  },
+  {
+   "path": "client/src/art/portraits/poison-otori-normal-nameplate-b.webp",
+   "size": 138598,
+   "sha256": "66c7c7409314ccd57c4bca42a3c6274bc561ae2086657fefb2c45b8a92ab583e"
   },
   {
    "path": "client/src/art/portraits/poison-otori-normal.webp",
@@ -2585,9 +3651,19 @@
    "sha256": "8fb6cb1d65c2a47b14205ac37c525543e01a87463306646fd0e969cf1ee99471"
   },
   {
+   "path": "client/src/art/portraits/poison-otori-sad-nameplate-b.webp",
+   "size": 138530,
+   "sha256": "5f9fb9b51e5725bdc2a3d9e9ec2d130a8e42f8eb8384b8a8efd0656264ff1602"
+  },
+  {
    "path": "client/src/art/portraits/poison-otori-sad.webp",
    "size": 133880,
    "sha256": "cc34f99807147fb3d29b613605d7d2cfd7b1b64f38a955b8378938c78768dcb7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-otori-shy-nameplate-b.webp",
+   "size": 138776,
+   "sha256": "5f384b89fc7243ff155c7cff8dabfd9da95d3fc6c43f26ebd5c3a7deac401f9e"
   },
   {
    "path": "client/src/art/portraits/poison-otori-shy.webp",
@@ -2595,9 +3671,19 @@
    "sha256": "e03d92de6b5a1dfc5c981c68c16a64c54827201e1220060cafcfd15fc9253bf9"
   },
   {
+   "path": "client/src/art/portraits/poison-otori-smile-nameplate-b.webp",
+   "size": 138650,
+   "sha256": "e9c470d53603c8f79d76d4026990258cc81b5350fcc24025de9c189f9543e5d9"
+  },
+  {
    "path": "client/src/art/portraits/poison-otori-smile.webp",
    "size": 134236,
    "sha256": "e020301353dc5b7785d475635abec13269152344309c7b54656561154cb01fbe"
+  },
+  {
+   "path": "client/src/art/portraits/poison-otori-surprised-nameplate-b.webp",
+   "size": 138968,
+   "sha256": "7112aa89db6ae95b37eb3d47efece29f5eafa2f448ccd22e6746cbca3e8ef1f2"
   },
   {
    "path": "client/src/art/portraits/poison-otori-surprised.webp",
@@ -2608,6 +3694,66 @@
    "path": "client/src/art/portraits/poison-saito-akira-angry.webp",
    "size": 135862,
    "sha256": "a4c4d8dc63f1b8a89b082e3d6a840af668e400bd21f00124551302898f2b4b08"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-angry-nameplate-b.webp",
+   "size": 121926,
+   "sha256": "21d106be9ff5256cf704fdfcc43cadcb323839071bbf1c91659d52af0c7fdd08"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-angry.webp",
+   "size": 116248,
+   "sha256": "18538bbb0da81b271de75b70fa9723528f0ff2312b69bf38a30fa5a6ba3c7b40"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-normal-nameplate-b.webp",
+   "size": 122466,
+   "sha256": "db275e6d2317ddd8384ea130a2e9d1f7688f071ca7400f6cb5d7f0f08a99dc82"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-normal.webp",
+   "size": 116978,
+   "sha256": "53eb00d4235ba6846846520eee41c8953be7e71704071f459632b52a1aebf202"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-sad-nameplate-b.webp",
+   "size": 122182,
+   "sha256": "022ed492aa42be7d56e6dcc7ac8fdc5c402d32249d7c29152ddf64957c97dc68"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-sad.webp",
+   "size": 116300,
+   "sha256": "882fbd4d8440e356414f93fa60bf1f77cd4f3ae793da9f85cbe356e99275a608"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-shy-nameplate-b.webp",
+   "size": 122174,
+   "sha256": "2f342ad3a0f0a9d73c7191a362ea8ed30a7e2b5f5bd6e12f48022b44794985bc"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-shy.webp",
+   "size": 116542,
+   "sha256": "cf3d19131871b93a20f8f25a30c9ebfee2c69e07b02e53bd9e3b08f698d789c7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-smile-nameplate-b.webp",
+   "size": 122550,
+   "sha256": "4988cd3a78c093f9856d568c556bfdbf72a23313b97305aebacd1bd73b412363"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-smile.webp",
+   "size": 116774,
+   "sha256": "37af17b1b97025b05c834f2c85bb876697f118a360db27875975fe5959370cdd"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-surprised-nameplate-b.webp",
+   "size": 122494,
+   "sha256": "5731b15ef589d23bf7d7c57abbf6d3ee86e97c2e84e7ac5bdb84c3c8f17f9646"
+  },
+  {
+   "path": "client/src/art/portraits/poison-saito-akira-boy-surprised.webp",
+   "size": 117024,
+   "sha256": "d43c2e0f3a9425db8172516c97aa00ce3f8910beb41d28955e9ba44ba74e4886"
   },
   {
    "path": "client/src/art/portraits/poison-saito-akira-normal.webp",
@@ -2635,9 +3781,19 @@
    "sha256": "b0295c6c0ee67cba9a830b457d76b1d809c6aa753d2d334ea6c2da2922d46d57"
   },
   {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-angry-nameplate-b.webp",
+   "size": 132562,
+   "sha256": "3e26a283260e91f60ae8dfbbac5517f10620af16f1faa310e1df3b637dd34625"
+  },
+  {
    "path": "client/src/art/portraits/poison-sakamoto-wataru-angry.webp",
    "size": 136380,
    "sha256": "2c485abd7dfe2ff4719524af755a7702cf4aba298d89f972bbf17d1d4d3c72af"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-normal-nameplate-b.webp",
+   "size": 132518,
+   "sha256": "572d2781782054d2c22a699ba41e21efcff8a0eeb6401a7296eb565374f8b5c7"
   },
   {
    "path": "client/src/art/portraits/poison-sakamoto-wataru-normal.webp",
@@ -2645,9 +3801,19 @@
    "sha256": "0ed726d933e4b05261df504b4589d746ce287807a299e246c3c47d7c9a6e287b"
   },
   {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-sad-nameplate-b.webp",
+   "size": 132582,
+   "sha256": "c71813d9353b2082624597f89508c906efb845599b9ea2ac4424a5a5ee4dd42a"
+  },
+  {
    "path": "client/src/art/portraits/poison-sakamoto-wataru-sad.webp",
    "size": 136516,
    "sha256": "fce9adde997d86d89e78ba930eca2127cecd2e2aafc261da2a42b29a4d2bd2d3"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-shy-nameplate-b.webp",
+   "size": 132304,
+   "sha256": "ef2b3a0f90c7c14ced081e63b8d269a6ea54a524346309e5953edf85ac1e3eab"
   },
   {
    "path": "client/src/art/portraits/poison-sakamoto-wataru-shy.webp",
@@ -2655,9 +3821,19 @@
    "sha256": "d32f271f3d207bf33c559bf87b577246bb6197d3a01cfef6ea1967cedc3c6656"
   },
   {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-smile-nameplate-b.webp",
+   "size": 132834,
+   "sha256": "b5731b4e01cac3ade9c674d43a59cc4ad1e0cf77d1b92f781732ce1a445ea56b"
+  },
+  {
    "path": "client/src/art/portraits/poison-sakamoto-wataru-smile.webp",
    "size": 136494,
    "sha256": "39b0419499ea823b43b6ee1b5f899d37cba974193ac5b22162f2e920f9689095"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakamoto-wataru-surprised-nameplate-b.webp",
+   "size": 132812,
+   "sha256": "0fca354058e56027e6b35be0230bb505afa82bf95de212d2cba5cb9d6daa5d32"
   },
   {
    "path": "client/src/art/portraits/poison-sakamoto-wataru-surprised.webp",
@@ -2665,9 +3841,19 @@
    "sha256": "25d115dedf2924396f492f582ceefdb3ad297891f33fe624a26c0520b7de1622"
   },
   {
+   "path": "client/src/art/portraits/poison-sakurai-angry-nameplate-b.webp",
+   "size": 207004,
+   "sha256": "c4b789c0e44a6bb4483617f4e4abc990660b152348de02e7486d03a0382bd016"
+  },
+  {
    "path": "client/src/art/portraits/poison-sakurai-angry.webp",
    "size": 204646,
    "sha256": "c1e9ab892781faf8af0f1cbe247c1dab77cbf89ac01ebdebd399e0942523cf22"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakurai-normal-nameplate-b.webp",
+   "size": 206826,
+   "sha256": "c27489ac8cd401c12446e6db73eb58fe45142f2ebcdb2cadba4e9b21e13fb971"
   },
   {
    "path": "client/src/art/portraits/poison-sakurai-normal.webp",
@@ -2675,9 +3861,19 @@
    "sha256": "ee2067507b72709713e0949850999c4c0cddb41f4a82d8689eb5e2a213a1db16"
   },
   {
+   "path": "client/src/art/portraits/poison-sakurai-sad-nameplate-b.webp",
+   "size": 206962,
+   "sha256": "845ba24e376fcf8be664758a49f3f5839d92a9c9e96ccf23a528387097f29b69"
+  },
+  {
    "path": "client/src/art/portraits/poison-sakurai-sad.webp",
    "size": 204884,
    "sha256": "95802be321f959dc8e5836a132f6c9724089a7b9157e3acc088def542ca676ad"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakurai-shy-nameplate-b.webp",
+   "size": 207270,
+   "sha256": "be254878273a68014b7c6ed970f05ff269135ce75a9d3e6e6fb711c44b79027c"
   },
   {
    "path": "client/src/art/portraits/poison-sakurai-shy.webp",
@@ -2685,9 +3881,19 @@
    "sha256": "1108d463d3f3552d222ebce5cb1dba947acdd8603314716914341cb514cddfcd"
   },
   {
+   "path": "client/src/art/portraits/poison-sakurai-smile-nameplate-b.webp",
+   "size": 207108,
+   "sha256": "340b9eff4970f0c4465961df0dba81e37fb3ba2ac091d423811a94b6a62dfdd9"
+  },
+  {
    "path": "client/src/art/portraits/poison-sakurai-smile.webp",
    "size": 204942,
    "sha256": "d1e8968fb739b1d31d2bc25ccbad56ecc1732967b457dc9f22a4bb14b8a974e1"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sakurai-surprised-nameplate-b.webp",
+   "size": 207288,
+   "sha256": "b5ca836de21bd2d88596d3d6f5b2bf012342120e38e47a3b3a5303cae84a995c"
   },
   {
    "path": "client/src/art/portraits/poison-sakurai-surprised.webp",
@@ -2695,9 +3901,19 @@
    "sha256": "d3ec660fcc5923b8153a077b3d9165097d0cff2bce10551cb8ec36eb53cc6f80"
   },
   {
+   "path": "client/src/art/portraits/poison-sano-angry-nameplate-b.webp",
+   "size": 130394,
+   "sha256": "a8d192839e3c61d8a7617bf22fc2d5521c00277e4ea5ad51fd93ef7218166118"
+  },
+  {
    "path": "client/src/art/portraits/poison-sano-angry.webp",
    "size": 125648,
    "sha256": "0e91d0b52a5cbaad0c297a2828d08301ad94177f57ab46cf5f9406a8aa644f45"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sano-normal-nameplate-b.webp",
+   "size": 130056,
+   "sha256": "997008204c4c75aadcaf7255dec9097519593c4527d1a8ac6ad221fefa9417da"
   },
   {
    "path": "client/src/art/portraits/poison-sano-normal.webp",
@@ -2705,9 +3921,19 @@
    "sha256": "3d6a949bcfe9d998b88e8a8ae2adca4fa10373738e17283ee4887f50a348a7c2"
   },
   {
+   "path": "client/src/art/portraits/poison-sano-sad-nameplate-b.webp",
+   "size": 130226,
+   "sha256": "7a1f48e56f258743d4ebc13429f223d01b2c96045ae23f3bc11f43f74ed4f2dc"
+  },
+  {
    "path": "client/src/art/portraits/poison-sano-sad.webp",
    "size": 125496,
    "sha256": "3e3982acf7f09cfc649a021e3cbedbdbab63dc93d1041841ae178df856513c59"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sano-shy-nameplate-b.webp",
+   "size": 130370,
+   "sha256": "47742fd5cf8db5e341f4f31dafeeef7c9f348df6d7e3c84be010180dfd5f54a4"
   },
   {
    "path": "client/src/art/portraits/poison-sano-shy.webp",
@@ -2715,9 +3941,19 @@
    "sha256": "2c41bc9157728704adde81baadaaf83c31125d4f20e78cc26e42adb742b40a6a"
   },
   {
+   "path": "client/src/art/portraits/poison-sano-smile-nameplate-b.webp",
+   "size": 130290,
+   "sha256": "1db6e136327a258be5eec44af428ad60cefcc48d467611cda7a065b0fc066f4d"
+  },
+  {
    "path": "client/src/art/portraits/poison-sano-smile.webp",
    "size": 125604,
    "sha256": "48a0663f3268018b7da278182b6c8747bdd927ded371a224d28a7b5dc8e5b1f2"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sano-surprised-nameplate-b.webp",
+   "size": 130528,
+   "sha256": "9468b7b2ad6a3540c680779473dcc70d7e5b808e39d751a554b852de68bdf05b"
   },
   {
    "path": "client/src/art/portraits/poison-sano-surprised.webp",
@@ -2725,9 +3961,19 @@
    "sha256": "fad6bf1a1419baf8d4be2e0c1528dca18aabc9eb79c533aa94cca04e6bc485a0"
   },
   {
+   "path": "client/src/art/portraits/poison-sawamura-angry-nameplate-b.webp",
+   "size": 125428,
+   "sha256": "e198712f670505bc7d63b9b34542a842b1b41257b604cf6aa8c8d614a941a5db"
+  },
+  {
    "path": "client/src/art/portraits/poison-sawamura-angry.webp",
    "size": 121662,
    "sha256": "c69a834804fca5e7d424dac905688d29567f828ef5d73598e0cd3b3e3b884d6e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sawamura-normal-nameplate-b.webp",
+   "size": 125320,
+   "sha256": "6ef7d5ddeef9fccde7735541a49c3e1de0aafd2ca4451dfbf6b6055cee5cadd1"
   },
   {
    "path": "client/src/art/portraits/poison-sawamura-normal.webp",
@@ -2735,9 +3981,19 @@
    "sha256": "ba0173e8270d9dfb3ab8e3ff3d36a9e8cd03f2e02a810248daaf2939a776c98e"
   },
   {
+   "path": "client/src/art/portraits/poison-sawamura-sad-nameplate-b.webp",
+   "size": 125356,
+   "sha256": "c0c858f260f3ef9e9a78f761c7ae399329ed90f4c3c823a7e62b79201d7792da"
+  },
+  {
    "path": "client/src/art/portraits/poison-sawamura-sad.webp",
    "size": 121524,
    "sha256": "d63620e54606f2fdc1b9eff3b98c1cd3b1b1ee782f57211437d731b0ca677a9b"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sawamura-shy-nameplate-b.webp",
+   "size": 125430,
+   "sha256": "f788f1e9fff3dcc4a80307ff3893e3b2053788c8adc649876cde2a652a2c8d7c"
   },
   {
    "path": "client/src/art/portraits/poison-sawamura-shy.webp",
@@ -2745,9 +4001,19 @@
    "sha256": "6c17c82dcefca419257806746b1cb00bb2928d8d440f154018f1a014dd08732a"
   },
   {
+   "path": "client/src/art/portraits/poison-sawamura-smile-nameplate-b.webp",
+   "size": 125650,
+   "sha256": "818bd9c37269d5bd954e33a574e7cf248d841d20e141f543851197afb453e52f"
+  },
+  {
    "path": "client/src/art/portraits/poison-sawamura-smile.webp",
    "size": 121920,
    "sha256": "cd5aecd76c33e0e65589c26ef69912549811a99a8f6685a457e17da62741d757"
+  },
+  {
+   "path": "client/src/art/portraits/poison-sawamura-surprised-nameplate-b.webp",
+   "size": 125526,
+   "sha256": "c6472d5d115848ebaa6397a44cccdb72820495a9d5fb3d9f2369f2f722192fde"
   },
   {
    "path": "client/src/art/portraits/poison-sawamura-surprised.webp",
@@ -2755,9 +4021,19 @@
    "sha256": "69e1ec55a1d1e43af9e4f252bf4228e0e6f1fd4a2b23cdd89f204d6ad41e7275"
   },
   {
+   "path": "client/src/art/portraits/poison-shiiba-angry-nameplate-b.webp",
+   "size": 194416,
+   "sha256": "e49e561e861affbf5ac8f3660cc763b175f7c028e4b069ae6fbf9cb9147ff7e1"
+  },
+  {
    "path": "client/src/art/portraits/poison-shiiba-angry.webp",
    "size": 192254,
    "sha256": "9e18fb74a792b7aff67b91972b67fe97d21f6057c38a84d37c35d67ef088c02c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-shiiba-normal-nameplate-b.webp",
+   "size": 193898,
+   "sha256": "6157d0b8c14835aacaa7cd43e903ca5828965959f6189e8a020b3e719d64b737"
   },
   {
    "path": "client/src/art/portraits/poison-shiiba-normal.webp",
@@ -2765,9 +4041,19 @@
    "sha256": "0a52b665d115d8b9bcc9a00911fb9fc34034a45d430a927b6edbddeed126252c"
   },
   {
+   "path": "client/src/art/portraits/poison-shiiba-sad-nameplate-b.webp",
+   "size": 193958,
+   "sha256": "e839eb7cd2512fa9df624bb60b65612acadd56c54c4446939fe85ef06056e048"
+  },
+  {
    "path": "client/src/art/portraits/poison-shiiba-sad.webp",
    "size": 191804,
    "sha256": "f4bd05afe92b9930cc1db8c3d98718957ce0c728b61efa2f512fcedbba0a0497"
+  },
+  {
+   "path": "client/src/art/portraits/poison-shiiba-shy-nameplate-b.webp",
+   "size": 193776,
+   "sha256": "bd15206249c534c202e3f7e3790896e35398dd3c3ac21aebdfcc80115b9ad711"
   },
   {
    "path": "client/src/art/portraits/poison-shiiba-shy.webp",
@@ -2775,9 +4061,19 @@
    "sha256": "bbecd3b9f52011f6da0d936c9ccc10314a57bc7325306931e84c14cc94e4b608"
   },
   {
+   "path": "client/src/art/portraits/poison-shiiba-smile-nameplate-b.webp",
+   "size": 193834,
+   "sha256": "8fd648576ce93107b38a0e1dbdcf69297bf093f61799d414a24c16cacf5195d8"
+  },
+  {
    "path": "client/src/art/portraits/poison-shiiba-smile.webp",
    "size": 192084,
    "sha256": "30142f79bdc41694271aa643829aa1198f2f1cc4646dda13abe9356431348a8d"
+  },
+  {
+   "path": "client/src/art/portraits/poison-shiiba-surprised-nameplate-b.webp",
+   "size": 194210,
+   "sha256": "26ef47984c6d3dcb8ae23eb87b903fad1458f91a17f4c9ecec9a807a2d541e10"
   },
   {
    "path": "client/src/art/portraits/poison-shiiba-surprised.webp",
@@ -2785,9 +4081,19 @@
    "sha256": "8d1b8a0ddfa5e1fde55dc509b1c83fcad7855bd26f6a10cba430babcf7a5b784"
   },
   {
+   "path": "client/src/art/portraits/poison-tamura-soma-angry-nameplate-b.webp",
+   "size": 160508,
+   "sha256": "0f66c4f8b2148f180e75fa0adce114374d5614c645cd1ee2d515f8ed70e9d60d"
+  },
+  {
    "path": "client/src/art/portraits/poison-tamura-soma-angry.webp",
    "size": 139910,
    "sha256": "52a7a15fc8d103b1efd2f3c8a29de2d2af19519894e418770ea08daf25b91a27"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tamura-soma-normal-nameplate-b.webp",
+   "size": 160384,
+   "sha256": "36dba1cdbf3595beb8a73892b1ce12610633beb4f0fa9536772ff76c858a4326"
   },
   {
    "path": "client/src/art/portraits/poison-tamura-soma-normal.webp",
@@ -2795,9 +4101,19 @@
    "sha256": "f272214f0e3258eba7d560f3c576df879edf9d0cc8fe2876d80859e6e12fad9f"
   },
   {
+   "path": "client/src/art/portraits/poison-tamura-soma-sad-nameplate-b.webp",
+   "size": 160316,
+   "sha256": "69c2e5455516fb8be45c31a70ded96eed8d2afd67870d55d6afac329f012b24c"
+  },
+  {
    "path": "client/src/art/portraits/poison-tamura-soma-sad.webp",
    "size": 139764,
    "sha256": "1d62f02c7756eade12886af80b8dcb09f0908c4055f5ba6f11d91fb4b3d2891a"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tamura-soma-shy-nameplate-b.webp",
+   "size": 143358,
+   "sha256": "f5987d2955e6cf7e297db8d3d25b4d1e697280b27c1247a24f432f41ccea53dd"
   },
   {
    "path": "client/src/art/portraits/poison-tamura-soma-shy.webp",
@@ -2805,9 +4121,19 @@
    "sha256": "48e2515033a8601e43321bda1c5a23c83c70906564d183c32473eb7b9cdc7521"
   },
   {
+   "path": "client/src/art/portraits/poison-tamura-soma-smile-nameplate-b.webp",
+   "size": 160768,
+   "sha256": "a66a0e9e23391d2c6a9ad99076bb1b854db7149818687c3df5395a9f3b86f6fb"
+  },
+  {
    "path": "client/src/art/portraits/poison-tamura-soma-smile.webp",
    "size": 139658,
    "sha256": "e3aae101e17cd67b2c0e250b174b0a998011a5d97652d5b064ec98cf8ba979c5"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tamura-soma-surprised-nameplate-b.webp",
+   "size": 143396,
+   "sha256": "200e4beb97629202fb356c915cbe0a78f72d9d49248adcbdb31d96aa53b27d3d"
   },
   {
    "path": "client/src/art/portraits/poison-tamura-soma-surprised.webp",
@@ -2815,9 +4141,19 @@
    "sha256": "4bc2d084be16bf19c0f3239d8eeae819223c995260106a7ecfa4ebb015d060dd"
   },
   {
+   "path": "client/src/art/portraits/poison-tatebayashi-angry-nameplate-b.webp",
+   "size": 136004,
+   "sha256": "42f5cf7af13abf2eec0c6ae8ed75495979bf73ba4f30a90f341a37dd79d333f7"
+  },
+  {
    "path": "client/src/art/portraits/poison-tatebayashi-angry.webp",
    "size": 133962,
    "sha256": "466dfb72e0435bb63b92dc83f40d65eefc09387c98c2c30bde70333d14b9c85f"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tatebayashi-normal-nameplate-b.webp",
+   "size": 135806,
+   "sha256": "da9f8895e997aa0e5f2526a476b333710c0b8389e3576e811d0284fa2713c0a4"
   },
   {
    "path": "client/src/art/portraits/poison-tatebayashi-normal.webp",
@@ -2825,9 +4161,19 @@
    "sha256": "d9dedf1548a8c6d799c4c2cdda3d91ba3435035f4e49a7b90ed35d84b83ace58"
   },
   {
+   "path": "client/src/art/portraits/poison-tatebayashi-sad-nameplate-b.webp",
+   "size": 131562,
+   "sha256": "f6ca71bcb1ed7560ffedd934b7833f324528de4cd393dfe8d2e5e1623e7b661e"
+  },
+  {
    "path": "client/src/art/portraits/poison-tatebayashi-sad.webp",
    "size": 133912,
    "sha256": "dc936564f7dbce299c810b49808f1e7b2e406cb244967ac66bca8a1e48752afa"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tatebayashi-shy-nameplate-b.webp",
+   "size": 131422,
+   "sha256": "d712765b9ea5585d83aee897623510fc0e3091230ad585c0bb6a12003f251ef0"
   },
   {
    "path": "client/src/art/portraits/poison-tatebayashi-shy.webp",
@@ -2835,9 +4181,19 @@
    "sha256": "986ebdf42d87cf279800f5a68b6c46c9c0eb101287bef7e5b6e2d73fed5f5919"
   },
   {
+   "path": "client/src/art/portraits/poison-tatebayashi-smile-nameplate-b.webp",
+   "size": 136114,
+   "sha256": "c507ce05eed54c6f3d5a9481e0970c1d8659df4ed6e8b0b7e39171bfd6639ea7"
+  },
+  {
    "path": "client/src/art/portraits/poison-tatebayashi-smile.webp",
    "size": 133702,
    "sha256": "fccf7fa994368dc40b09c08fb8a391552cfde62cce35e601f7a66240797a2172"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tatebayashi-surprised-nameplate-b.webp",
+   "size": 131780,
+   "sha256": "f569f86ef3aba4dd587ed6349373db4370a1824a9c4b111eba457d1c4f682fe1"
   },
   {
    "path": "client/src/art/portraits/poison-tatebayashi-surprised.webp",
@@ -2845,9 +4201,19 @@
    "sha256": "260a12f38e5fc112ec2ab07d964eb437321f0fc4708621c63b2b1e2b76b5ac97"
   },
   {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-angry-nameplate-b.webp",
+   "size": 151168,
+   "sha256": "06cfe47ab993cba31510b716f9bbf8e548c8585f41c9cb5e681b05a74ff3a27f"
+  },
+  {
    "path": "client/src/art/portraits/poison-tsuchiya-shu-angry.webp",
    "size": 147732,
    "sha256": "fb47753ec749938e0340b755bbba245e6265db6326aa1c536898b34daf1a5b70"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-normal-nameplate-b.webp",
+   "size": 150826,
+   "sha256": "3c461a0e24cb5df7f668e0bb366155c37842912389b92177980e2c123a91565d"
   },
   {
    "path": "client/src/art/portraits/poison-tsuchiya-shu-normal.webp",
@@ -2855,9 +4221,19 @@
    "sha256": "d7f76d8a4d59248d49d10bcc6e4eafed3f8d88b51ccb1fd326c74cbb20fdf270"
   },
   {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-sad-nameplate-b.webp",
+   "size": 150744,
+   "sha256": "67920e9b3c996a23cba84de6adbb9f624215b2184070d800aab460818d1a5d0f"
+  },
+  {
    "path": "client/src/art/portraits/poison-tsuchiya-shu-sad.webp",
    "size": 147640,
    "sha256": "35d899affeab3af163e78b68c903f7257bad2d66afe257941c4a3735e6b9b48c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-shy-nameplate-b.webp",
+   "size": 150488,
+   "sha256": "9ea7339ed11558a6599deb078d9b47e831587bc72257321ca3b4e0c07aadade3"
   },
   {
    "path": "client/src/art/portraits/poison-tsuchiya-shu-shy.webp",
@@ -2865,9 +4241,19 @@
    "sha256": "fbf216e37e34718be5e8dd3a322b44dabcb71f72e1f7ef1e8323af36cc5aa64e"
   },
   {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-smile-nameplate-b.webp",
+   "size": 151050,
+   "sha256": "3f8701265e4451d6ef6b2cf62def37496b37ee3abf2e2484ae9627bd7911f323"
+  },
+  {
    "path": "client/src/art/portraits/poison-tsuchiya-shu-smile.webp",
    "size": 147838,
    "sha256": "84282dfb439cb7f6372a345b5aeb5a518cb4a917c027c55145689e8a3961747c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsuchiya-shu-surprised-nameplate-b.webp",
+   "size": 150948,
+   "sha256": "6f768bf8e1095371e6d746f8bf0c46474f2aad47307b2c0ec9b9351912c3768c"
   },
   {
    "path": "client/src/art/portraits/poison-tsuchiya-shu-surprised.webp",
@@ -2875,9 +4261,19 @@
    "sha256": "23ea09111c885b3cfb608e43637789d1d3991ffd81e7a99c7ec9bbc854e0b7cc"
   },
   {
+   "path": "client/src/art/portraits/poison-tsurugi-angry-nameplate-b.webp",
+   "size": 127250,
+   "sha256": "0dc397d719551cabc8104718ea54780a47763b1f184818129eb22af42bb2e2d2"
+  },
+  {
    "path": "client/src/art/portraits/poison-tsurugi-angry.webp",
    "size": 118728,
    "sha256": "dc764929922abf23418c15e58209beb3ccca83ef1826aecd0ad4235f18e17054"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsurugi-normal-nameplate-b.webp",
+   "size": 127082,
+   "sha256": "7da491c3e9d7f569f9399b8b589779ea372d4cbc20997dcb763e0f5f29ef6ce5"
   },
   {
    "path": "client/src/art/portraits/poison-tsurugi-normal.webp",
@@ -2885,9 +4281,19 @@
    "sha256": "09865bd940d71ecb89f5e1bef29288e844dad0d7872b450cf186c10e89b8ecfd"
   },
   {
+   "path": "client/src/art/portraits/poison-tsurugi-sad-nameplate-b.webp",
+   "size": 127246,
+   "sha256": "da5b7e04573322897c87a960f323829034645f95724cc0a567c6cedffaa0dc4c"
+  },
+  {
    "path": "client/src/art/portraits/poison-tsurugi-sad.webp",
    "size": 118618,
    "sha256": "f3792780dfe8a1e326f11b5f3bf082f51261153e0284c99c40bc2face93bd913"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsurugi-shy-nameplate-b.webp",
+   "size": 127336,
+   "sha256": "3ee3954b6eff449b23ebb94509c6156b84f3abdfae3c043bde2c8b87189f1277"
   },
   {
    "path": "client/src/art/portraits/poison-tsurugi-shy.webp",
@@ -2895,9 +4301,19 @@
    "sha256": "e7d5139e3df30c3c80d9dbd49e297a8f42491b418ffad821e8c1e81f1eb21de7"
   },
   {
+   "path": "client/src/art/portraits/poison-tsurugi-smile-nameplate-b.webp",
+   "size": 127210,
+   "sha256": "c7a703bbcddd14ec7e7f6d01179b3db91b2f469f99191b58de072945a53af362"
+  },
+  {
    "path": "client/src/art/portraits/poison-tsurugi-smile.webp",
    "size": 118600,
    "sha256": "17cab0d1218d93f9b0e208de13deb38dbc4b9698e6c0c68a99aadd01ae3014c9"
+  },
+  {
+   "path": "client/src/art/portraits/poison-tsurugi-surprised-nameplate-b.webp",
+   "size": 127540,
+   "sha256": "1ffba428072c8462251ab4f6abb15eae1f90023a7622572823af073ec0fbbe53"
   },
   {
    "path": "client/src/art/portraits/poison-tsurugi-surprised.webp",
@@ -2905,9 +4321,19 @@
    "sha256": "71d0235ebfcb280674276abe8659185b142c04b5b96088f9b4bf47513fa24f69"
   },
   {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-angry-nameplate-b.webp",
+   "size": 128726,
+   "sha256": "34d2c5383b9e07a11b3147388b731258aec8673ab7e71f1e56c0f27ba9fc443e"
+  },
+  {
    "path": "client/src/art/portraits/poison-uehara-chihiro-angry.webp",
    "size": 130740,
    "sha256": "5b6a6e7c0c1c0c016fec3f548092a92510d1fec714f008b302f3cc44cb918873"
+  },
+  {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-normal-nameplate-b.webp",
+   "size": 128814,
+   "sha256": "cde937dfd37b55da9003827c89a9ccdbab7252dfab9fc67e40c149e17c2bfccf"
   },
   {
    "path": "client/src/art/portraits/poison-uehara-chihiro-normal.webp",
@@ -2915,9 +4341,19 @@
    "sha256": "ed1565bf7e2b79cd982c2e5cbfc067c2e2e2dbb2d6aafac290824c6b6974b197"
   },
   {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-sad-nameplate-b.webp",
+   "size": 128804,
+   "sha256": "e6c2c8e2f15045e5858d3cdc82873123eef916ba869383f391c066390054dfd6"
+  },
+  {
    "path": "client/src/art/portraits/poison-uehara-chihiro-sad.webp",
    "size": 133960,
    "sha256": "466ca5bd95a1239296b13c15e3cbb6afd9acdced340317ea9e4b5768e2f6300e"
+  },
+  {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-shy-nameplate-b.webp",
+   "size": 128786,
+   "sha256": "9bb80dc618f60fd3cc484e7b7e4e02839348c90331a25cc66fe8f42c25ced0b1"
   },
   {
    "path": "client/src/art/portraits/poison-uehara-chihiro-shy.webp",
@@ -2925,9 +4361,19 @@
    "sha256": "18c60d943f15dc6f2e941edd495330eccc74d8f8555f87202f4a15cce861e3d9"
   },
   {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-smile-nameplate-b.webp",
+   "size": 128912,
+   "sha256": "e35d8f8d605ab09efba997d05a251a6804f28cfac2de5a843c5f638d53a1951c"
+  },
+  {
    "path": "client/src/art/portraits/poison-uehara-chihiro-smile.webp",
    "size": 134248,
    "sha256": "6311ce153ce9229b95dba1722667bab4d78ab4ad8ddb4aa024ce487a4abc59b7"
+  },
+  {
+   "path": "client/src/art/portraits/poison-uehara-chihiro-surprised-nameplate-b.webp",
+   "size": 129124,
+   "sha256": "91504df7dc7aa82b4a6042b1d4a890ade00eab6e122242cbcf91d7909e6fb509"
   },
   {
    "path": "client/src/art/portraits/poison-uehara-chihiro-surprised.webp",
@@ -2935,9 +4381,19 @@
    "sha256": "6ab41d08e1cd8d71f86ddbfd4e0270f2bd8476e787ef242dc66e1ed13cd0a571"
   },
   {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-angry-nameplate-b.webp",
+   "size": 121844,
+   "sha256": "3a42aa905c94c359f51ad1b93d87c05975885aa1ec49902d55250260f0b9d28a"
+  },
+  {
    "path": "client/src/art/portraits/poison-yaginuma-rin-angry.webp",
    "size": 119614,
    "sha256": "d9bac97b35e994b994c135376cbb2b1f66db7b24961340c485ae46ea7fd67845"
+  },
+  {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-normal-nameplate-b.webp",
+   "size": 121160,
+   "sha256": "37f8c859b90b6284cebf95635e1a8c8ca84d379170513bda5acdabbed848d542"
   },
   {
    "path": "client/src/art/portraits/poison-yaginuma-rin-normal.webp",
@@ -2945,9 +4401,19 @@
    "sha256": "cca27aca9958a70d7221d86d2557e9a0291c36c10e69c03b8f443fe584e765ad"
   },
   {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-sad-nameplate-b.webp",
+   "size": 121442,
+   "sha256": "eb3106e44aa99859bfc8b5719e85b57b169b34f5eb1c42d82c952ca7603feb44"
+  },
+  {
    "path": "client/src/art/portraits/poison-yaginuma-rin-sad.webp",
    "size": 119144,
    "sha256": "5791316fdc8c5e05142bd8e516f391060ea3748e8807576efee24d259280b032"
+  },
+  {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-shy-nameplate-b.webp",
+   "size": 121176,
+   "sha256": "f8aa5179655acdab3c93a1ea676cb7c338205e239f1519f23a98c061baf19309"
   },
   {
    "path": "client/src/art/portraits/poison-yaginuma-rin-shy.webp",
@@ -2955,9 +4421,19 @@
    "sha256": "5eb3f8c1c946795eb5232cd52ed978f21cdf13fb454938a4deed96af5f47d0f6"
   },
   {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-smile-nameplate-b.webp",
+   "size": 121386,
+   "sha256": "d35b52ca54b66b397e1d56c8c40e203856f0e80ffab3b4a02dec99016dfe864c"
+  },
+  {
    "path": "client/src/art/portraits/poison-yaginuma-rin-smile.webp",
    "size": 119144,
    "sha256": "d166c80182fab08bac6a70d4153baede069aa868aecfd46d5e4a427d6e97dc8c"
+  },
+  {
+   "path": "client/src/art/portraits/poison-yaginuma-rin-surprised-nameplate-b.webp",
+   "size": 122006,
+   "sha256": "0d3435040435b55dc7e1bed0a7b1782f4766257de480a6b2379187fbd8057544"
   },
   {
    "path": "client/src/art/portraits/poison-yaginuma-rin-surprised.webp",
@@ -2981,8 +4457,8 @@
   },
   {
    "path": "client/src/roleplay-art.ts",
-   "size": 54873,
-   "sha256": "1107a68eb46928fc28ab12bf19bab2799432ed1d03ba75c04d9221217b6803c2"
+   "size": 90187,
+   "sha256": "4490f74096da47159d24125be2b590c4ef9c0f56f7d2e787f99b6281917fab73"
   },
   {
    "path": "client/src/scene-media.ts",
@@ -4047,7 +5523,7 @@
   {
    "path": "INSTALL-PROMPT.txt",
    "size": 5240,
-   "sha256": "3a2f5cf996c32064e6ba1e4e3162f1f628047051315eed11ce6fbe266b390a5f"
+   "sha256": "6224179319a308cdde67f32147a5981b9bdb2c8094b6d55464608c36851bc1cc"
   },
   {
    "path": "package.json",
@@ -4356,8 +5832,8 @@
   },
   {
    "path": "server/src/roleplay/worlds/card-history.ts",
-   "size": 2009,
-   "sha256": "4d35d58151de1ede7363db81e7de7c13dd7803488b116d72a879bbfa402a136a"
+   "size": 2165,
+   "sha256": "d03261aab8dc413882846d1bd7d41cd23306704742fb45c41cc38c462893d49d"
   },
   {
    "path": "server/src/roleplay/worlds/fog-harbor.ts",
@@ -4386,8 +5862,8 @@
   },
   {
    "path": "server/src/roleplay-card-pack.ts",
-   "size": 1054742,
-   "sha256": "63b25a724e7a7bc6b5e204b49a792fd77313ba32fac50059bd50d2972846d322"
+   "size": 1063246,
+   "sha256": "6f68c9fcbe63e3e06a3e9ac2fb8b7bbc7b45e60266173c291ed0b80e392dfa4d"
   },
   {
    "path": "server/src/roleplay-core.ts",
