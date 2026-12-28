@@ -90,12 +90,12 @@ function characterCard(card: Record<string, unknown>, id: string): RoleplayWorld
     data['name'], text(data['description']), text(data['personality']),
   ].filter(Boolean).join('\n'));
   const entries = [profile];
-  for (const [field, role, name] of [
-    ['scenario', 'scenario', '배경'], ['system_prompt', 'style', '연기 참고'],
-    ['post_history_instructions', 'style', '후반부 연기 참고'], ['mes_example', 'example', '대화 예시'],
+  for (const [field, role, name, section] of [
+    ['scenario', 'scenario', '배경', 'system-presets'], ['system_prompt', 'style', '연기 참고', 'system-presets'],
+    ['post_history_instructions', 'style', '후반부 연기 참고', 'post-history'], ['mes_example', 'example', '대화 예시', 'examples'],
   ] as const) {
     const content = text(data[field]);
-    if (content.trim()) entries.push(makeEntry(field, name, role, content));
+    if (content.trim()) entries.push(makeEntry(field, name, role, content, { section }));
   }
   const greetings = [text(data['first_mes']), ...strings(data['alternate_greetings'])].filter(item => item.trim()).slice(0, 30);
   greetings.forEach((content, index) => entries.push(makeEntry(`opening-${index + 1}`, `시작 ${index + 1}`, 'greeting', content, {
@@ -115,7 +115,7 @@ function characterCard(card: Record<string, unknown>, id: string): RoleplayWorld
     }));
   }
   const settings = typeof book?.['scan_depth'] === 'number' && Number.isSafeInteger(book['scan_depth']) && book['scan_depth'] > 0
-    ? { lorebookScanDepth: Math.min(book['scan_depth'], 8) } : {};
+    ? { lorebookScanDepth: book['scan_depth'] } : {};
   return validateWorld({
     id, name: data['name'], description: text(data['description']), author: text(data['creator']), entries, settings,
   }, { tags: strings(data['tags']) });

@@ -27,7 +27,7 @@ const TABLE: Table = lineData.situations;
 const RESULTS = lineData.results as Readonly<Record<ResultMood, readonly (readonly Saying[])[]>>;
 const SMALL_TALK_GAP_MS = 9_000;
 const SLOT = /\{(정답|추측)(?:\|([^|}]*)\|([^|}]*))?\}/g;
-const ALWAYS_SAID: ReadonlySet<Situation> = new Set(["muse-guess", "muse-hit", "muse-missed", "saw-writing", "skipped", "my-hit", "my-missed", "my-wrong"]);
+const ALWAYS_SAID: ReadonlySet<Situation> = new Set(["muse-guess", "muse-hit", "muse-missed", "saw-writing", "skipped", "my-hit", "my-missed", "my-wrong", "my-near", "muse-near", "muse-nearly", "quit-midway"]);
 
 function endsWithConsonant(word: string): boolean {
   const last = word.charCodeAt(word.length - 1);
@@ -55,7 +55,7 @@ export class Talk {
   quiet = false;
   private readonly used = new Set<string>();
   private lastAt = -Infinity;
-  private small: { situation: Situation; own: string | null } | null = null;
+  private small: { situation: Situation; own: string | null; gapMs: number } | null = null;
   private next: { at: number; situation: Situation; slots: Slots } | null = null;
 
   constructor(private readonly host: TalkHost) {}
@@ -80,9 +80,9 @@ export class Talk {
     this.next = { at: this.host.now() + ms, situation, slots };
   }
 
-  chat(situation: Situation, own: string | null = null): void {
+  chat(situation: Situation, own: string | null = null, gapMs = SMALL_TALK_GAP_MS): void {
     if (this.quiet) return;
-    this.small = { situation, own };
+    this.small = { situation, own, gapMs };
     this.tick();
   }
 
@@ -92,7 +92,7 @@ export class Talk {
       const { situation, slots } = this.next;
       return this.say(situation, slots);
     }
-    if (!this.small || this.next || now - this.lastAt < SMALL_TALK_GAP_MS) return;
+    if (!this.small || this.next || now - this.lastAt < this.small.gapMs) return;
     const { situation, own } = this.small;
     this.small = null;
     this.speak(situation, {}, own);
@@ -108,7 +108,7 @@ export class Talk {
     const ready = own ? [own] : TABLE[situation].lines.map((line) => ({ line, text: fillLine(line, slots) }))
       .filter(({ line, text }) => text !== null && !this.used.has(line))
       .map(({ line, text }) => ({ line, text: text! }));
-    const chosen = ready[situation === "drawing" ? 0 : Math.floor(this.host.random() * ready.length)];
+    const chosen = ready[Math.floor(this.host.random() * ready.length)];
     if (chosen === undefined) return this.face(situation);
     this.lastAt = this.host.now();
     if (typeof chosen !== "string") this.used.add(chosen.line);

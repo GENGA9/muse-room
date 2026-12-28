@@ -1,9 +1,33 @@
 import { defineAction, z, type ActionsModule, type Ctx } from "@hatch/space-sdk";
 import { and, asc, desc, eq, inArray, lt } from "drizzle-orm";
 import { assertImage, byteLength, lookFailureOf, MAX_DATA_BASE64, type InferencePort } from "./attachments";
-import { pictureProblems } from "./drawing-picture";
-import { buildDirectGuessPrompt, buildGuessPrompt, buildLookPrompt, buildPicturesPrompt, MAX_GUESS_LENGTH, PICTURE_LIMITS } from "./drawing-prompt";
-import { findMuseWord, isSameAnswer, mentionsAnswer, normalizeAnswer, pickMuseWords, type DrawingWord } from "./drawing-words";
+import { readPicture, shownStroke, type MuseStroke } from "./drawing-picture";
+import {
+  buildDirectGuessPrompt,
+  buildGuessPrompt,
+  buildLookPrompt,
+  buildPicturesPrompt,
+  guessRuleOf,
+  PICTURE_LIMITS,
+  pickTreatment,
+  type EarlierGuess,
+  type WantedPicture,
+} from "./drawing-prompt";
+import {
+  findMuseWord,
+  HINT_STEPS,
+  isNearAnswer,
+  isSameAnswer,
+  lettersShown,
+  mentionsAnswer,
+  normalizeAnswer,
+  pickMuseWords,
+  WORD_HINTS,
+  WORD_KINDS,
+  type DrawingWord,
+  type WordHint,
+  type WordKind,
+} from "./drawing-words";
 import * as schema from "./schema";
 
 const ROUTES = ["agent", "inference"] as const;
@@ -16,10 +40,11 @@ const MOST_ATTEMPTS = 9;
 const MOST_STRIKES = 2;
 const LOOK_TIMEOUT_SECS = 55;
 const LEFT_BEHIND_MS = 10 * 60_000;
-const WORDS_TO_AVOID = 6;
+const WORDS_TO_AVOID = 20;
 const MAX_DESCRIPTION = 1500;
 const ARCHAIC_ENDING = /사옵|하옵|이옵|나이다|사와요|하와요/;
 const SEVERAL_ANSWERS = /[,/·|\n]|또는|혹은/;
+const SEVERAL_TALES = /[/|\n]/;
 const TEST_ROUND = "test-";
 
 const TASK_KINDS = ["guess", "pictures"] as const;
@@ -40,14 +65,25 @@ interface GuessResult {
   sawWriting: boolean;
 }
 
+interface AskedAbout {
+  hint: WordHint | null;
+  nearGuess: string | null;
+}
+
 interface MusePicture {
-  strokes: number[][];
+  strokes: (MuseStroke | number[])[];
   lines: string[];
 }
 
 const taskIdSchema = z.string().regex(/^task-[a-z0-9]{16,40}$/);
 const roundIdSchema = z.string().regex(/^(?:round|test)-[a-z0-9]{16,40}$/);
 const gameIdSchema = z.string().regex(/^game-[a-z0-9]{16,40}$/);
+const strokeView = z.object({
+  points: z.array(z.number()),
+  color: z.string().nullable(),
+  width: z.number().nullable(),
+  fill: z.string().nullable(),
+});
 const attemptSchema = z.number().int().min(1).max(MOST_ATTEMPTS);
 
 const taskView = z.object({
@@ -62,10 +98,10 @@ const taskView = z.object({
   sawWriting: z.boolean(),
   pictures: z.array(
     z.object({
-      strokes: z.array(z.array(z.number())),
+      strokes: z.array(strokeView),
       lines: z.array(z.string()),
-      letters: z.number().int(),
       word: z.string().nullable(),
+      hint: z.enum(WORD_HINTS).nullable(),
     }),
   ),
   problem: z.string().nullable(),
@@ -103,6 +139,7 @@ const roundView = z.object({
   position: z.number().int(),
   drawer: z.enum(DRAWERS),
   word: z.string(),
+  kind: z.enum(WORD_KINDS).nullable(),
   outcome: z.enum(OUTCOMES),
   pictureSize: z.number().int(),
   guesses: z.array(guessRecord),
@@ -162,8 +199,11 @@ async function readRound(ctx: Ctx, id: string): Promise<RoundRow | undefined> {
   return row;
 }
 
-const wordsOf = ({ words }: TaskRow): string[] => (words ? (JSON.parse(words) as string[]) : []);
+const wordsOf = ({ kind, words }: TaskRow): string[] => (kind === "pictures" && words ? (JSON.parse(words) as string[]) : []);
+const askedAboutOf = ({ kind, words }: TaskRow): AskedAbout => (kind === "guess" && words ? (JSON.parse(words) as AskedAbout) : { hint: null, nearGuess: null });
 const picturesOf = ({ kind, result }: TaskRow): MusePicture[] => (kind === "pictures" && result ? (JSON.parse(result) as MusePicture[]) : []);
+const museKindOf = (word: string): WordKind | null => findMuseWord(word)?.kind ?? null;
+const museHintOf = (word: string): WordHint | null => findMuseWord(word)?.hint ?? null;
 const guessOf = ({ kind, result }: TaskRow): GuessResult | null => (kind === "guess" && result ? (JSON.parse(result) as GuessResult) : null);
 
 const missingTask = (id: string) => ({
@@ -200,10 +240,10 @@ function showTask(row: TaskRow) {
     sawWriting: guess?.sawWriting ?? false,
     pictures: answered
       ? picturesOf(row).map(({ strokes, lines }, index) => ({
-          strokes,
+          strokes: strokes.map(shownStroke),
           lines,
-          letters: normalizeAnswer(words[index] ?? "").length,
           word: isTest ? (words[index] ?? null) : null,
+          hint: museHintOf(words[index] ?? ""),
         }))
       : [],
     problem: row.problem,
@@ -211,6 +251,13 @@ function showTask(row: TaskRow) {
     openedAt: row.openedAt,
     answeredAt: row.answeredAt,
   };
+}
+
+async function wordToGuess(ctx: Ctx, taskId: string): Promise<string> {
+  const row = await readTask(ctx, taskId);
+  const [word] = row?.status === "answered" ? wordsOf(row) : [];
+  if (word === undefined) throw new Error("지금 맞힐 그림이 없습니다.");
+  return word;
 }
 
 async function showTaskById(ctx: Ctx, id: string) {
@@ -224,6 +271,7 @@ const showRound = (row: ListedRound) => ({
   position: row.position,
   drawer: row.drawer,
   word: row.word,
+  kind: row.drawer === "muse" ? museKindOf(row.word) : null,
   outcome: row.outcome,
   pictureSize: row.pictureSize,
   guesses: JSON.parse(row.guesses) as { text: string; correct: boolean; accepted: boolean; at: number }[],
@@ -274,10 +322,11 @@ function spokenLine(text: string | null | undefined, hidden: readonly DrawingWor
   return hidden.some((entry) => mentionsAnswer(entry, line)) ? null : line;
 }
 
-function guessProblems(guess: string): string[] {
+function guessProblems(guess: string, hint: WordHint | null): string[] {
+  const { maxLength } = guessRuleOf(hint);
   if (!normalizeAnswer(guess)) return ["guess에 답을 하나 적으세요."];
-  if (guess.length > MAX_GUESS_LENGTH) return [`guess는 ${MAX_GUESS_LENGTH}자 이하여야 합니다.`];
-  return SEVERAL_ANSWERS.test(guess) ? ["guess에는 답을 하나만 적으세요."] : [];
+  if (guess.length > maxLength) return [`guess는 ${maxLength}자 이하여야 합니다.`];
+  return (hint === "proverb" || hint === "fairytale" ? SEVERAL_TALES : SEVERAL_ANSWERS).test(guess) ? ["guess에는 답을 하나만 적으세요."] : [];
 }
 
 interface SubmittedGuess {
@@ -289,7 +338,7 @@ interface SubmittedGuess {
 
 async function applyGuess(ctx: Ctx, row: TaskRow, attempt: number, given: SubmittedGuess) {
   const guess = (given.guess ?? "").replace(/[ \t]+/g, " ").trim();
-  const problems = guessProblems(guess);
+  const problems = guessProblems(guess, askedAboutOf(row).hint);
   if (row.openedAt === null) problems.push("그림을 아직 보지 않았습니다. 먼저 viewDrawing으로 그림을 보세요.");
   if (problems.length) {
     await strike(ctx, row, attempt, problems.join(" "));
@@ -305,15 +354,16 @@ async function applyGuess(ctx: Ctx, row: TaskRow, attempt: number, given: Submit
 }
 
 interface SubmittedPicture {
-  strokes?: number[][] | null | undefined;
+  strokes?: unknown[] | null | undefined;
   lines?: string[] | null | undefined;
 }
 
 async function applyPictures(ctx: Ctx, row: TaskRow, attempt: number, given: readonly SubmittedPicture[]) {
   const words = wordsOf(row);
+  const pictures = given.map(({ strokes }, index) => readPicture(strokes ?? [], `그림 ${index + 1}`));
   const problems =
     given.length === words.length
-      ? given.flatMap(({ strokes }, index) => pictureProblems(strokes ?? [], `그림 ${index + 1}`))
+      ? pictures.flatMap((picture) => picture.problems)
       : [`pictures는 ${words.length}장이어야 합니다(지금 ${given.length}장).`];
   if (problems.length) {
     await strike(ctx, row, attempt, problems.join(" "));
@@ -323,17 +373,21 @@ async function applyPictures(ctx: Ctx, row: TaskRow, attempt: number, given: rea
   const status = await settleTask(
     ctx,
     row,
-    given.map(({ strokes, lines }) => ({
-      strokes: (strokes ?? []).map((stroke) => stroke.map((value) => Math.round(value * 10) / 10)),
-      lines: (lines ?? []).slice(0, PICTURE_LIMITS.maxLines).map((line) => spokenLine(line, hidden)).filter((line) => line !== null),
+    pictures.map(({ strokes }, index) => ({
+      strokes,
+      lines: (given[index]?.lines ?? []).slice(0, PICTURE_LIMITS.maxLines).map((line) => spokenLine(line, hidden)).filter((line) => line !== null),
     })),
   );
   return submitted(status);
 }
 
-async function wrongGuessesBefore(ctx: Ctx, { roundId, sequence }: TaskRow): Promise<string[]> {
-  const tasks = await tasksOfRound(ctx, roundId);
-  return tasks.filter((task) => task.sequence < sequence).flatMap((task) => guessOf(task)?.guess ?? []);
+async function earlierGuesses(ctx: Ctx, row: TaskRow): Promise<EarlierGuess[]> {
+  const { nearGuess } = askedAboutOf(row);
+  const tasks = await tasksOfRound(ctx, row.roundId);
+  return tasks
+    .filter(({ sequence }) => sequence < row.sequence)
+    .flatMap((task) => guessOf(task)?.guess ?? [])
+    .map((text) => ({ text, near: text === nearGuess }));
 }
 
 async function complete(ctx: Ctx, row: TaskRow, prompt: string, answerSchema: unknown): Promise<unknown> {
@@ -357,7 +411,7 @@ async function markOpened(ctx: Ctx, row: TaskRow): Promise<number> {
 async function guessDirectly(ctx: Ctx, row: TaskRow): Promise<void> {
   let answer: unknown;
   try {
-    answer = await complete(ctx, row, buildDirectGuessPrompt(await wrongGuessesBefore(ctx, row)), directGuessSchema);
+    answer = await complete(ctx, row, buildDirectGuessPrompt(await earlierGuesses(ctx, row), askedAboutOf(row).hint), directGuessSchema);
   } catch (error) {
     return failTask(ctx, row, `${lookFailureOf(error)}: ${errorMessage(error)}`);
   }
@@ -368,14 +422,19 @@ async function guessDirectly(ctx: Ctx, row: TaskRow): Promise<void> {
   if (status === "invalid") await failTask(ctx, row, problems.join(" "));
 }
 
+function wantedPicture(word: string): WantedPicture {
+  const hint = museHintOf(word);
+  return { word, hint, treatment: pickTreatment(hint, Math.random) };
+}
+
 async function wakeMuse(ctx: Ctx, row: TaskRow): Promise<void> {
   if (row.route === "inference") return guessDirectly(ctx, row);
   const isGuess = row.kind === "guess";
   try {
     const { id: taskId, attempt } = row;
     const prompt = isGuess
-      ? buildGuessPrompt({ taskId, attempt, wrong: await wrongGuessesBefore(ctx, row) })
-      : buildPicturesPrompt({ taskId, attempt, words: wordsOf(row) });
+      ? buildGuessPrompt({ taskId, attempt, earlier: await earlierGuesses(ctx, row), hint: askedAboutOf(row).hint })
+      : buildPicturesPrompt({ taskId, attempt, pictures: wordsOf(row).map(wantedPicture) });
     const woken = await ctx.agent.spawnTask(prompt, {
       expectsAction: isGuess ? "submitDrawingGuess" : "submitDrawingPictures",
       allowParallel: true,
@@ -456,33 +515,37 @@ const unseen = (detail: string) => ({ ok: false, description: null, candidates: 
 
 export const drawingActions = {
   drawingAskGuess: defineAction({
-    description: "뮤즈의 화실 화면: 사용자가 그린 그림을 저장하고 뮤즈에게 무엇인지 맞혀 달라고 합니다. 같은 taskId는 한 번만 부탁합니다.",
+    description: "뮤즈의 화실 화면: 사용자가 그린 그림을 저장하고 뮤즈에게 무엇인지 맞혀 달라고 합니다. hint는 제시어의 종류, nearGuess는 이 차례에서 거의 맞은 뮤즈의 답입니다. 같은 taskId는 한 번만 부탁합니다.",
     request: z.object({
       taskId: taskIdSchema,
       roundId: roundIdSchema,
       sequence: z.number().int().min(1).max(MOST_SENDS),
       route: z.enum(ROUTES).optional(),
+      hint: z.enum(WORD_HINTS).optional(),
+      nearGuess: z.string().max(60).optional(),
       mime: pictureMime,
       picture: pictureData,
     }),
     response: z.object({ task: taskView }),
-    async handler(ctx, { taskId, roundId, sequence, route, mime, picture }) {
+    async handler(ctx, { taskId, roundId, sequence, route, hint, nearGuess, mime, picture }) {
       checkPicture(picture, mime);
-      return openTask(ctx, { id: taskId, kind: "guess", roundId, sequence, route: route ?? GAME_GUESS_ROUTE, picture, mime });
+      const about: AskedAbout = { hint: hint ?? null, nearGuess: nearGuess ?? null };
+      return openTask(ctx, { id: taskId, kind: "guess", roundId, sequence, route: route ?? GAME_GUESS_ROUTE, words: JSON.stringify(about), picture, mime });
     },
   }),
 
   drawingAskPictures: defineAction({
-    description: "뮤즈의 화실 화면: 방이 고른 제시어로 뮤즈에게 선 그림을 부탁합니다. 제시어는 화면에 돌려주지 않습니다.",
+    description: "뮤즈의 화실 화면: 방이 고른 제시어로 뮤즈에게 그림을 부탁합니다. kinds는 고를 제시어의 분류입니다. 제시어는 화면에 돌려주지 않습니다.",
     request: z.object({
       taskId: taskIdSchema,
       roundId: roundIdSchema,
       count: z.number().int().min(1).max(MOST_PICTURES),
+      kinds: z.array(z.enum(WORD_KINDS)).min(1).max(MOST_PICTURES).optional(),
     }),
     response: z.object({ task: taskView }),
-    async handler(ctx, { taskId, roundId, count }) {
+    async handler(ctx, { taskId, roundId, count, kinds }) {
       await closeLeftBehind(ctx);
-      const words = pickMuseWords(count, await recentMuseWords(ctx), Math.random).map(({ word }) => word);
+      const words = pickMuseWords(count, await recentMuseWords(ctx), Math.random, kinds).map(({ word }) => word);
       return openTask(ctx, { id: taskId, kind: "pictures", roundId, sequence: 1, route: "agent", words: JSON.stringify(words) });
     },
   }),
@@ -519,14 +582,21 @@ export const drawingActions = {
   }),
 
   drawingAnswer: defineAction({
-    description: "뮤즈의 화실 화면: 뮤즈의 그림에 사용자가 적은 답이 맞는지 가립니다.",
+    description: "뮤즈의 화실 화면: 뮤즈의 그림에 사용자가 적은 답이 맞는지 가립니다. near는 맞지는 않았지만 핵심 낱말의 일부를 맞혔다는 뜻입니다.",
     request: z.object({ taskId: taskIdSchema, text: z.string().trim().min(1).max(60) }),
-    response: z.object({ correct: z.boolean() }),
+    response: z.object({ correct: z.boolean(), near: z.boolean() }),
     async handler(ctx, { taskId, text }) {
-      const row = await readTask(ctx, taskId);
-      if (!row || row.kind !== "pictures" || row.status !== "answered") throw new Error("지금 맞힐 그림이 없습니다.");
-      const word = findMuseWord(wordsOf(row)[0] ?? "");
-      return { correct: word !== undefined && isSameAnswer(word, text) };
+      const word = findMuseWord(await wordToGuess(ctx, taskId));
+      return { correct: word !== undefined && isSameAnswer(word, text), near: word !== undefined && isNearAnswer(word, text) };
+    },
+  }),
+
+  drawingHint: defineAction({
+    description: "뮤즈의 화실 화면: 뮤즈의 그림을 맞히는 동안 정한 때가 되면 부릅니다. blanks는 제시어의 글자 칸, letter는 그중 한 글자를 보인 글자 칸입니다.",
+    request: z.object({ taskId: taskIdSchema, step: z.enum(HINT_STEPS) }),
+    response: z.object({ letters: z.string() }),
+    async handler(ctx, { taskId, step }) {
+      return { letters: lettersShown(await wordToGuess(ctx, taskId), step) };
     },
   }),
 
@@ -538,7 +608,7 @@ export const drawingActions = {
       position: z.number().int().min(1).max(10),
       drawer: z.enum(DRAWERS),
       outcome: z.enum(OUTCOMES),
-      word: z.string().trim().max(40).optional(),
+      word: z.string().trim().max(60).optional(),
       mime: pictureMime.optional(),
       picture: pictureData.optional(),
       guesses: z.array(guessRecord).max(200),
@@ -649,12 +719,12 @@ export const drawingActions = {
     response: z.object({
       mime: z.string().nullable(),
       data: z.string().nullable(),
-      strokes: z.array(z.array(z.number())),
+      strokes: z.array(strokeView),
     }),
     async handler(ctx, { roundId }) {
       const row = await readRound(ctx, roundId);
-      const kept = row?.picture ? (JSON.parse(row.picture) as { mime?: string; data?: string; strokes?: number[][] }) : {};
-      return { mime: kept.mime ?? null, data: kept.data ?? null, strokes: kept.strokes ?? [] };
+      const kept = row?.picture ? (JSON.parse(row.picture) as { mime?: string; data?: string; strokes?: MusePicture["strokes"] }) : {};
+      return { mime: kept.mime ?? null, data: kept.data ?? null, strokes: (kept.strokes ?? []).map(shownStroke) };
     },
   }),
 
@@ -674,7 +744,7 @@ export const drawingActions = {
       if (!row || row.kind !== "guess" || row.status !== "waiting") return unseen("이미 끝났거나 없는 부탁입니다. 답하지 말고 끝내세요.");
       let answer: unknown;
       try {
-        answer = await complete(ctx, row, buildLookPrompt(await wrongGuessesBefore(ctx, row)), lookSchema);
+        answer = await complete(ctx, row, buildLookPrompt(await earlierGuesses(ctx, row), askedAboutOf(row).hint), lookSchema);
       } catch (error) {
         const detail = `${lookFailureOf(error)}: ${errorMessage(error)}`;
         await strike(ctx, row, attempt, detail);
@@ -718,13 +788,13 @@ export const drawingActions = {
   }),
 
   submitDrawingPictures: defineAction({
-    description: "에이전트 전용. 뮤즈의 화실에서 제시어대로 그린 선 그림을 제시어 순서대로 냅니다.",
+    description: "에이전트 전용. 뮤즈의 화실에서 제시어대로 그린 그림을 제시어 순서대로 냅니다. 획 하나는 { points: [x1, y1, x2, y2, ...], color, width, fill }이고 points만 꼭 있어야 합니다.",
     request: z.object({
       taskId: taskIdSchema,
       attempt: attemptSchema,
       pictures: z.array(
         z.object({
-          strokes: z.array(z.array(z.number())).nullable().optional(),
+          strokes: z.array(z.any()).nullable().optional(),
           lines: z.array(z.string()).nullable().optional(),
         }),
       ),

@@ -2,8 +2,9 @@
 import { createElement } from "../../desktop/dom";
 import { describeReport, type ReportedCall } from "./call-report";
 import { ConnectionTest, TEST_PLAN } from "./connection-test";
-import type { DrawingHost, DrawingRound, RoomDrawing } from "./contract";
-import { paintMusePicture, pictureOf } from "./paint";
+import type { DrawingHost, DrawingRound, MusePicture, RoomDrawing } from "./contract";
+import { finishMusePicture } from "./muse-paint";
+import { paintStrokePicture, pictureOf } from "./paint";
 import { TEST_PICTURES } from "./test-pictures";
 
 const ROUNDS_REPORTED = 10;
@@ -39,6 +40,7 @@ export class TestPanel {
   private readonly copyButton = button("결과 복사", () => void this.copy());
   private readonly test: ConnectionTest;
   private rounds: readonly DrawingRound[] = [];
+  private readonly thumbnails = new WeakMap<MusePicture, HTMLElement>();
 
   constructor(port: RoomDrawing, host: DrawingHost, onBack: () => void) {
     this.test = new ConnectionTest(port, {
@@ -46,7 +48,7 @@ export class TestPanel {
       sleep: (ms) => host.sleep(ms),
       random: () => host.random(),
       usage: () => host.usage(),
-      paint: ({ strokes }) => pictureOf((canvas) => paintMusePicture(canvas, strokes)),
+      paint: ({ strokes }) => pictureOf((canvas) => paintStrokePicture(canvas, strokes)),
       onChange: () => this.render(),
     });
     const controls = createElement("div", { className: "drawing-row" });
@@ -100,11 +102,15 @@ export class TestPanel {
     this.text.value = texts.join("\n\n");
     this.text.hidden = this.copyButton.hidden = texts.length === 0;
     this.drawn.replaceChildren(
-      ...test.drawn.map(({ strokes, word }) => {
+      ...test.drawn.map((picture) => {
+        const known = this.thumbnails.get(picture);
+        if (known) return known;
+        const { strokes, word } = picture;
         const figure = createElement("figure");
         const canvas = createElement("canvas", { width: THUMB_SIDE, height: THUMB_SIDE });
-        paintMusePicture(canvas, strokes);
+        void finishMusePicture(canvas, strokes);
         figure.append(canvas, createElement("figcaption", { textContent: word ?? "" }));
+        this.thumbnails.set(picture, figure);
         return figure;
       }),
     );

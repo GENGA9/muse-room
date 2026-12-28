@@ -168,7 +168,7 @@ function rosterPanel(source: PanelSource, part: RosterPart): RosterPanel | undef
       ...person(source, character), alive: !survival.isDead(character),
       score: scores.get(character.id) ?? null, note: notes.get(character.id) ?? null,
     })),
-    survivors, total: survival.total, unnamedDeaths: Math.max(0, survival.total - survivors - survival.deathCount), hasScores: scores.size > 0,
+    survivors, total: survival.total, unnamedDeaths: survival.unnamedDeaths(survivors), hasScores: scores.size > 0,
     ...(source.play?.notes ? { noteMax: source.play.notes.maxLength } : {}),
   };
 }

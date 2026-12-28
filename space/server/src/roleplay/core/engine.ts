@@ -4,13 +4,13 @@ import {
   applyWorldbookSwitches, matchWorldbookSwitches,
 } from '../vendor/yumina-engine/engine.js';
 import type { Effect, EngineValue, GameState, Variable, WorldDefinition } from '../vendor/yumina-engine/engine.js';
-import { safeJson } from './data';
+import { record, safeJson, safeKey } from './data';
 import { validValue } from './world';
 import type { BoundedVariable } from './world';
 
 export interface RejectedDirective {
   text: string;
-  reason: 'syntax' | 'unknown-variable' | 'read-only' | 'invalid-value' | 'out-of-range' | 'once-true';
+  reason: 'syntax' | 'unknown-variable' | 'read-only' | 'invalid-value' | 'once-true';
 }
 
 export interface SurvivalLedger {
@@ -30,74 +30,68 @@ export function withWorldbookSwitches(world: WorldDefinition, state: GameState, 
   };
 }
 
-function projectedValue(effect: Effect, old: EngineValue): unknown {
-  const operand = effect.value;
-  switch (effect.operation) {
-    case 'set': return operand;
-    case 'add': return typeof old === 'number' && typeof operand === 'number' ? old + operand : undefined;
-    case 'subtract': return typeof old === 'number' && typeof operand === 'number' ? old - operand : undefined;
-    case 'multiply': return typeof old === 'number' && typeof operand === 'number' ? old * operand : undefined;
-    case 'toggle': return typeof old === 'boolean' ? !old : undefined;
-    case 'append': return typeof old === 'string' && typeof operand === 'string' ? old + operand : undefined;
-    case 'merge':
-      return typeof old === 'object' && !Array.isArray(old) && typeof operand === 'object' &&
-        operand !== null && !Array.isArray(operand) ? { ...old, ...operand } : undefined;
-    case 'push': return Array.isArray(old) ? [...old, operand] : undefined;
+function operandFits({ operation, value }: Effect, old: EngineValue): boolean {
+  switch (operation) {
+    case 'set': return true;
+    case 'add': case 'subtract': case 'multiply': return typeof old === 'number' && typeof value === 'number';
+    case 'toggle': return typeof old === 'boolean';
+    case 'append': return typeof old === 'string' && typeof value === 'string';
+    case 'merge': return record(old) && record(value);
+    case 'push': return Array.isArray(old);
     case 'delete':
-      if (Array.isArray(old)) {
-        return typeof operand === 'number' && Number.isInteger(operand) && operand >= 0 && operand < old.length
-          ? old.filter((_, index) => index !== operand) : undefined;
-      }
-      return typeof old === 'object' && typeof operand === 'string' && Object.hasOwn(old, operand)
-        ? Object.fromEntries(Object.entries(old).filter(([key]) => key !== operand)) : undefined;
+      return Array.isArray(old) ? typeof value === 'number' && Object.hasOwn(old, value) : record(old) && typeof value === 'string' && Object.hasOwn(old, value);
   }
 }
 
-function checkValue(variable: Variable, effect: Effect, old: EngineValue, limitDelta: boolean): RejectedDirective['reason'] | null {
-  if (effect.valueRef !== undefined || !safeJson(effect.value)) return 'invalid-value';
-  let value = projectedValue(effect, old);
-  if (effect.operation === 'set' && variable.type === 'json' && typeof value === 'string' && /^\s*[{[]/.test(value)) {
-    try {
-      value = JSON.parse(value);
-    } catch {
-      return 'invalid-value';
-    }
-  }
-  if (variable.type === 'json' && typeof old === 'object' &&
-      (value === null || typeof value !== 'object' || Array.isArray(value) !== Array.isArray(old))) return 'invalid-value';
-  if (variable.type === 'number' && typeof old === 'number' && typeof value === 'number' &&
-      (!validValue(variable, value) || (limitDelta && (value - old > (variable.deltaUp ?? Infinity) ||
-        old - value > (variable.deltaDown ?? Infinity))))) return 'out-of-range';
-  if (!validValue(variable, value)) return 'invalid-value';
-  if (variable.onceTrue && old === true && value !== true) return 'once-true';
+function sameShape(value: EngineValue, old: EngineValue): boolean {
+  return typeof value === typeof old && Array.isArray(value) === Array.isArray(old);
+}
+
+function pathOf(effect: Effect): string[] {
+  return effect.variableId.replace(/\[(\d+)\]/g, '.$1').split('.');
+}
+
+function applyEffect(
+  world: WorldDefinition, manager: GameStateManager, variable: Variable, effect: Effect,
+): RejectedDirective['reason'] | null {
+  const old = manager.get(variable.id);
+  const [, ...path] = pathOf(effect);
+  if (old === undefined) return 'unknown-variable';
+  if (effect.valueRef !== undefined || !safeJson(effect.value) || !path.every(safeKey)) return 'invalid-value';
+  if (variable.onceTrue && old === true && (effect.operation === 'toggle' || effect.value !== true)) return 'once-true';
+  if (!path.length && !operandFits(effect, old)) return 'invalid-value';
+  const trial = new GameStateManager(world, manager.getSnapshot());
+  trial.applyEffects([effect]);
+  const value = trial.get(variable.id);
+  const isSame = JSON.stringify(value) === JSON.stringify(old);
+  if (value === undefined || !validValue(variable, value) || (typeof old === 'object' && !sameShape(value, old)) ||
+      (isSame && effect.operation === 'set' && typeof effect.value !== typeof old && !path.length) ||
+      (isSame && path.length > 0 && effect.operation !== 'set' && effect.operation !== 'merge')) return 'invalid-value';
+  manager.applyEffects([effect]);
   return null;
 }
 
+type RawValue = (variable: Variable, value: EngineValue, current: EngineValue | undefined) => EngineValue;
+
+function withRawValue(variable: Variable, effect: Effect, current: EngineValue | undefined, rawValue: RawValue | undefined): Effect {
+  return rawValue && effect.operation === 'set' && effect.variableId === variable.id
+    ? { ...effect, value: rawValue(variable, effect.value, current) } : effect;
+}
+
 function applyDirectives(
-  world: WorldDefinition, manager: GameStateManager, directives: string[], survivorCountId?: string,
+  world: WorldDefinition, manager: GameStateManager, directives: string[], rawValue: RawValue | undefined,
 ): RejectedDirective[] {
   const rejected: RejectedDirective[] = [];
   for (const text of directives) {
-    const line = text.trim();
-    let reason: RejectedDirective['reason'] | null = 'syntax';
-    if (!line.includes('\n') && /^\[[^:\[\]]+:\s*[^\s][\s\S]*\]$/u.test(line)) {
-      const parsed = parser.parse(line);
-      const effect = parsed.effects[0];
-      if (effect && parsed.effects.length === 1 && !parsed.cleanText.trim() && !parsed.unapplied?.length &&
-          !parsed.audioEffects.length) {
-        const variable = world.variables.find(item => item.id === effect.variableId);
-        if (!variable) {
-          reason = 'unknown-variable';
-        } else if (!isAiWritable(variable, manager.getSnapshot(), world.worldbooks)) {
-          reason = 'read-only';
-        } else {
-          const old = manager.get(variable.id);
-          reason = old === undefined ? 'unknown-variable' : checkValue(variable, effect, old, variable.id !== survivorCountId);
-          if (reason === null) manager.applyEffects([effect]);
-        }
-      }
+    const { effects, unapplied } = parser.parse(text);
+    if (!effects.length || unapplied?.length) rejected.push({ text, reason: 'syntax' });
+    for (const effect of effects) {
+      const variable = world.variables.find(item => item.id === pathOf(effect)[0]);
+      const reason = !variable ? 'unknown-variable'
+        : !isAiWritable(variable, manager.getSnapshot(), world.worldbooks) ? 'read-only'
+          : applyEffect(world, manager, variable, withRawValue(variable, effect, manager.get(variable.id), rawValue));
+      if (reason) rejected.push({ text, reason });
     }
-    if (reason) rejected.push({ text, reason });
   }
   return rejected;
 }
@@ -105,8 +99,7 @@ function applyDirectives(
 function applyRecords(world: WorldDefinition, manager: GameStateManager, effects: readonly Effect[]): void {
   for (const effect of effects) {
     const variable = world.variables.find(item => item.id === effect.variableId);
-    const old = variable && manager.get(variable.id);
-    if (variable && old !== undefined && checkValue(variable, effect, old, false) === null) manager.applyEffects([effect]);
+    if (variable) applyEffect(world, manager, variable, effect);
   }
 }
 
@@ -114,12 +107,13 @@ export function runEngine(world: WorldDefinition, state: GameState, input: {
   random: () => number;
   turn?: { directives: string[]; playerText: string; actorText: string };
   survival?: SurvivalLedger | undefined;
+  rawValue?: RawValue | undefined;
 }) {
   const turn = input.turn;
   const manager = new GameStateManager(world, turn ? withWorldbookSwitches(world, state, turn.playerText) : state);
   if (turn) manager.expireDirectives(state.turnCount);
   const survival = input.survival;
-  const rejected = turn ? applyDirectives(world, manager, turn.directives, survival?.countId) : [];
+  const rejected = turn ? applyDirectives(world, manager, turn.directives, input.rawValue) : [];
   if (survival) {
     applyRecords(world, manager, survival.recordsFor(manager.getSnapshot().variables));
     const { variables } = manager.getSnapshot();

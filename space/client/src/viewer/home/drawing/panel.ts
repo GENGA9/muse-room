@@ -3,13 +3,14 @@ import { createElement } from "../../desktop/dom";
 import type { ExpressionName } from "../../expressions";
 import { icon } from "../icons";
 import { Bust, type BustSource } from "./bust";
-import { ROUNDS_PER_GAME, type DrawingHost, type RoomDrawing, type UsageMark } from "./contract";
-import { countHits, DrawingGame, type KeptRound } from "./game";
+import { ROUNDS_PER_GAME, type DrawingHost, type DrawingRound, type RoomDrawing, type UsageMark } from "./contract";
+import { callsAhead, countHits, DrawingGame, MOOD_NAMES, type KeptRound } from "./game";
 import type { MuseCall } from "./muse-call";
 import type { MuseTurn } from "./muse-turn";
 import type { MyTurn } from "./my-turn";
-import { LEVEL_NAMES } from "./my-words";
-import { paintMusePicture } from "./paint";
+import { HINT_NAMES, LEVEL_NAMES, type WordHint } from "./my-words";
+import { materialForTurn, museVoidsBefore, type MuseMaterial } from "./muse-material";
+import { finishMusePicture, paintMusePicture, prepareMusePicture } from "./muse-paint";
 import { PEN_COLORS, PEN_WIDTHS } from "./sketch";
 import { SketchPad } from "./sketch-pad";
 import { Talk } from "./talk";
@@ -28,12 +29,13 @@ export interface DrawingPanelOptions {
   random?(): number;
 }
 
-type View = "loading" | "start" | "choose" | "draw" | "wait" | "writing" | "prepare" | "answer" | "turn-end" | "result" | "test";
+type View = "loading" | "start" | "choose" | "draw" | "wait" | "writing" | "prepare" | "answer" | "turn-end" | "result" | "history" | "test";
 
-const TICK_MS = 80;
+const TICK_MS = 50;
 const PAUSE_MS = 9_000;
 const SAYING_MS = 3_400;
 const CARD_SIDE = 360;
+const CLOSE_UP_SIDE = 900;
 const SHORT_HEIGHT = 480;
 const TRIES_SHOWN = 4;
 
@@ -50,6 +52,41 @@ function button(textContent: string, className: string, onPress: () => void): HT
   element.addEventListener("click", onPress);
   return element;
 }
+
+const isDrawnByUser = ({ picture }: KeptRound): boolean => picture.data !== null && picture.mime !== null;
+
+function pictureElement(kept: KeptRound, side: number, material?: MuseMaterial): HTMLElement {
+  const { round, picture } = kept;
+  const alt = round.word ? `${round.word} 그림` : "그림 없음";
+  if (isDrawnByUser(kept)) return createElement("img", { src: `data:${picture.mime};base64,${picture.data}`, alt });
+  const canvas = createElement("canvas", { width: side, height: side, role: "img", ariaLabel: alt });
+  if (picture.strokes.length) void finishMusePicture(canvas, picture.strokes, material);
+  return canvas;
+}
+
+const NEARLY = "거의 맞았어요";
+
+const hintChip = (hint: WordHint): HTMLElement => createElement("span", { className: "drawing-hint", textContent: HINT_NAMES[hint] });
+
+function letterCells(letters: string): HTMLElement[] {
+  return letters.split(" ").map((part) => {
+    const cells = [...part].map((letter) => {
+      const isOpen = letter !== "○";
+      const cell = createElement("span", { className: "drawing-letter", textContent: isOpen ? letter : "" });
+      cell.toggleAttribute("data-open", isOpen);
+      return cell;
+    });
+    return group("drawing-letter-word", ...cells);
+  });
+}
+
+function lettersInWords(letters: string): string {
+  const counts = letters.split(" ").map((part) => `${part.length}글자`).join(", ");
+  const open = [...letters].find((letter) => letter !== "○" && letter !== " ");
+  return open ? `${counts}. 보이는 글자는 ${open}` : counts;
+}
+
+const drawnBy = ({ drawer }: KeptRound["round"]): string => (drawer === "user" ? "내 그림" : "뮤즈 그림");
 
 function group(className: string, ...children: HTMLElement[]): HTMLDivElement {
   const element = createElement("div", { className });
@@ -78,10 +115,12 @@ export class DrawingPanel {
   private readonly board = createElement("div", { className: "drawing-board" });
   private readonly body = createElement("div", { className: "drawing-body" });
   private readonly cards = createElement("div", { className: "drawing-cards" });
+  private readonly closeUp = createElement("button", { type: "button", className: "drawing-close-up", hidden: true });
   private readonly speaker = createElement("b", { className: "drawing-speaker" });
   private readonly line = createElement("p", { className: "drawing-line" });
   private readonly talkBox = createElement("button", { type: "button", className: "drawing-talk" });
 
+  private readonly hints = createElement("div", { className: "drawing-hints" });
   private readonly guess = createElement("p", { className: "drawing-guess" });
   private readonly status = createElement("p", { className: "drawing-status" });
   private readonly detail = createElement("p", { className: "drawing-note" });
@@ -91,10 +130,10 @@ export class DrawingPanel {
   private readonly undo = button("되돌리기", "drawing-tool", () => this.pad.undo());
   private readonly wipe = button("전체 지우기", "drawing-tool", () => this.pad.clear());
   private readonly finish = button("다 그렸어요", "drawing-main-button", () => this.game.myTurn?.finishDrawing());
-  private readonly tools = group("drawing-tools", this.colors, this.eraser, this.widths, this.undo, this.wipe);
+  private readonly tools = group("drawing-tools", this.colors, group("drawing-more-tools", this.widths, this.undo, this.wipe));
   private readonly words = group("drawing-words");
   private readonly answer = createElement("form", { className: "drawing-answer" });
-  private readonly input = createElement("input", { type: "text", maxLength: 40, autocomplete: "off", enterKeyHint: "send", placeholder: "무엇일까요?", ariaLabel: "답 적기" });
+  private readonly input = createElement("input", { type: "text", maxLength: 60, autocomplete: "off", enterKeyHint: "send", placeholder: "무엇일까요?", ariaLabel: "답 적기" });
   private readonly tries = createElement("p", { className: "drawing-tries" });
   private readonly startGame = button("시작하기", "drawing-main-button", () => this.game.start());
   private readonly resume = button("이어서 하기", "drawing-main-button", () => this.game.resume());
@@ -107,9 +146,23 @@ export class DrawingPanel {
   private readonly next = button("다음 차례", "drawing-main-button", () => this.game.next());
   private readonly replay = button("다시 하기", "drawing-main-button", () => this.game.start());
 
+  private readonly historyButton = button("지난 기록", "secondary", () => this.openHistory());
+  private readonly historyBack = button("돌아가기", "secondary", () => this.closeHistory());
+  private readonly historySelect = createElement("select", { className: "drawing-history", ariaLabel: "지난 판 선택" });
+  private readonly historyGames = new Map<string, DrawingRound[]>();
+  private archived: KeptRound[] = [];
+  private historyLoading = false;
+  private historyError = false;
+  private historyRequest = 0;
+
+  private readonly quit = button("그만두기", "secondary", () => this.leaveGame());
+
+  private topicOf: MyTurn["word"] = null;
+  private hintsOf = "";
   private view: View = "loading";
   private timer: number | undefined;
   private testing = false;
+  private paintRequest: number | undefined;
   private paintedShare = -1;
   private paintedTurn: MuseTurn | null = null;
   private paintedRoundId: string | undefined;
@@ -119,6 +172,7 @@ export class DrawingPanel {
   private sayingAt = 0;
   private said: readonly unknown[] | null = null;
   private cardsOf: readonly KeptRound[] | null = null;
+  private readonly thumbnails = new WeakMap<KeptRound, HTMLElement>();
 
   constructor(private readonly options: DrawingPanelOptions) {
     const host: DrawingHost = {
@@ -146,6 +200,7 @@ export class DrawingPanel {
       hasInk: () => this.pad.hasInk,
       takePicture: () => this.pad.picture(),
       clearPaper: () => this.pad.reset(),
+      prepareMusePicture,
       onChange: () => this.render(),
     }, this.talk);
     this.tests = new TestPanel(options.port, host, () => this.closeTests());
@@ -162,7 +217,7 @@ export class DrawingPanel {
     this.resized.observe(this.element);
     this.resized.observe(this.board);
     void this.bust.show("smile");
-    setText(this.line, "같이 그려 볼까요? 저도 한 장 그릴게요.");
+    setText(this.line, "같이 그려 볼까요? 번갈아 그리고 맞혀요.");
     void this.game.open();
   }
 
@@ -172,6 +227,10 @@ export class DrawingPanel {
     this.resized.disconnect();
     this.tests.stop();
     this.testing = false;
+    this.historyGames.clear();
+    this.historyRequest += 1;
+    this.archived = [];
+    this.cancelPainting();
     this.input.blur();
     this.game.close();
     this.pad.reset();
@@ -204,6 +263,7 @@ export class DrawingPanel {
       dot.style.setProperty("--pen", color);
       this.colors.append(dot);
     }
+    this.colors.append(this.eraser);
     for (const { name, width } of PEN_WIDTHS) {
       const dot = button("", "drawing-width", () => this.pickWidth(width));
       dot.ariaLabel = `굵기 ${name}`;
@@ -220,15 +280,18 @@ export class DrawingPanel {
       void this.game.museTurn?.guess(text);
     });
 
-    const buttons = group("drawing-row drawing-buttons", this.startGame, this.resume, this.finish, this.erased, this.notWriting, this.again, this.skip, this.approve, this.saveAgain, this.next, this.replay);
-    const deck = group("drawing-deck", group("drawing-info", this.guess, this.status, this.detail), this.words, this.tools, this.tries, this.answer, buttons);
+    this.historySelect.addEventListener("change", () => void this.loadHistoryGame(this.historySelect.value));
+    const buttons = group("drawing-row drawing-buttons", this.startGame, this.resume, this.finish, this.erased, this.notWriting, this.again, this.skip, this.approve, this.saveAgain, this.next, this.replay, this.historyButton, this.historySelect, this.historyBack, this.quit);
+    const deck = group("drawing-deck", group("drawing-info", this.hints, this.guess, this.status, this.detail), this.words, this.tools, this.tries, this.answer, buttons);
     const muse = group("drawing-muse", this.bust.element, this.talkBox);
-    this.body.append(this.board, this.cards, muse, deck);
+    this.closeUp.addEventListener("click", () => this.showCloseUp(null));
+    this.body.append(this.board, this.cards, muse, deck, this.closeUp);
     this.element.append(bar, this.body, this.tests.element);
   }
 
   private get currentView(): View {
     if (this.testing) return "test";
+    if (this.historyGames.size) return "history";
     const { game } = this;
     if (game.phase === "closed" || game.phase === "loading") return "loading";
     if (game.phase === "start" || game.phase === "turn-end" || game.phase === "result") return game.phase;
@@ -247,7 +310,6 @@ export class DrawingPanel {
     if (this.game.phase === "result" && this.saying < this.game.sayings.length - 1 && this.host.now() - this.sayingAt >= SAYING_MS) this.nextSaying();
     this.renderTime();
     this.renderStatus();
-    this.paintMuse();
   }
 
   private render(): void {
@@ -260,10 +322,10 @@ export class DrawingPanel {
     const isTurn = game.phase === "turn" || game.phase === "turn-end";
     setText(this.speaker, this.options.speaker());
     setText(this.place, isTurn ? `${game.position} / ${ROUNDS_PER_GAME} · ${mine ? "내 차례" : "뮤즈 차례"}` : "뮤즈의 화실");
-    setText(this.topic, mine?.word && view !== "choose" ? `제시어: ${mine.word.word}` : "");
+    this.renderTopic(view === "choose" ? null : (mine?.word ?? null));
     this.testButton.hidden = !["start", "result", "turn-end"].includes(view);
-    this.board.hidden = view === "result" || view === "test";
-    this.cards.hidden = view !== "result";
+    this.board.hidden = view === "result" || view === "history" || view === "test";
+    this.cards.hidden = view !== "result" && view !== "history";
     this.tests.element.hidden = view !== "test";
     this.pad.canvas.hidden = game.museTurn !== null;
     this.museCanvas.hidden = game.museTurn === null;
@@ -273,15 +335,17 @@ export class DrawingPanel {
     this.finish.hidden = view !== "draw";
     this.answer.hidden = view !== "answer";
     this.renderWords(mine);
-    this.renderGuess(mine);
+    this.renderHints(game.museTurn);
+    this.renderGuess();
     this.renderButtons(view);
     this.renderTools();
-    this.renderCards();
     this.renderSayings();
+    this.renderCards();
     this.renderTime();
     this.renderStatus();
     this.paintMuse();
-    if (view !== before) this.layOut();
+    this.prepareThumbnails();
+    if (view !== before && !this.board.hidden) this.layOut();
     if (view === "choose" && before !== "choose") this.lastSketchAt = this.host.now();
     if (view === "draw" && before === "choose") this.lastSketchAt = this.host.now();
     if (view === "answer" && before !== "answer") {
@@ -298,18 +362,43 @@ export class DrawingPanel {
     this.words.replaceChildren(
       ...(turn?.options ?? []).map((word) => {
         const choice = button("", "drawing-word", () => turn!.choose(word));
-        choice.append(createElement("b", { textContent: word.word }), createElement("span", { textContent: LEVEL_NAMES[word.level] }));
+        choice.append(createElement("b", { textContent: word.word }), createElement("span", { textContent: `${HINT_NAMES[word.hint]} · ${LEVEL_NAMES[word.level]}` }));
         return choice;
       }),
     );
   }
 
-  private renderGuess(turn: MyTurn | null): void {
-    const last = turn?.guesses.at(-1);
-    this.guess.hidden = !last;
+  private renderTopic(word: MyTurn["word"]): void {
+    if (word === this.topicOf) return;
+    this.topicOf = word;
+    this.topic.replaceChildren(...(word ? [`제시어: ${word.word}`, hintChip(word.hint)] : []));
+  }
+
+  private renderHints(turn: MuseTurn | null): void {
+    const isGuessing = turn?.phase === "draw";
+    const hint = isGuessing ? turn.wordHint : null;
+    const letters = isGuessing ? turn.letters : null;
+    this.hints.hidden = !isGuessing;
+    const shown = [hint, letters].join();
+    if (shown === this.hintsOf) return;
+    this.hintsOf = shown;
+    this.hints.replaceChildren();
+    if (hint) this.hints.append("힌트:", hintChip(hint));
+    if (!letters) return;
+    const cells = group("drawing-letters", ...letterCells(letters));
+    cells.role = "img";
+    cells.ariaLabel = `글자 칸: ${lettersInWords(letters)}`;
+    this.hints.append(cells);
+  }
+
+  private renderGuess(): void {
+    const { myTurn, museTurn } = this.game;
+    const last = myTurn?.guesses.at(-1) ?? (museTurn?.phase === "draw" ? museTurn.guesses.at(-1) : undefined);
+    this.guess.hidden = !last || (museTurn !== null && !last.near);
     if (!last) return;
-    const verdict = turn!.phase === "writing" ? "글자를 봤어요" : last.correct || last.accepted ? "맞았어요" : "아니에요";
-    setText(this.guess, `뮤즈의 답: ${last.text} · ${verdict}`);
+    const verdict = myTurn?.phase === "writing" ? "글자를 봤어요" : last.correct || last.accepted ? "맞았어요" : last.near ? NEARLY : "아니에요";
+    setText(this.guess, `${myTurn ? "뮤즈의" : "내"} 답: ${last.text} · ${verdict}`);
+    this.guess.toggleAttribute("data-near", last.near && !last.accepted);
   }
 
   private renderButtons(view: View): void {
@@ -327,11 +416,14 @@ export class DrawingPanel {
     this.next.hidden = !isOver || game.saving || game.saveProblem !== null;
     this.next.textContent = game.kept.length < ROUNDS_PER_GAME ? "다음 차례" : "결과 보기";
     this.replay.hidden = view !== "result";
+    this.historyButton.hidden = (view !== "start" && view !== "result") || !game.history.length;
+    this.historySelect.hidden = this.historyBack.hidden = view !== "history";
+    this.quit.hidden = !["choose", "prepare", "turn-end", "result"].includes(view);
   }
 
   private renderTools(): void {
     const { pen } = this.pad;
-    for (const dot of this.colors.querySelectorAll<HTMLElement>("button")) dot.setAttribute("aria-pressed", String(!pen.erasing && dot.dataset.color === pen.color));
+    for (const dot of this.colors.querySelectorAll<HTMLElement>(".drawing-color")) dot.setAttribute("aria-pressed", String(!pen.erasing && dot.dataset.color === pen.color));
     for (const dot of this.widths.querySelectorAll<HTMLElement>("button")) dot.setAttribute("aria-pressed", String(dot.dataset.width === String(pen.width)));
     this.eraser.setAttribute("aria-pressed", String(pen.erasing));
     this.undo.disabled = !this.pad.canUndo;
@@ -380,7 +472,7 @@ export class DrawingPanel {
     setText(this.veil, veil);
     this.veil.hidden = veil === "";
     const muse = game.museTurn;
-    const wrong = muse?.phase === "draw" ? muse.guesses.filter(({ correct }) => !correct).slice(-TRIES_SHOWN).map(({ text }) => text) : [];
+    const wrong = muse?.phase === "draw" ? muse.guesses.filter(({ correct }) => !correct).slice(-TRIES_SHOWN).map(({ text, near }) => (near ? `${text}(거의)` : text)) : [];
     setText(this.tries, wrong.length ? `적은 답: ${wrong.join(", ")}` : "");
     this.tries.hidden = wrong.length === 0;
   }
@@ -407,26 +499,34 @@ export class DrawingPanel {
     if (view === "prepare") return { status: `뮤즈가 그림을 준비하고 있어요 · ${waited}`, detail: call?.late ? "답이 늦어지고 있어요. 다시 묻거나 건너뛸 수 있어요." : "" };
     if (view === "answer") return this.answerText();
     if (view === "turn-end") return this.verdictText();
+    if (view === "history") {
+      if (this.historyLoading) return { status: "지난 그림을 불러오고 있어요.", detail: "" };
+      if (this.historyError) return { status: "지난 그림을 불러오지 못했어요.", detail: "" };
+      const { hits, counted } = countHits(this.archived.map(({ round }) => round));
+      return { status: counted + "번 중 " + hits + "번 맞힘", detail: "" };
+    }
     if (view === "result") {
       const { hits, counted } = countHits(game.kept.map(({ round }) => round));
-      return { status: `${counted}번 중 ${hits}번 맞힘`, detail: counted < game.kept.length ? `답이 오지 않은 ${game.kept.length - counted}번은 빼고 셌어요.` : "" };
+      const name = MOOD_NAMES[game.mood];
+      return { status: `${counted}번 중 ${hits}번 맞힘${name ? ` · ${name}` : ""}`, detail: counted < game.kept.length ? `답이 오지 않은 ${game.kept.length - counted}번은 빼고 셌어요.` : "" };
     }
     return { status: "", detail: "" };
   }
 
   private startText(): { status: string; detail: string } {
     const { game } = this;
-    const [first] = game.unfinished;
-    const calls = "한 판에 뮤즈를 2~3번 불러요.";
+    const finished = game.unfinished.map(({ round }) => round);
+    const { least, most } = callsAhead(finished.length);
+    const calls = `${finished.length ? "이어서 하면 뮤즈를" : "한 판에 뮤즈를"} ${least}~${most}번 불러요.`;
     if (game.loadProblem !== null) return { status: "지난 기록을 읽지 못했어요. 그래도 시작할 수 있어요.", detail: game.loadProblem };
-    if (first) return { status: `${first.round.position}번째 차례까지 해 두셨어요(${OUTCOME_NAMES[first.round.outcome]}).`, detail: calls };
-    return { status: "내가 한 번 그리고, 뮤즈가 한 번 그려요. 서로 무엇을 그렸는지 맞혀요.", detail: calls };
+    if (finished.length) return { status: `${finished.length}번째 차례까지 해 두셨어요(${countHits(finished).hits}번 맞힘).`, detail: calls };
+    return { status: "다섯 번씩 번갈아 그리고, 서로 무엇을 그렸는지 맞혀요.", detail: calls };
   }
 
   private answerText(): { status: string; detail: string } {
     const turn = this.game.museTurn!;
     if (turn.phase === "judge") return { status: "마지막 답을 확인하고 있어요.", detail: "" };
-    return { status: turn.letters === null ? "" : `힌트: ${turn.letters}글자`, detail: turn.notice ?? "" };
+    return { status: "", detail: turn.notice ?? "" };
   }
 
   private verdictText(): { status: string; detail: string } {
@@ -437,34 +537,123 @@ export class DrawingPanel {
     if (!mine && !round) return { status: "정답을 확인하고 있어요.", detail: "" };
     const outcome = mine?.outcome ?? round?.outcome ?? "void";
     const word = mine?.word?.word ?? round?.word ?? "";
-    return { status: `${OUTCOME_NAMES[outcome]}${word ? ` · 정답: ${word}` : ""}`, detail: game.saving ? "저장하고 있어요." : "" };
+    return { status: `${OUTCOME_NAMES[outcome]}${word ? ` · 정답: ${word}` : ""}`, detail: game.saving ? "저장하고 있어요." : this.scoreText() };
+  }
+
+  private scoreText(): string {
+    const { hits, counted } = countHits(this.game.kept.map(({ round }) => round));
+    return counted ? `지금까지 ${counted}번 중 ${hits}번 맞혔어요.` : "";
+  }
+
+  private leaveGame(): void {
+    if (this.game.phase === "result") this.options.onExit();
+    else this.game.quit();
+  }
+
+  private openHistory(): void {
+    this.historyGames.clear();
+    const date = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+    for (const round of this.game.history) {
+      const game = this.historyGames.get(round.gameId);
+      if (game) game.push(round);
+      else this.historyGames.set(round.gameId, [round]);
+    }
+    const options = Array.from(this.historyGames, ([id, rounds]) => new Option(
+      date.format(rounds[0]!.finishedAt) + " · " + rounds.length + "차례", id,
+    ));
+    this.historySelect.replaceChildren(...options);
+    void this.loadHistoryGame(this.historySelect.value);
+  }
+
+  private async loadHistoryGame(gameId: string): Promise<void> {
+    const request = ++this.historyRequest;
+    const rounds = this.historyGames.get(gameId);
+    if (!rounds) return;
+    this.historyLoading = true;
+    this.historyError = false;
+    this.archived = [];
+    this.render();
+    this.showCloseUp(null);
+    try {
+      const kept = await Promise.all([...rounds].sort((a, b) => a.position - b.position).map(async (round) => ({
+        round, picture: await this.options.port.picture(round.id),
+      })));
+      if (request === this.historyRequest) this.archived = kept;
+    } catch {
+      if (request === this.historyRequest) this.historyError = true;
+    }
+    if (request !== this.historyRequest) return;
+    this.historyLoading = false;
+    this.render();
+  }
+
+  private closeHistory(): void {
+    this.historyRequest += 1;
+    this.historyGames.clear();
+    this.archived = [];
+    this.showCloseUp(null);
+    this.render();
+  }
+
+  private showCloseUp(kept: KeptRound | null, material?: MuseMaterial): void {
+    this.closeUp.hidden = kept === null;
+    if (!kept) return this.closeUp.replaceChildren();
+    const { round } = kept;
+    const caption = createElement("span", { className: "drawing-close-up-caption" });
+    const guesses = round.guesses.map(({ text }) => text).join(", ");
+    caption.append(
+      createElement("b", { textContent: `${round.position}. ${round.word || "그림 없음"}` }),
+      createElement("span", { textContent: `${drawnBy(round)} · ${OUTCOME_NAMES[round.outcome]}${guesses ? ` · ${round.drawer === "user" ? "뮤즈의 답" : "내 답"}: ${guesses}` : ""}` }),
+      createElement("small", { textContent: "누르면 닫혀요" }),
+    );
+    this.closeUp.replaceChildren(pictureElement(kept, CLOSE_UP_SIDE, material), caption);
+    this.closeUp.focus({ preventScroll: true });
+  }
+
+  private thumbnail(kept: KeptRound, material?: MuseMaterial): HTMLElement {
+    const known = this.thumbnails.get(kept);
+    if (known) return known;
+    const image = pictureElement(kept, CARD_SIDE, material);
+    this.thumbnails.set(kept, image);
+    return image;
+  }
+
+  private prepareThumbnails(): void {
+    const rounds = this.game.kept;
+    const identities = rounds.map(({ round }) => round);
+    for (const kept of rounds) {
+      const { round, picture } = kept;
+      if (round.drawer !== "muse" || !picture.strokes.length || this.thumbnails.has(kept)) continue;
+      this.thumbnail(kept, materialForTurn(round.gameId, round.position, museVoidsBefore(identities, round.position)));
+    }
   }
 
   private renderCards(): void {
-    if (this.view !== "result") {
+    if (this.view !== "result" && this.view !== "history") {
+      if (this.cardsOf) this.showCloseUp(null);
       this.cardsOf = null;
+      this.cards.replaceChildren();
       return;
     }
-    if (this.cardsOf === this.game.kept) return;
-    this.cardsOf = this.game.kept;
+    const rounds = this.view === "history" ? this.archived : this.game.kept;
+    if (this.cardsOf === rounds) return;
+    this.cardsOf = rounds;
+    const identities = rounds.map(({ round }) => round);
     this.cards.replaceChildren(
-      ...this.game.kept.map(({ round, picture }) => {
-        const figure = createElement("figure", { className: "drawing-card" });
-        figure.dataset.outcome = round.outcome;
-        if (picture.data && picture.mime) {
-          figure.append(createElement("img", { src: `data:${picture.mime};base64,${picture.data}`, alt: `${round.word} 그림` }));
-        } else {
-          const canvas = createElement("canvas", { width: CARD_SIDE, height: CARD_SIDE });
-          paintMusePicture(canvas, picture.strokes);
-          figure.append(canvas);
-        }
-        const caption = createElement("figcaption");
+      ...rounds.map((kept) => {
+        const { round } = kept;
+        const material = round.drawer === "muse"
+          ? materialForTurn(round.gameId, round.position, museVoidsBefore(identities, round.position)) : undefined;
+        const card = button("", "drawing-card", () => this.showCloseUp(kept, material));
+        card.dataset.outcome = round.outcome;
+        const caption = createElement("span", { className: "drawing-card-caption" });
         caption.append(
           createElement("b", { textContent: round.word || "그림 없음" }),
-          createElement("span", { textContent: `${round.drawer === "user" ? "내 그림" : "뮤즈 그림"} · ${OUTCOME_NAMES[round.outcome]}` }),
+          createElement("span", { textContent: drawnBy(round) }),
+          createElement("span", { textContent: OUTCOME_NAMES[round.outcome] }),
         );
-        figure.append(caption);
-        return figure;
+        card.append(this.thumbnail(kept, material), caption);
+        return card;
       }),
     );
   }
@@ -495,20 +684,36 @@ export class DrawingPanel {
     this.line.animate?.([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
   }
 
+  private cancelPainting(): void {
+    if (this.paintRequest === undefined) return;
+    cancelAnimationFrame(this.paintRequest);
+    this.paintRequest = undefined;
+  }
+
   private paintMuse(): void {
     const turn = this.game.museTurn;
     if (!turn) {
       this.paintedTurn = null;
+      this.cancelPainting();
       return;
     }
     const saved = this.game.savedTurn;
     const roundId = saved?.round.id;
     const share = saved ? 1 : turn.picture ? turn.shown : 0;
+    if (turn.clockRuns && share < 1 && this.paintRequest === undefined) {
+      this.paintRequest = requestAnimationFrame(() => {
+        this.paintRequest = undefined;
+        this.paintMuse();
+      });
+    }
     if (turn === this.paintedTurn && share === this.paintedShare && roundId === this.paintedRoundId) return;
     this.paintedTurn = turn;
     this.paintedShare = share;
     this.paintedRoundId = roundId;
-    paintMusePicture(this.museCanvas, saved?.picture.strokes ?? turn.picture?.strokes ?? [], share);
+    const strokes = saved?.picture.strokes ?? turn.picture?.strokes ?? [];
+    const material = this.game.museMaterial;
+    if (share === 1 && this.game.phase === "turn-end") void finishMusePicture(this.museCanvas, strokes, material);
+    else paintMusePicture(this.museCanvas, strokes, share, material);
   }
 
   private layOut(): void {

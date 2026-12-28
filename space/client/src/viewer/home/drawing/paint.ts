@@ -1,18 +1,52 @@
 // @ts-nocheck
-import { PAPER, type Picture, type Stroke } from "./contract";
-import { headOfPath, smoothStroke, strokeShares, type Point } from "./strokes";
+import { paintedStroke, PAPER, type Picture, type Stroke } from "./contract.js";
+import { headOfPath, layerShares, smoothStroke, type Point } from "./strokes.js";
 
-const INK = "#25304a";
-const INK_WIDTH = 1.6;
+import { colorNamed, INK_WIDTH } from "./stroke-geometry.js";
 const SENT_SIDE = 640;
 const MOST_SENT_CHARS = 780_000;
 const JPEG_QUALITIES = [0.9, 0.7, 0.5];
+
+interface Layer {
+  path: readonly Point[];
+  color: string;
+  width: number;
+  fill: string | null;
+}
+
+const layersKept = new WeakMap<readonly Stroke[], readonly Layer[]>();
+
+
+function layerOf(stroke: Stroke): Layer {
+  const { points, color, width, fill } = paintedStroke(stroke);
+  return { path: smoothStroke(points), color: colorNamed(color), width: width ?? INK_WIDTH, fill: fill ? colorNamed(fill) : null };
+}
+
+function layersOf(strokes: readonly Stroke[]): readonly Layer[] {
+  const known = layersKept.get(strokes);
+  if (known) return known;
+  const layers = strokes.map(layerOf);
+  layersKept.set(strokes, layers);
+  return layers;
+}
 
 export function clearPaper(context: CanvasRenderingContext2D, side: number): void {
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, side, side);
   context.setTransform(side / PAPER, 0, 0, side / PAPER, 0, 0);
+}
+
+function paintFill(context: CanvasRenderingContext2D, points: readonly Point[], color: string, opacity: number): void {
+  const [first] = points;
+  if (!first || opacity === 0) return;
+  context.globalAlpha = opacity;
+  context.fillStyle = color;
+  context.beginPath();
+  context.moveTo(first.x, first.y);
+  for (const { x, y } of points.slice(1)) context.lineTo(x, y);
+  context.fill();
+  context.globalAlpha = 1;
 }
 
 export function paintPath(context: CanvasRenderingContext2D, points: readonly Point[], color: string, width: number): void {
@@ -29,12 +63,16 @@ export function paintPath(context: CanvasRenderingContext2D, points: readonly Po
   context.stroke();
 }
 
-export function paintMusePicture(canvas: HTMLCanvasElement, strokes: readonly Stroke[], shown = 1): void {
+export function paintStrokePicture(canvas: HTMLCanvasElement, strokes: readonly Stroke[], shown = 1): void {
   const context = canvas.getContext("2d");
   if (!context) return;
   clearPaper(context, canvas.width);
-  const paths = strokes.map(smoothStroke);
-  strokeShares(paths, shown).forEach((share, index) => paintPath(context, headOfPath(paths[index]!, share), INK, INK_WIDTH));
+  const layers = layersOf(strokes);
+  layerShares(layers, shown).forEach(({ line, fill }, index) => {
+    const layer = layers[index]!;
+    if (layer.fill !== null) paintFill(context, layer.path, layer.fill, fill);
+    paintPath(context, headOfPath(layer.path, line), layer.color, layer.width);
+  });
 }
 
 export function pictureOf(paint: (canvas: HTMLCanvasElement) => void): Picture {

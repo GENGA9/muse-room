@@ -8,5 +8,6 @@ export * from './prompt';
 export * from './reply';
 export * from './session';
 export * from './store';
+export * from './turn';
 export * from './world';
 export type { RejectedDirective } from './engine';

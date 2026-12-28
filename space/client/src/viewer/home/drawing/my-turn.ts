@@ -7,12 +7,12 @@ import {
   FIRST_SEND_SECONDS,
   MOST_SENDS,
   type DrawingHost,
-  type GuessRecord,
   type Outcome,
   type Picture,
   type RoomDrawing,
+  type TurnGuess,
 } from "./contract";
-import { isSameAnswer } from "./judge";
+import { isNearAnswer, isSameAnswer } from "./judge";
 import { MuseCall } from "./muse-call";
 import type { MyWord } from "./my-words";
 import { TurnClock } from "./turn-clock";
@@ -23,7 +23,7 @@ export type MyTurnEvent =
   | { kind: "began" }
   | { kind: "sent"; early: boolean }
   | { kind: "ten-left" }
-  | { kind: "guessed"; guess: string; line: string | null }
+  | { kind: "guessed"; guess: string; line: string | null; near: boolean }
   | { kind: "writing" }
   | { kind: "done" };
 
@@ -37,7 +37,7 @@ export interface MyTurnHost extends DrawingHost {
 export class MyTurn {
   readonly drawer = "user";
   readonly calls: MuseCall[] = [];
-  readonly guesses: GuessRecord[] = [];
+  readonly guesses: TurnGuess[] = [];
   phase: MyPhase = "choose";
   outcome: Outcome | null = null;
   hitLine: string | null = null;
@@ -138,6 +138,7 @@ export class MyTurn {
       guess.correct = true;
       return this.end("hit");
     }
+    guess.near = isNearAnswer(this.word!, guess.text);
     if (this.sendsLeft === 0) return this.end("miss");
     this.carryOn();
   }
@@ -195,7 +196,9 @@ export class MyTurn {
     const sequence = this.calls.length + 1;
     const { mime, data } = this.host.takePicture();
     this.lastPicture = { mime, data };
-    const ask = () => this.port.askGuess({ taskId, roundId: this.roundId, sequence, mime, picture: data });
+    const last = this.guesses.at(-1);
+    const nearGuess = last?.near ? { nearGuess: last.text } : {};
+    const ask = () => this.port.askGuess({ taskId, roundId: this.roundId, sequence, hint: this.word!.hint, ...nearGuess, mime, picture: data });
     this.calls.push(new MuseCall(this.port, this.host, { taskId, kind: "guess", sequence }, ask, (call) => this.heard(call)));
     this.host.onEvent({ kind: "sent", early });
   }
@@ -211,7 +214,8 @@ export class MyTurn {
     const text = task.guess ?? "";
     const sawWriting = task.sawWriting && !this.writingDenied;
     const correct = !sawWriting && this.judge(text);
-    this.guesses.push({ text, correct, accepted: false, at: Math.round(this.clock.elapsedMs) });
+    const near = !sawWriting && isNearAnswer(this.word!, text);
+    this.guesses.push({ text, correct, near, accepted: false, at: Math.round(this.clock.elapsedMs) });
     this.hitLine = task.hitLine;
     if (correct) return this.end("hit");
     if (sawWriting) {
@@ -222,7 +226,7 @@ export class MyTurn {
       return this.host.onChange();
     }
     if (this.sendsLeft === 0) return this.end("miss");
-    this.host.onEvent({ kind: "guessed", guess: text, line: task.line });
+    this.host.onEvent({ kind: "guessed", guess: text, line: task.line, near });
     if (this.phase === "wait") this.carryOn();
     this.host.onChange();
   }

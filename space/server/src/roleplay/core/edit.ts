@@ -10,7 +10,7 @@ import {
 } from './own';
 import { bagItem, countedItem, listedMarkerKey, mapPlaces, markerKind, person, type PanelSource } from './panels';
 import { plainText } from './plain-text';
-import { engineState, lastTurn, sameStudent, screenOf, type RoleplaySession } from './session';
+import { engineState, labelsOf, lastTurn, sameStudent, screenOf, type RoleplaySession } from './session';
 import { survivalState, type SurvivalState } from './survival';
 import { validValue, type RoleplayWorld } from './world';
 
@@ -162,7 +162,7 @@ export function editSession(session: RoleplaySession, input: {
   if (!screen?.play) throw new Error(NOT_ALLOWED);
   const survival = survivalState(session);
   const latest = latestPictures(session.world, input.latestWorlds ?? [], input.cardHistory);
-  const { variables } = engineState(session, survival ?? null);
+  const { variables } = engineState(session, survival ?? null, labelsOf(session, screen));
   const written = writtenBy({
     session, screen, survival, variables, pictures: latest ? latest.characters : session.world.presentation,
   }, input.edit);

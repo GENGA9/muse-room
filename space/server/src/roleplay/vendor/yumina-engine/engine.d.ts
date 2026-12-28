@@ -1,5 +1,18 @@
 export type EngineValue = number | string | boolean | Record<string, unknown> | unknown[];
 
+export type PromptRole = 'system' | 'user' | 'assistant';
+
+export interface PromptMessage {
+  role: PromptRole;
+  content: string;
+}
+
+export interface VariableChange {
+  variableId: string;
+  oldValue: EngineValue;
+  newValue: EngineValue;
+}
+
 export interface Condition {
   variableId: string;
   operator: string;
@@ -15,6 +28,8 @@ export interface Entry {
   alwaysSend: boolean;
   enabled: boolean;
   position: number;
+  depth?: number;
+  apiRole?: PromptRole;
   audience?: 'ai' | 'player' | 'both';
   keywords: string[];
   conditions: Condition[];
@@ -108,9 +123,10 @@ export interface WorldDefinition {
   rules: Rule[];
   reactions?: Reaction[];
   worldbooks?: Worldbook[];
+  continuity?: { enabled?: boolean };
   characters?: { id: string; name: string; description: string; systemPrompt: string; variables: Variable[] }[];
   lorebookEntries?: { id: string; name: string; content: string; type: 'character' | 'lore' | 'plot' | 'style' | 'custom'; keywords: string[]; conditions: Condition[]; conditionLogic: 'any' | 'all'; enabled: boolean; alwaysSend: boolean }[];
-  settings: { playerName?: string; greeting?: string; systemPrompt?: string; lorebookScanDepth?: number; lorebookRecursionDepth?: number };
+  settings: { playerName?: string; greeting?: string; systemPrompt?: string; lorebookScanDepth?: number; lorebookRecursionDepth?: number; maxContext?: number };
 }
 
 export interface Worldbook {
@@ -159,7 +175,8 @@ export class GameStateManager {
   constructor(world: WorldDefinition, state?: GameState);
   getSnapshot(): GameState;
   get(id: string): EngineValue | undefined;
-  applyEffects(effects: Effect[]): void;
+  applyEffects(effects: Effect[]): VariableChange[];
+  incrementTurn(): void;
   recomputeFormulas(): void;
   expireDirectives(turnCount: number): void;
 }
@@ -169,15 +186,24 @@ export class ResponseParser {
 }
 
 export class LorebookMatcher {
-  matchWithBudget(entries: Entry[], recentMessages: string[], state: GameState, tokenBudget: number, settings?: WorldDefinition['settings']): { triggered: Entry[] };
+  matchWithBudget(entries: Entry[], recentMessages: string[], state: GameState, tokenBudget: number, settings?: { lorebookRecursionDepth?: number }): { alwaysSend: Entry[]; triggered: Entry[] };
 }
 
 export class PromptBuilder {
   buildGreetingEntries(world: WorldDefinition): Entry[];
-  collectEntries(world: WorldDefinition, matchedEntries: Entry[], userPrompts: undefined,
-    toggledEntries: Record<string, boolean> | undefined, state: GameState): Entry[];
-  buildSystemPrompt(world: WorldDefinition, state: GameState, matchedEntries?: Entry[],
-    userPrompts?: undefined, directives?: Directive[], toggledEntries?: Record<string, boolean>): string;
+  buildSystemMessages(world: WorldDefinition, state: GameState, matchedEntries: undefined, userPrompts: undefined,
+    directives: Directive[], toggledEntries: Record<string, boolean>): PromptMessage[];
+  buildStaticFormatBlock(world: WorldDefinition): string;
+  buildExampleMessages(world: WorldDefinition, state: GameState, matchedEntries: undefined, userPrompts: undefined,
+    toggledEntries: Record<string, boolean>): PromptMessage[];
+  buildTriggeredSystemMessages(world: WorldDefinition, state: GameState, triggered: Entry[],
+    toggledEntries: Record<string, boolean>): PromptMessage[];
+  buildDepthEntries(world: WorldDefinition, state: GameState, matchedEntries: Entry[], userPrompts: undefined,
+    toggledEntries: Record<string, boolean>): { content: string; depth: number; apiRole: PromptRole }[];
+  buildFormatBlock(world: WorldDefinition, state: GameState, lastTurnChanges?: VariableChange[]): string;
+  buildPostHistoryEntries(world: WorldDefinition, state: GameState, matchedEntries: Entry[]): { content: string; apiRole: PromptRole }[];
+  buildMessageHistory<Message extends PromptMessage>(messages: Message[], maxTokens: number, pinnedPrefix: number,
+    pinnedSuffix: number): Message[];
 }
 
 export class ReactionEvaluator {

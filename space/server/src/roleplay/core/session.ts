@@ -16,20 +16,21 @@ import {
   placeNameOf, presentSavedChanges,
   resolveSegmentPortraits, resolveSessionLocation, type WorldPresentation,
 } from './presentation';
+import { rawValue, rawVariables } from './raw-values';
 import { parseActorReply, parseChoices, parseSegments, thoughtLine } from './reply';
 import type { ActorSegment } from './reply';
 import { cleanDialogueText, expandMacros } from './sanitize';
 import { startFormValues, type StartFormDeclaration } from './start-form';
-import { playerNameVariableId, survivalState, type SurvivalState } from './survival';
+import { playerNameVariableId, survivalState, type Death, type SurvivalState } from './survival';
 import { summarizeWorld, validValue, validateWorld } from './world';
 import type { RoleplayWorld } from './world';
-
-export const RECENT_TURNS = 4;
 
 const WHOLE_CHECKPOINTS_MAX_CHARS = 1_000_000;
 const MAX_NOTICES = 8;
 const MAX_NOTICE = 240;
 const BROADCAST_ONLY_TEXT = '킬 방송이 울렸다.';
+const MAX_DEAD_ACTIONS = 6;
+const CONFIRM_DEATHS = '위 항목은 이미 사망한 인물이 지금 행동하거나 말하면 고치세요. 시신·유품·회상·환각·소문이거나 이름을 정하지 않은 사망이라 맞으면 그대로 두세요. 고쳤든 그대로 두었든 다시 제출할 때는 deathsChecked: true를 반드시 함께 넣으세요. 넣으면 사망 검사는 되풀이하지 않습니다.';
 
 export interface TurnInputs {
   now: number;
@@ -62,7 +63,7 @@ export interface SavedTurn {
   notices?: string[];
 }
 
-interface PendingTurn {
+export interface PendingTurn {
   text: string;
   clientMessageId: string;
   summaryThrough: number | null;
@@ -104,13 +105,20 @@ export function sameStudent(survival: SurvivalState | null | undefined): (left: 
   };
 }
 
-export function engineState(session: RoleplaySession, survival: SurvivalState | null = survivalState(session) ?? null): GameState {
-  const checkpoint = copy(lastTurn(session).checkpoint);
+export function engineState(
+  session: RoleplaySession,
+  survival: SurvivalState | null = survivalState(session) ?? null,
+  labels: WorldPresentation | undefined = session.world.presentation,
+  turn: SavedTurn = lastTurn(session),
+): GameState {
+  const checkpoint = copy(turn.checkpoint);
   return {
     worldId: session.world.definition.id,
     activeGreetingId: session.greetingId,
     turnCount: session.turns.length - 1,
-    variables: shownVariables(session, checkpoint.variables, survival),
+    variables: rawVariables(
+      session.world.definition, shownVariables(session, checkpoint.variables, survival), labels, session.playerName,
+    ),
     metadata: {},
     ...(checkpoint.rules ? { ruleState: checkpoint.rules } : {}),
   };
@@ -144,7 +152,7 @@ function makeCheckpoint(
   });
 }
 
-function timestamp(now: number): number {
+export function timestamp(now: number): number {
   if (!Number.isFinite(now)) throw new Error('세션 시각이 올바르지 않습니다.');
   return now;
 }
@@ -217,26 +225,6 @@ function noticesOf(notifications: readonly { message: string }[]): Pick<SavedTur
   return notices.length ? { notices } : {};
 }
 
-function markPending(session: RoleplaySession, text: string, clientMessageId: string, now: number): RoleplaySession {
-  const previous = lastTurn(session).checkpoint.memory?.through ?? -1;
-  const eligible = session.turns.slice(0, Math.max(0, session.turns.length + 1 - RECENT_TURNS));
-  const summaryThrough = eligible.find(turn => turn.id > previous)?.id ?? null;
-  return {
-    ...session, updatedAt: timestamp(now), revision: session.revision + 1, problem: null,
-    pending: { text, clientMessageId, summaryThrough },
-  };
-}
-
-export function beginTurn(session: RoleplaySession, input: { text: string; clientMessageId: string; now: number }): RoleplaySession {
-  if (session.seen.includes(input.clientMessageId)) return session;
-  if (session.pending) throw new Error('이전 행동에 대한 답을 기다리고 있습니다.');
-  const text = input.text.trim();
-  if (!text || text.length > MAX_TEXT || !input.clientMessageId.trim() || input.clientMessageId.length > 160) {
-    throw new Error('플레이어의 행동이나 메시지 ID가 올바르지 않습니다.');
-  }
-  return markPending({ ...session, seen: [...session.seen, input.clientMessageId] }, text, input.clientMessageId, input.now);
-}
-
 export function failTurn(session: RoleplaySession, revision: number, problem: string, now: number): RoleplaySession {
   if (!session.pending || session.revision !== revision || session.problem !== null) return session;
   return { ...session, updatedAt: timestamp(now), revision: session.revision + 1, problem: problem.trim().slice(0, 300) || '뮤즈의 답을 처리하지 못했습니다.' };
@@ -249,13 +237,6 @@ export function rewindSession(session: RoleplaySession, turnId: number, now: num
     ...session, updatedAt: timestamp(now), revision: session.revision + 1,
     turns: session.turns.slice(0, index + 1), pending: null, problem: null,
   };
-}
-
-export function retryTurn(session: RoleplaySession, now: number): RoleplaySession {
-  if (session.pending) return markPending(session, session.pending.text, session.pending.clientMessageId, now);
-  const turn = lastTurn(session);
-  if (turn.playerText === null || turn.clientMessageId === null) throw new Error('다시 쓸 턴이 없습니다.');
-  return markPending({ ...session, turns: session.turns.slice(0, -1) }, turn.playerText, turn.clientMessageId, now);
 }
 
 function shown(value: EngineValue): string {
@@ -275,6 +256,7 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
   revision: number;
   reply: unknown;
   narrateDeadSpeakers?: boolean | undefined;
+  deathsChecked?: boolean | undefined;
   latestWorlds?: readonly RoleplayWorld[] | undefined;
   cardHistory?: CardHistory | undefined;
 }): ApplyResult {
@@ -288,12 +270,15 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
     const world = session.world.definition;
     const survival = survivalState(session);
     const problems: string[] = [];
-    const play = screenOf(session, input.latestWorlds, input.cardHistory)?.play;
+    const isConfirmed = Boolean(input.narrateDeadSpeakers || input.deathsChecked);
+    const screen = screenOf(session, input.latestWorlds, input.cardHistory);
+    const play = screen?.play;
+    const labels = labelsOf(session, screen);
     const segments = reply.segments.map(segment => withAllowedThought(segment, play?.thoughts?.maxLength, session.playerName)).map((segment, index): ActorSegment => {
       if (segment.kind !== 'speech' || segment.speaker === null) return segment;
       const deceased = survival?.deadSpeaker(segment.speaker);
       if (!deceased) return segment;
-      if (input.narrateDeadSpeakers) {
+      if (isConfirmed) {
         const lead = `${deceased.name}의 지난 말이 기억 속에 떠올랐다. “`;
         return {
           kind: 'narration', speaker: null, voice: null, expression: 'normal', motion: null,
@@ -303,16 +288,20 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
       problems.push(`segments[${index}]: ${deceased.name}은(는) 이미 사망했습니다. 현재 장면의 대사를 고치세요. 회상·녹음·환각은 narration으로 쓰세요. 과거 대사 인용으로 남기려면 narrateDeadSpeakers: true로 다시 제출할 수 있습니다.`);
       return segment;
     });
-    if (problems.length) return { ...output, status: 'invalid', problems };
-    const original = engineState(session, survival ?? null);
+    const original = engineState(session, survival ?? null, labels);
     const result = runEngine(world, { ...original, turnCount: original.turnCount + 1 }, {
       random: input.random,
+      rawValue: (variable, value, current) => rawValue(variable, value, labels, current),
       survival: survival && { countId: survival.countId, ...survival.withReply(segments) },
       turn: {
         directives: reply.directives, playerText: pending.text,
         actorText: segments.map(segment => segment.display).join('\n'),
       },
     });
+    if (survival && !isConfirmed) {
+      problems.push(...deadActionProblems(survival, segments), ...unnamedDeathProblems(survival, original.variables, result.state.variables));
+      if (problems.length) return { ...output, status: 'invalid', problems: [...problems.slice(0, -1), `${problems.at(-1)} ${CONFIRM_DEATHS}`] };
+    }
     const markers = session.own?.markers ?? play?.markers;
     const written = markers ? withoutBorrowedIds(result.state.variables, markers.variable, session.own) : result.state.variables;
     result.state.variables = withOwnWriting(session.own, written, world, sameStudent(survival));
@@ -328,7 +317,7 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
       return [{ id: variable.id, name: variable.name, from: shown(before), to: shown(after) }];
     });
     const nextLocation = resolveNextLocation(presentation, result.state.variables, previous.location, reply.location);
-    const memory = reply.summary !== null && pending.summaryThrough !== null
+    const memory = reply.summary?.trim() && pending.summaryThrough !== null
       ? { text: reply.summary, through: pending.summaryThrough } : previous.memory;
     const turn: SavedTurn = {
       id: session.nextTurnId, playerText: pending.text, clientMessageId: pending.clientMessageId,
@@ -356,6 +345,31 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
         error instanceof Error ? error.message : '뮤즈의 답을 처리하지 못했습니다.', input.now),
     };
   }
+}
+
+function deathNote({ day, cause }: Pick<Death, 'day' | 'cause'>): string {
+  const known = [day === null ? '이전 턴까지' : `${day}일차에`, '사망했습니다', cause === null ? '' : `(사인: ${cause})`];
+  return known.filter(Boolean).join(' ');
+}
+
+function deadActionProblems(survival: SurvivalState, segments: readonly ActorSegment[]): string[] {
+  const texts = survival.textsWithoutMarks(segments);
+  const found = segments.flatMap((segment, seq) => segment.kind === 'speech' && survival.deadSpeaker(segment.speaker ?? '') ? []
+    : survival.deadActions(segment, seq, texts).map(({ character, sentence }) => {
+      const death = survival.deathRecords.find(item => item.character.id === character.id);
+      return `segments[${seq}]: ${character.name}은(는) ${deathNote(death ?? { day: null, cause: null })}. 지금 살아 움직이거나 곁에 있는 것처럼 읽히는 문장: “${sentence}”`;
+    }));
+  return found.length <= MAX_DEAD_ACTIONS ? found : [...found.slice(0, MAX_DEAD_ACTIONS), `같은 문제가 있는 문장이 ${found.length - MAX_DEAD_ACTIONS}개 더 있습니다.`];
+}
+
+function unnamedDeathProblems(survival: SurvivalState, before: Record<string, EngineValue>, after: Record<string, EngineValue>): string[] {
+  const from = before[survival.countId];
+  const to = after[survival.countId];
+  if (typeof from !== 'number' || typeof to !== 'number') return [];
+  const { named, unmatched } = survival.deathReport(before, after);
+  if (from - to <= named) return [];
+  const unknown = unmatched.length ? ` 명부에서 찾지 못한 이름: ${unmatched.slice(0, 5).join(', ')}.` : '';
+  return [`directives: 생존자가 ${from}명에서 ${to}명으로 ${from - to}명 줄었는데 새로 기록된 사망자는 ${named}명입니다.${unknown} 나머지 사망자의 이름을 명부에 있는 그대로 dead-names나 kill-log에 적거나, 생존자 수를 바로잡으세요.`];
 }
 
 function withAllowedThought(segment: ActorSegment, maxLength: number | undefined, playerName: string): ActorSegment {
@@ -529,6 +543,10 @@ export function screenOf(
 ): PanelScreen | undefined {
   const latest = latestPictures(session.world, worlds, history);
   return latest ? latest.screen : ownScreen(session.world);
+}
+
+export function labelsOf(session: RoleplaySession, screen: PanelScreen | undefined): WorldPresentation | undefined {
+  return screen?.labels ?? session.world.presentation;
 }
 
 function renderSession(session: RoleplaySession, latest?: LatestPictures): SessionView {

@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "1a64c0e",
- "builtAt": "2026-12-27T23:49:32.877Z",
+ "source": "c050dde",
+ "builtAt": "2026-12-28T05:24:02.278Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -765,6 +765,9 @@
   "client/src/viewer/home/drawing/game.ts",
   "client/src/viewer/home/drawing/judge.ts",
   "client/src/viewer/home/drawing/muse-call.ts",
+  "client/src/viewer/home/drawing/muse-look.ts",
+  "client/src/viewer/home/drawing/muse-material.ts",
+  "client/src/viewer/home/drawing/muse-paint.ts",
   "client/src/viewer/home/drawing/muse-turn.ts",
   "client/src/viewer/home/drawing/my-turn.ts",
   "client/src/viewer/home/drawing/my-words.ts",
@@ -772,6 +775,7 @@
   "client/src/viewer/home/drawing/panel.ts",
   "client/src/viewer/home/drawing/sketch-pad.ts",
   "client/src/viewer/home/drawing/sketch.ts",
+  "client/src/viewer/home/drawing/stroke-geometry.ts",
   "client/src/viewer/home/drawing/strokes.ts",
   "client/src/viewer/home/drawing/talk.ts",
   "client/src/viewer/home/drawing/test-panel.ts",
@@ -1002,6 +1006,7 @@
   "server/src/roleplay/core/catalog.ts",
   "server/src/roleplay/core/checkpoint-changes.ts",
   "server/src/roleplay/core/data.ts",
+  "server/src/roleplay/core/dead-actors.ts",
   "server/src/roleplay/core/edit.ts",
   "server/src/roleplay/core/engine.ts",
   "server/src/roleplay/core/fingerprint.ts",
@@ -1013,7 +1018,10 @@
   "server/src/roleplay/core/plain-text.ts",
   "server/src/roleplay/core/play.ts",
   "server/src/roleplay/core/presentation.ts",
+  "server/src/roleplay/core/prompt-facts.ts",
+  "server/src/roleplay/core/prompt-guide.ts",
   "server/src/roleplay/core/prompt.ts",
+  "server/src/roleplay/core/raw-values.ts",
   "server/src/roleplay/core/reply.ts",
   "server/src/roleplay/core/sanitize.ts",
   "server/src/roleplay/core/session.ts",
@@ -1021,6 +1029,7 @@
   "server/src/roleplay/core/start-form.ts",
   "server/src/roleplay/core/store.ts",
   "server/src/roleplay/core/survival.ts",
+  "server/src/roleplay/core/turn.ts",
   "server/src/roleplay/core/world.ts",
   "server/src/roleplay/vendor/yumina-engine/engine.d.ts",
   "server/src/roleplay/vendor/yumina-engine/engine.js",
@@ -4821,58 +4830,73 @@
   },
   {
    "path": "client/src/viewer/home/drawing/contract.ts",
-   "size": 3427,
-   "sha256": "071b242ebe70ee5d14f1803a531fb72e2344f1b0203002adb7416f4b362fef5c"
+   "size": 5478,
+   "sha256": "132f1f96fe158aa866c57096c82a3ca3857ea3f7e27ea80723c588d7535e8962"
   },
   {
    "path": "client/src/viewer/home/drawing/drawing-lines.json",
-   "size": 5660,
-   "sha256": "f8789c28b791ab4626eb09e7ecd643b1ee95ae9634d4b2406ae3d8a2a982bc84"
+   "size": 16894,
+   "sha256": "8626a319a9b116a23a0ca5d884cc37f415f9af2e57fe90690f3976dcc91c190e"
   },
   {
    "path": "client/src/viewer/home/drawing/drawing.css",
-   "size": 12388,
-   "sha256": "f116f31af29c148f90663d4d2d8846d438e843ccbb833d68dae73146c436abb1"
+   "size": 16864,
+   "sha256": "00cffea526e755609ce0b0314c05af64968f15c0eeb4a52a3fa72a65153df77c"
   },
   {
    "path": "client/src/viewer/home/drawing/game.ts",
-   "size": 12221,
-   "sha256": "f24da7881a83f4967c40394834f37a261d5dfa9604755287cb4fbe1f5387ad79"
+   "size": 16719,
+   "sha256": "ec6b3fbdd6485b53724c1ff0f3aeabe91a7b3f8ba5e01423c6682cb69fa97560"
   },
   {
    "path": "client/src/viewer/home/drawing/judge.ts",
-   "size": 608,
-   "sha256": "e5eed315d1d9238a466c66dcc1ac820e45167a2ed92994461b6fd0a0648b75bd"
+   "size": 2216,
+   "sha256": "4811278801d7b4e7af26b171e7266d8363400ed8a5e0fc41ab9c4839a946896f"
   },
   {
    "path": "client/src/viewer/home/drawing/muse-call.ts",
-   "size": 5053,
-   "sha256": "73d70f2c6cbe757cda1c0b9d7ace0234433d521c3f75152563a5150a1f3c8af9"
+   "size": 5295,
+   "sha256": "588ac601d18a9cb9676fec3456e9359f95d0fbbb99020b5f5e4bf89a8e7cbe58"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/muse-look.ts",
+   "size": 27973,
+   "sha256": "f5817e70806f1c9d1fb35f22a0093d61d09f508cc5e504a4336e5119e7912914"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/muse-material.ts",
+   "size": 1714,
+   "sha256": "13709446b56f333b797d3f5b069e40b64fb8549f4cb2936bbf9dccd63c523165"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/muse-paint.ts",
+   "size": 974,
+   "sha256": "95c35cb00533e7d364bfbe8fd5353c8f2f5d93f62f146102e9358da3eb0844ca"
   },
   {
    "path": "client/src/viewer/home/drawing/muse-turn.ts",
-   "size": 3910,
-   "sha256": "2c92bb47720f3e5459d3eaf62c317bc20ebcdbb18b401dbcab3b5bd7cef2981d"
+   "size": 5603,
+   "sha256": "2596e047f3c4c923528161a8f344325fa5a6e8fb9bf742ce368e593cb61031d1"
   },
   {
    "path": "client/src/viewer/home/drawing/my-turn.ts",
-   "size": 7365,
-   "sha256": "6ad69bc6b66d8a96bd2ed06ea98ed70b095b7a9c0d829ec55b3bf090657bf31c"
+   "size": 7662,
+   "sha256": "98dd79c86a46e4676c12d243485773f14df1ea6c0bc12d237793d05bdac93c32"
   },
   {
    "path": "client/src/viewer/home/drawing/my-words.ts",
-   "size": 3164,
-   "sha256": "47045a0e0242c7fb3e66380e25a75113bd7e54fb6de38160b8b2e1c8230823fd"
+   "size": 22007,
+   "sha256": "c92dd7f66d1ae9d6777eea991afaaf89c1ddb6ef5f0d8f5754e2f4ad97e778ca"
   },
   {
    "path": "client/src/viewer/home/drawing/paint.ts",
-   "size": 2085,
-   "sha256": "72a9939da5bd8f5c4b4afa10c5e59c0d04c358024fdbb955055cadaf8e264154"
+   "size": 3319,
+   "sha256": "ed45d42635cfb98c4cc26c9c13f757375568df2cfd40ef5807026cbe3d72b889"
   },
   {
    "path": "client/src/viewer/home/drawing/panel.ts",
-   "size": 26018,
-   "sha256": "cda307c23e677734ac9badb65b0b59a1a393f4b57fb33912e4adec5a8df142f1"
+   "size": 35769,
+   "sha256": "7c1ac41ffc61552b8a5b1a95759451a97bc02c0434e233282af3e928991face7"
   },
   {
    "path": "client/src/viewer/home/drawing/sketch-pad.ts",
@@ -4881,23 +4905,28 @@
   },
   {
    "path": "client/src/viewer/home/drawing/sketch.ts",
-   "size": 1921,
-   "sha256": "33fa96caa3a7f48306b47cba0931c85139fe91e18e1c3a7c4b94fc9faa6a526b"
+   "size": 1807,
+   "sha256": "919e191616414d75b316198a6733f5f49c77e26b678e17f33d2077f5748e822a"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/stroke-geometry.ts",
+   "size": 965,
+   "sha256": "716e28af4129f8b4c0b3d5af44c0dffcbb1f5c8d77aae47e4896c2dc282d24af"
   },
   {
    "path": "client/src/viewer/home/drawing/strokes.ts",
-   "size": 3415,
-   "sha256": "a7d93cb025ff54d60ce5ca5c286f18b0bdf169d4b0182e6ecbf90244cfc7a251"
+   "size": 4857,
+   "sha256": "486616d00e0274265c5bfeed73a9936bc7eed5c6af218949dc318257dc206021"
   },
   {
    "path": "client/src/viewer/home/drawing/talk.ts",
-   "size": 4220,
-   "sha256": "bdba599def0498bec9e5f3e54fc4d5daf23926c52806234f11637e785f766187"
+   "size": 4292,
+   "sha256": "70729137136515c1556800d20a67b6065e0bc49324e17a7bb65096c02cbce408"
   },
   {
    "path": "client/src/viewer/home/drawing/test-panel.ts",
-   "size": 5541,
-   "sha256": "f3750b5994b3bccc0f17e175a368db0ec077f4e227011d2af5493cb6f5e3392f"
+   "size": 5851,
+   "sha256": "4de165a964b6adbfc13b1b7ede5117a5e6dc5de48c4673758a775d6563b31209"
   },
   {
    "path": "client/src/viewer/home/drawing/test-pictures.ts",
@@ -5196,8 +5225,8 @@
   },
   {
    "path": "client/src/viewer/home/space-drawing.ts",
-   "size": 2213,
-   "sha256": "fc90bfa91e7361e82461b06ce9a807a6838943aa363e6a0cc12799f2f866b4b1"
+   "size": 2291,
+   "sha256": "cf3383a8c8f95c85f4ec9490298413859460394d47296957b88088e9acf78e2e"
   },
   {
    "path": "client/src/viewer/home/space-framing.ts",
@@ -5946,23 +5975,23 @@
   },
   {
    "path": "server/src/drawing-actions.ts",
-   "size": 29855,
-   "sha256": "bdedda826aecacb2f8277d2d0c4ddff3db6136c24ea671ef42f5176e1625cf8c"
+   "size": 32664,
+   "sha256": "fe2548211ff1203ab36bda6bf982ae935afd51f5c5c00ee5a7066d5588e105a1"
   },
   {
    "path": "server/src/drawing-picture.ts",
-   "size": 2046,
-   "sha256": "675193f66be36ea4c8e5553f1707615577a15abbb4af7212ca59ba81e905628f"
+   "size": 5730,
+   "sha256": "5035ba8a6700e538ce2360d2c181b7d411f6fc8214094ed0af5058d0fd4f77bd"
   },
   {
    "path": "server/src/drawing-prompt.ts",
-   "size": 6312,
-   "sha256": "b1f27adee7f1b4268d3b70efc45856ec7bb28f522c46089ff2671a1309d6e81c"
+   "size": 13039,
+   "sha256": "290f156432b6c2a314d4c300dc1aa7e240fe7e08c056c885bcfe804789b41b8f"
   },
   {
    "path": "server/src/drawing-words.ts",
-   "size": 2913,
-   "sha256": "f3d05588b6d2cac1f3a6710569961854b7081be47cf5ee7eab548b3aa8ff1bf6"
+   "size": 18754,
+   "sha256": "654c05c7515b4be0fc9b8c340fb5763eb7afd99a41c810e573f8211122339979"
   },
   {
    "path": "server/src/privileged.ts",
@@ -5981,8 +6010,8 @@
   },
   {
    "path": "server/src/roleplay/core/broadcast.ts",
-   "size": 7877,
-   "sha256": "8e50ec31f5b719d691ab5c8a432005cdfa4e7ed795fc2087fac878ce292293b1"
+   "size": 7892,
+   "sha256": "d7762771d4d957828b6129372eaa7bb7a1d5c299213134598287472105ed7755"
   },
   {
    "path": "server/src/roleplay/core/catalog.ts",
@@ -6000,14 +6029,19 @@
    "sha256": "f3531b78ccce19abba259c26adac7c6690c82c3ecbe242e3d583d2fd712bfb8d"
   },
   {
+   "path": "server/src/roleplay/core/dead-actors.ts",
+   "size": 23631,
+   "sha256": "89b7e382a4839986a3e31f6becad2a6cf63fc075e2096104f8e2bfcfc1c232e0"
+  },
+  {
    "path": "server/src/roleplay/core/edit.ts",
-   "size": 10853,
-   "sha256": "0b7977bb90d98a6861c732fd44263897685749219b895c3611cc6afabbcacb57"
+   "size": 10890,
+   "sha256": "20d60d086756b007658876df1381962b13ac7dba26d44fee9cd27cc499d498d3"
   },
   {
    "path": "server/src/roleplay/core/engine.ts",
-   "size": 7877,
-   "sha256": "6f504a6108f5d942439b679d0cdda4015fedad9e5759097856b6e4dbc0df1446"
+   "size": 7410,
+   "sha256": "f609716cba707caedf97be78e4f7ef92c00e6ddb52b0a20c58692c90865051f5"
   },
   {
    "path": "server/src/roleplay/core/fingerprint.ts",
@@ -6016,13 +6050,13 @@
   },
   {
    "path": "server/src/roleplay/core/import.ts",
-   "size": 8392,
-   "sha256": "80a8c65279fa6fe5632c9b1cca273ae114a5e41a98d39403efeab5654ce973dd"
+   "size": 8465,
+   "sha256": "85421c2418b4701fcc30ace62c8b49cce77957ada76ead6feadb0ba35d0504d2"
   },
   {
    "path": "server/src/roleplay/core/index.ts",
-   "size": 369,
-   "sha256": "182715ee1ce74cae930412fffcf162e2c4f60b936b26b7c41543f609f5500e82"
+   "size": 393,
+   "sha256": "7d7eb572d3a5120508117760df3a2e86b70044e328375974e7f1ced787c71c42"
   },
   {
    "path": "server/src/roleplay/core/layout.ts",
@@ -6036,8 +6070,8 @@
   },
   {
    "path": "server/src/roleplay/core/panels.ts",
-   "size": 20473,
-   "sha256": "157f5dc145bd76d7406c069237d14466956c5f6ed974a96130bc28e3962d207a"
+   "size": 20445,
+   "sha256": "3a236c22463fc9869127e4666d2bf1d62005d663bca6a3432dce2ccd97b397b3"
   },
   {
    "path": "server/src/roleplay/core/plain-text.ts",
@@ -6055,9 +6089,24 @@
    "sha256": "3dd2663bddadaf23894c8e69bb8f944177f1e8fd78b8a8fba81c5c960ad66025"
   },
   {
+   "path": "server/src/roleplay/core/prompt-facts.ts",
+   "size": 6081,
+   "sha256": "232e60bddbc064759f991642d39be9517649ecba17352f828e886241333129f5"
+  },
+  {
+   "path": "server/src/roleplay/core/prompt-guide.ts",
+   "size": 7609,
+   "sha256": "a39b9f1cc69310ca3a88b6e613c3c4f672bdc4d9954333dfd9006e602105aeeb"
+  },
+  {
    "path": "server/src/roleplay/core/prompt.ts",
-   "size": 18141,
-   "sha256": "f38246d12b90de0afa954e2caead0a23d38a71e0372ea30138164b32927b8566"
+   "size": 16788,
+   "sha256": "8e22c0eda19355500c20e695abed6712a4d1bbe371abd76b00ec9815ecedeae7"
+  },
+  {
+   "path": "server/src/roleplay/core/raw-values.ts",
+   "size": 2368,
+   "sha256": "d00aef4f57045c50a875385d1665b40a3b39cd4dc8a2edf6383eb1b62e22dde6"
   },
   {
    "path": "server/src/roleplay/core/reply.ts",
@@ -6071,8 +6120,8 @@
   },
   {
    "path": "server/src/roleplay/core/session.ts",
-   "size": 27725,
-   "sha256": "6252d5e2a4df60d1bc4f7d8d088c2c74164133ce4829a74c95d62fc39218331a"
+   "size": 29340,
+   "sha256": "54a70c67af2db88dcc9bfe3e57c397f28330b93dce8566efa476eb504ed19c72"
   },
   {
    "path": "server/src/roleplay/core/speaker.ts",
@@ -6091,8 +6140,13 @@
   },
   {
    "path": "server/src/roleplay/core/survival.ts",
-   "size": 13380,
-   "sha256": "cd0a50d7ff790180bcd70b61121acf94975ef8d1304f663d16e32584330897c2"
+   "size": 16286,
+   "sha256": "38207b41ca3a779879a87836a9524079faedda8432824ffbe24c092238898613"
+  },
+  {
+   "path": "server/src/roleplay/core/turn.ts",
+   "size": 2959,
+   "sha256": "a3195b01210b8d287ac9cf9965df09ab2e592a33ff6abb7e0effb08658ceef5b"
   },
   {
    "path": "server/src/roleplay/core/world.ts",
@@ -6101,8 +6155,8 @@
   },
   {
    "path": "server/src/roleplay/vendor/yumina-engine/engine.d.ts",
-   "size": 7169,
-   "sha256": "ef6e42e9a2599972a54d5ecd56e32aadf3d7595944a4bef9c2d56ce04a29820c"
+   "size": 8419,
+   "sha256": "1af610c33688883841690b16a724c8a909b07b68dc531f30bd484d5159f67564"
   },
   {
    "path": "server/src/roleplay/vendor/yumina-engine/engine.js",
@@ -6126,8 +6180,8 @@
   },
   {
    "path": "server/src/roleplay/worlds/card-history.ts",
-   "size": 2477,
-   "sha256": "4b7f2d3372e4799a551ebd2dd35348719f9b27ed973616b63275368bd9a46198"
+   "size": 2555,
+   "sha256": "0849f0715ee2b971527aa0a88cd57c827e883cc06d024520611fe7489a7d21d6"
   },
   {
    "path": "server/src/roleplay/worlds/fog-harbor.ts",
@@ -6146,8 +6200,8 @@
   },
   {
    "path": "server/src/roleplay-actions.ts",
-   "size": 24988,
-   "sha256": "7de1818595e9ab60e4277e8cf1499522b1a97506352dcc12f0e917ace2561715"
+   "size": 27189,
+   "sha256": "4a50902fa6a10490a34b57e732f4035872a5adedc6c1b98107cb2ab1100e61e5"
   },
   {
    "path": "server/src/roleplay-added-cards.ts",
@@ -6156,8 +6210,8 @@
   },
   {
    "path": "server/src/roleplay-card-pack.ts",
-   "size": 1078114,
-   "sha256": "7ca66ed875e0306424144d6752c644c65b9836ca0114aded050ba43a7434926c"
+   "size": 1078338,
+   "sha256": "b6ef8a2b27b4b760544ab13574a3ce54fc2aa20dff9d58d6e4a5aa460ce5db16"
   },
   {
    "path": "server/src/roleplay-core.ts",

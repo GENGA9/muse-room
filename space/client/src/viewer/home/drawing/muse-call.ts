@@ -1,5 +1,16 @@
 // @ts-nocheck
-import { LATE_AFTER_MS, type CallRecord, type DrawingHost, type DrawingTask, type GuessRoute, type RoomDrawing, type TaskKind, type UsageMark } from "./contract";
+import {
+  LATE_AFTER_MS,
+  pointsOfStroke,
+  type CallRecord,
+  type DrawingHost,
+  type DrawingTask,
+  type GuessRoute,
+  type MusePicture,
+  type RoomDrawing,
+  type TaskKind,
+  type UsageMark,
+} from "./contract";
 
 const POLL_MS = 700;
 const SLOW_POLL_MS = 2_000;
@@ -15,6 +26,8 @@ export interface CallFacts {
 export type CallState = "waiting" | "answered" | "failed" | "stopped";
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error)).slice(0, 300);
+
+const pointCount = ({ strokes }: MusePicture): number => strokes.reduce((sum, stroke) => sum + pointsOfStroke(stroke).length / 2, 0);
 
 export class MuseCall {
   state: CallState = "waiting";
@@ -98,7 +111,7 @@ export class MuseCall {
     const { task } = this;
     if (task?.status !== "answered") return "";
     if (task.kind === "guess") return (task.guess ?? "").slice(0, 120);
-    return `그림 ${task.pictures.length}장(획 ${task.pictures.map(({ strokes }) => strokes.length).join("·")}개)`;
+    return `그림 ${task.pictures.length}장(획 ${task.pictures.map(({ strokes }) => strokes.length).join("·")}개, 점 ${task.pictures.map(pointCount).join("·")}개)`;
   }
 
   private async follow(ask: () => Promise<DrawingTask>): Promise<void> {

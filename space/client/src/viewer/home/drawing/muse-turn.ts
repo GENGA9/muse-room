@@ -1,6 +1,20 @@
 // @ts-nocheck
-import { DRAW_SECONDS, LETTER_HINT_SECONDS, REVEAL_SECONDS, type DrawingHost, type GuessRecord, type MusePicture, type Outcome, type RoomDrawing } from "./contract";
+import {
+  BLANKS_SECONDS,
+  DRAW_SECONDS,
+  HINT_RETRY_MS,
+  LETTER_SECONDS,
+  revealSeconds,
+  type DrawingHost,
+  type HintStep,
+  type MusePicture,
+  type Outcome,
+  type RoomDrawing,
+  type TurnGuess,
+  type Verdict,
+} from "./contract";
 import type { MuseCall } from "./muse-call";
+import type { WordHint } from "./my-words";
 import { TurnClock } from "./turn-clock";
 
 export type MusePhase = "prepare" | "draw" | "judge" | "done";
@@ -8,22 +22,28 @@ export type MusePhase = "prepare" | "draw" | "judge" | "done";
 export type MuseTurnEvent =
   | { kind: "waiting" }
   | { kind: "began" }
-  | { kind: "wrong"; text: string }
+  | { kind: "wrong"; text: string; near: boolean }
   | { kind: "done" };
 
 export interface MuseTurnHost extends DrawingHost {
+  preparePicture?(picture: MusePicture): Promise<void>;
   onEvent(event: MuseTurnEvent): void;
   onChange(): void;
 }
 
 export class MuseTurn {
   readonly drawer = "muse";
-  readonly guesses: GuessRecord[] = [];
+  readonly guesses: TurnGuess[] = [];
   phase: MusePhase = "prepare";
   outcome: Outcome | null = null;
   notice: string | null = null;
+  letters: string | null = null;
+  private lettersStep: HintStep | null = null;
+  private askedStep: HintStep | null = null;
+  private askLettersAt = 0;
   private readonly clock: TurnClock;
   private checking = 0;
+  private preparing = false;
   private lastTriedMs = 0;
 
   constructor(
@@ -51,13 +71,21 @@ export class MuseTurn {
     return this.clock.running;
   }
 
-  get shown(): number {
-    if (this.phase === "prepare") return 0;
-    return this.phase === "done" ? 1 : Math.min(1, this.clock.elapsedMs / (REVEAL_SECONDS * 1000));
+  get revealMs(): number {
+    return revealSeconds(this.picture?.strokes.length ?? 0) * 1000;
   }
 
-  get letters(): number | null {
-    return this.phase !== "prepare" && this.clock.leftMs <= LETTER_HINT_SECONDS * 1000 ? (this.picture?.letters ?? null) : null;
+  get shown(): number {
+    if (this.phase === "prepare") return 0;
+    return this.phase === "done" ? 1 : Math.min(1, this.clock.elapsedMs / this.revealMs);
+  }
+
+  get wordHint(): WordHint | null {
+    return this.phase === "prepare" ? null : (this.picture?.hint ?? null);
+  }
+
+  get elapsedMs(): number {
+    return this.clock.elapsedMs;
   }
 
   get quietMs(): number {
@@ -90,24 +118,25 @@ export class MuseTurn {
     this.lastTriedMs = at;
     this.notice = null;
     this.checking += 1;
-    let correct: boolean | null = null;
+    let verdict: Verdict | null = null;
     try {
-      correct = await this.port.answer(this.call.facts.taskId, given);
+      verdict = await this.port.answer(this.call.facts.taskId, given);
     } catch {
       this.notice = `‘${given}’을(를) 확인하지 못했어요. 다시 적어 주세요.`;
     } finally {
       this.checking -= 1;
     }
     if (this.isOver) return;
-    if (correct !== null) this.guesses.push({ text: given, correct, accepted: false, at });
-    if (correct) return this.end("hit");
+    if (verdict) this.guesses.push({ text: given, ...verdict, accepted: false, at });
+    if (verdict?.correct) return this.end("hit");
     if (this.clock.leftMs === 0 && this.checking === 0) return this.end("miss");
-    if (correct === false) this.host.onEvent({ kind: "wrong", text: given });
+    if (verdict) this.host.onEvent({ kind: "wrong", text: given, near: verdict.near });
     this.host.onChange();
   }
 
   tick(): void {
-    if (this.phase !== "draw" || this.clock.leftMs > 0) return;
+    if (this.phase !== "draw") return;
+    if (this.clock.leftMs > 0) return this.seekLetters();
     this.clock.pause();
     if (this.checking === 0) return this.end("miss");
     this.phase = "judge";
@@ -121,11 +150,47 @@ export class MuseTurn {
     this.call.stop();
   }
 
+  private get dueStep(): HintStep | null {
+    const { leftMs } = this.clock;
+    if (leftMs <= LETTER_SECONDS * 1000) return "letter";
+    return leftMs <= BLANKS_SECONDS * 1000 ? "blanks" : null;
+  }
+
+  private seekLetters(): void {
+    const step = this.dueStep;
+    if (step === null || step === this.askedStep || this.host.now() < this.askLettersAt) return;
+    this.askedStep = step;
+    this.port.letters(this.call.facts.taskId, step).then(
+      (letters) => {
+        if (this.isOver || this.lettersStep === "letter") return;
+        this.letters = letters;
+        this.lettersStep = step;
+        this.host.onChange();
+      },
+      () => {
+        if (this.askedStep !== step) return;
+        this.askedStep = null;
+        this.askLettersAt = this.host.now() + HINT_RETRY_MS;
+      },
+    );
+  }
+
   private get isOver(): boolean {
     return this.phase === "done";
   }
 
   private begin(): void {
+    if (this.preparing) return;
+    const picture = this.picture;
+    const ready = picture ? this.host.preparePicture?.(picture) : undefined;
+    if (!ready) return this.reveal();
+    this.preparing = true;
+    const reveal = () => this.reveal();
+    void ready.then(reveal, reveal);
+  }
+
+  private reveal(): void {
+    if (this.phase !== "prepare") return;
     this.phase = "draw";
     this.clock.run();
     this.host.onEvent({ kind: "began" });

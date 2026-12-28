@@ -1,6 +1,7 @@
 import type { Effect, EngineValue } from '../vendor/yumina-engine/engine.js';
 import { readBroadcasts, type MarkedKill } from './broadcast';
 import { record } from './data';
+import { deadActionFinder } from './dead-actors';
 import { plainText, wholeNumber } from './plain-text';
 import type { PresentationCharacter } from './presentation';
 import type { ActorSegment } from './reply';
@@ -16,6 +17,7 @@ export const playerNameVariableId = variableIds.player;
 export const survivalLedgerIds = { names: variableIds.names, log: variableIds.log } as const;
 
 const MAX_CAUSE = 160;
+const MAX_UNMATCHED_NAME = 40;
 const MAX_DAY = 9999;
 const MAX_SCORE = 999;
 
@@ -24,6 +26,12 @@ type Variables = Record<string, EngineValue>;
 export interface Kill {
   victim: PresentationCharacter;
   killer: PresentationCharacter | null;
+  cause: string | null;
+  day: number | null;
+}
+
+export interface Death {
+  character: PresentationCharacter;
   cause: string | null;
   day: number | null;
 }
@@ -52,9 +60,24 @@ function deathRecords(variables: Variables): string[] {
   const names = variables[variableIds.names];
   const log = variables[variableIds.log];
   return [
-    ...(typeof names === 'string' ? names.split(/[,，、;；\r\n]+/u) : []),
+    ...(typeof names === 'string' ? [names] : []),
     ...(Array.isArray(log) ? log.flatMap(item => record(item) && typeof item['victim'] === 'string' ? [item['victim']] : []) : []),
   ];
+}
+
+function bareRecordName(text: string): string {
+  return text.replace(/^\s*\d{1,3}\s*[.)]\s*/u, '').replace(/\s*(?:[:：]|\s[-–—]\s).*$/u, '').trim();
+}
+
+function recordedNames(text: string, characterFor: CharacterLookup): string[] {
+  return text.split(/[,，、;；\r\n]+/u).flatMap(piece => {
+    if (characterFor(piece)) return [piece];
+    return piece.split(/[|/]/u).map(part => characterFor(part) ? part : bareRecordName(part)).filter(Boolean);
+  });
+}
+
+function recordedPeople(texts: readonly string[], characterFor: CharacterLookup): PresentationCharacter[] {
+  return texts.flatMap(text => recordedNames(text, characterFor)).flatMap(name => characterFor(name) ?? []);
 }
 
 function playerWithName(player: PresentationCharacter, variables: Variables): PresentationCharacter {
@@ -82,10 +105,7 @@ function addDeaths(
   variables: Variables,
   characterFor: CharacterLookup,
 ): void {
-  for (const name of deathRecords(variables)) {
-    const character = characterFor(name);
-    if (character) deaths.set(character.id, character);
-  }
+  for (const character of recordedPeople(deathRecords(variables), characterFor)) deaths.set(character.id, character);
 }
 
 export function mentionsCharacter(text: string, character: PresentationCharacter): boolean {
@@ -98,14 +118,12 @@ function loggedKills(variables: Variables, characterFor: CharacterLookup): Kill[
   if (!Array.isArray(log)) return [];
   return log.flatMap((item): Kill[] => {
     if (!record(item) || typeof item['victim'] !== 'string') return [];
-    const victim = characterFor(item['victim']);
-    if (!victim) return [];
-    return [{
+    return recordedPeople([item['victim']], characterFor).map(victim => ({
       victim,
       killer: typeof item['killer'] === 'string' ? characterFor(item['killer']) ?? null : null,
       cause: plainText(item['method'], MAX_CAUSE),
       day: wholeNumber(item['day'], 1, MAX_DAY),
-    }];
+    }));
   });
 }
 
@@ -181,6 +199,7 @@ export function survivalState(session: RoleplaySession) {
   if (!students.length) return undefined;
   const deaths = new Map<string, PresentationCharacter>();
   const openingDeaths = new Set<string>();
+  const firstDays = new Map<string, number | null>();
   const kills = new Map<string, Kill>();
   const broadcasts = new Map<number, Broadcast[]>();
   const spokenTexts = new Map<number, string[]>();
@@ -204,6 +223,7 @@ export function survivalState(session: RoleplaySession) {
     addDeaths(deaths, values, characterFor);
     for (const { victim } of marked.values()) deaths.set(victim.id, victim);
     if (turn === opening) for (const id of deaths.keys()) openingDeaths.add(id);
+    for (const id of deaths.keys()) if (!firstDays.has(id)) firstDays.set(id, turn === opening ? null : currentDay(values));
 
     const announced = new Set([...(turn === opening ? [] : logged.keys()), ...marked.keys()].filter(id => !kills.has(id)));
     for (const [id, kill] of [...marked, ...logged]) kills.set(id, completed(kill, kills.get(id)));
@@ -228,20 +248,31 @@ export function survivalState(session: RoleplaySession) {
   });
   const members = [...new Set(listedMembers.length ? listedMembers : students)];
 
+  const lookupFor = (values: Variables) => {
+    const namedPlayer = playerWithName(player, values);
+    return namedPlayer === player ? characterFor : speakerLookup(students, namedPlayer);
+  };
+  const deathsWith = (values: Variables, replyDeaths: ReadonlyMap<string, PresentationCharacter>) => {
+    const allDeaths = new Map([...deaths, ...replyDeaths]);
+    addDeaths(allDeaths, values, lookupFor(values));
+    return allDeaths;
+  };
+  const unmatchedNames = (values: Variables): string[] => {
+    const lookup = lookupFor(values);
+    return [...new Set(deathRecords(values).flatMap(text => recordedNames(text, lookup))
+      .filter(name => !lookup(name)).flatMap(name => plainText(name, MAX_UNMATCHED_NAME) ?? []))];
+  };
   const reconcileWith = (replyDeaths: ReadonlyMap<string, PresentationCharacter>) => (values: Variables) => {
     const reported = values[count.id];
     if (typeof reported !== 'number') return values;
-    const allDeaths = new Map([...deaths, ...replyDeaths]);
-    const namedPlayer = playerWithName(player, values);
-    addDeaths(allDeaths, values, namedPlayer === player ? characterFor : speakerLookup(students, namedPlayer));
-    const survivors = survivorsWith(reported, allDeaths);
+    const survivors = survivorsWith(reported, deathsWith(values, replyDeaths));
     return survivors === reported ? values : { ...values, [count.id]: survivors };
   };
 
   const unrecordedKills = (marked: readonly MarkedDeath[]) => (values: Variables): Effect[] => {
     const loggedIds = new Set(loggedKills(values, characterFor).map(kill => kill.victim.id));
-    const namedIds = new Set(deathRecords({ [variableIds.names]: values[variableIds.names] ?? '' })
-      .flatMap(name => characterFor(name)?.id ?? []));
+    const namedIds = new Set(recordedPeople(deathRecords({ [variableIds.names]: values[variableIds.names] ?? '' }), characterFor)
+      .map(character => character.id));
     return marked.flatMap(({ victim, killer, cause, day }): Effect[] => {
       const effects: Effect[] = [];
       if (!loggedIds.has(victim.id)) {
@@ -264,13 +295,24 @@ export function survivalState(session: RoleplaySession) {
     });
   };
 
+  const total = Math.max(count.max ?? 0, startingCount);
+  const lastValues = session.turns.at(-1)?.checkpoint.variables ?? {};
+  let findDeadActions: ReturnType<typeof deadActionFinder> | undefined;
+
   return {
     countId: count.id,
     ledgerIds: new Set<string>([names.id, log.id]),
+    rosterEntryId,
     deceased,
+    deathRecords: deceased.map((character): Death => {
+      const kill = kills.get(character.id);
+      return { character, cause: kill?.cause ?? null, day: kill?.day ?? firstDays.get(character.id) ?? null };
+    }),
+    living: members.filter(character => !deaths.has(character.id)),
+    unmatchedDeaths: unmatchedNames(lastValues),
+    unnamedDeaths: (survivors: number) => Math.max(0, total - survivors - deaths.size),
     members: [...members, ...students.filter(character => deaths.has(character.id) && !members.includes(character))],
-    total: Math.max(count.max ?? 0, startingCount),
-    deathCount: deaths.size,
+    total,
     kills: Array.from(kills.values(), kill => ({ ...kill, victim: named(kill.victim), killer: kill.killer && named(kill.killer) })),
     broadcastsOf: (turnId: number) => broadcasts.get(turnId) ?? [],
     textsWithoutBroadcasts: (turnId: number) => spokenTexts.get(turnId),
@@ -279,6 +321,21 @@ export function survivalState(session: RoleplaySession) {
     deadSpeaker(speaker: string) {
       const character = characterFor(speaker);
       return character && deaths.has(character.id) ? character : undefined;
+    },
+    deadActions(segment: ActorSegment, seq: number, texts: readonly string[]) {
+      findDeadActions ??= deadActionFinder([
+        ...students.map(character => ({ character, watched: deaths.has(character.id) && character.id !== player.id })),
+        { character: player, watched: false },
+      ]);
+      return findDeadActions({ kind: segment.kind, display: texts[seq] ?? segment.display });
+    },
+    textsWithoutMarks: (segments: readonly ActorSegment[]) => marksIn(segments.map(segment => segment.display), characterFor).texts,
+    deathReport(before: Variables, after: Variables) {
+      const known = new Set(unmatchedNames(before));
+      return {
+        named: deathsWith(after, new Map()).size - deaths.size,
+        unmatched: unmatchedNames(after).filter(name => !known.has(name)),
+      };
     },
     reconcile: reconcileWith(new Map()),
     withReply(segments: readonly ActorSegment[]) {

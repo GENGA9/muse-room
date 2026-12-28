@@ -21,7 +21,7 @@ interface StoryLine {
   text: string;
 }
 
-const MARKER = /\[\s{0,4}(?:kill\s{1,4}broadcast|킬\s{0,4}방송)\s{0,4}\][*_~]{0,3}/iu;
+const MARKER = /[[【［]\s{0,4}(?:kill\s{1,4}broadcast|킬\s{0,4}방송)\s{0,4}[\]】］][*_~]{0,3}/iu;
 const MARKER_DECORATION = /[*_~#>\s]{1,12}$/u;
 const LABELS: Record<FieldName, string> = {
   victim: 'victim|피해자|사망자|희생자',

@@ -47,6 +47,11 @@ import * as schema from "./schema";
 
 export const ROLEPLAY_REPLY_TIMEOUT_MS = 60_000;
 
+const SHORTER_PROMPT_LIMITS = [40_000, 28_000];
+const NAMES_PROMPT_LENGTH = /too (long|large|big)|too many tokens|length|characters|\bchars?\b|context window|\b413\b|길이|글자|너무 (길|깁|큽|커)/iu;
+const UNRELATED_TO_PROMPT_LENGTH =
+  /usage limit|quota|rate.?limit|too many requests|billing|credits?\b|unauthori[sz]ed|unauthenticated|authenticat|authori[sz]ation|forbidden|permission denied|log ?in required|\b(401|403|429)\b|time[ds]? ?out|deadline|ETIMEDOUT|사용량|인증|로그인|권한|시간 ?초과/iu;
+
 const MAX_SEGMENTS = 8;
 const MAX_TEXT = 4000;
 const MAX_VOICE_TEXT = 300;
@@ -204,24 +209,63 @@ async function commitOrExplain(store: SessionStore, current: RoleplaySession, ne
   if (!(await commitSession(store, current, next))) throw new Error(STORY_CHANGED);
 }
 
-async function askMuse(ctx: Ctx, store: SessionStore, pending: RoleplaySession): Promise<RoleplaySession> {
-  let problem: string | null = null;
+async function spawnProblem(ctx: Ctx, pending: RoleplaySession, prompt: string): Promise<string | null> {
   try {
-    const prompt = buildActorPrompt(pending, {
-      latestWorlds: latestWorlds(),
-      cardHistory: CARD_HISTORY,
-      submitInstruction: buildRoleplaySubmitInstruction({
-        sessionId: pending.id,
-        revision: pending.revision,
-        voiceKey: `${pending.id}-${pending.revision}`,
-      }),
-    });
     const result = await ctx.agent.spawnTask(prompt, {
       expectsAction: "roleplaySubmit",
       allowParallel: true,
       dedupeKey: `muse-room-roleplay-${pending.id}-${pending.revision}`,
     });
-    if (!result.ok) problem = result.error ?? "뮤즈를 깨우지 못했습니다.";
+    return result.ok ? null : String(result.error || "뮤즈를 깨우지 못했습니다.");
+  } catch (error) {
+    return errorMessage(error);
+  }
+}
+
+function mayBeRefusedForLength(problem: string): boolean {
+  return NAMES_PROMPT_LENGTH.test(problem) || !UNRELATED_TO_PROMPT_LENGTH.test(problem);
+}
+
+async function isStillWaiting(store: SessionStore, pending: RoleplaySession): Promise<boolean> {
+  const latest = await loadSession(store, pending.id);
+  return latest.revision === pending.revision && latest.pending !== null && latest.problem === null;
+}
+
+async function sendToMuse(ctx: Ctx, store: SessionStore, pending: RoleplaySession): Promise<string | null> {
+  const options = {
+    latestWorlds: latestWorlds(),
+    cardHistory: CARD_HISTORY,
+    submitInstruction: buildRoleplaySubmitInstruction({
+      sessionId: pending.id,
+      revision: pending.revision,
+      voiceKey: `${pending.id}-${pending.revision}`,
+    }),
+  };
+  let prompt = buildActorPrompt(pending, options);
+  let shortened = 0;
+  let problem = await spawnProblem(ctx, pending, prompt);
+  for (const maxChars of SHORTER_PROMPT_LIMITS) {
+    if (problem === null || !mayBeRefusedForLength(problem)) break;
+    if (prompt.length <= maxChars) continue;
+    let shorter: string;
+    try {
+      shorter = buildActorPrompt(pending, { ...options, maxChars });
+    } catch {
+      break;
+    }
+    if (!(await isStillWaiting(store, pending))) break;
+    prompt = shorter;
+    shortened += 1;
+    problem = await spawnProblem(ctx, pending, prompt);
+  }
+  console.warn(`롤플레잉 지시문 ${prompt.length}자, 줄인 횟수 ${shortened}, 전달 ${problem === null ? "성공" : "실패"}`);
+  return problem;
+}
+
+async function askMuse(ctx: Ctx, store: SessionStore, pending: RoleplaySession): Promise<RoleplaySession> {
+  let problem: string | null;
+  try {
+    problem = await sendToMuse(ctx, store, pending);
   } catch (error) {
     problem = errorMessage(error);
   }
@@ -584,7 +628,7 @@ export const roleplayActions = {
 
   roleplaySubmit: defineAction({
     description:
-      "뮤즈 에이전트 전용: 롤플레잉의 한 턴 답을 저장합니다. segments는 kind(narration/speech), speaker, display(한국어), voice(일본어 대사 또는 null), expression, motion을 가지고, 지시문이 속마음을 허락한 이야기에서만 speech에 thought(화면에 가려 두는 한 줄)를 더합니다. status가 invalid이면 저장하지 않았으니 problems를 고쳐 다시 부릅니다. narrateDeadSpeakers로 사망자 대사를 무음의 회상으로 바꿀 수 있습니다.",
+      "뮤즈 에이전트 전용: 롤플레잉의 한 턴 답을 저장합니다. segments는 kind(narration/speech), speaker, display(한국어), voice(일본어 대사 또는 null), expression, motion을 가지고, 지시문이 속마음을 허락한 이야기에서만 speech에 thought(화면에 가려 두는 한 줄)를 더합니다. status가 invalid이면 저장하지 않았으니 problems를 고쳐 다시 부릅니다. narrateDeadSpeakers로 사망자 대사를 무음의 회상으로 바꿀 수 있습니다. deathsChecked는 처음 제출에는 넣지 않고, problems가 사망자를 확인하라고 한 뒤 다시 제출할 때만 true로 넣습니다.",
     request: z.object({
       sessionId: z.string().min(1).max(64),
       revision: z.number().int().min(0),
@@ -594,6 +638,7 @@ export const roleplayActions = {
       summary: z.string().nullable().optional(),
       location: z.string().nullable().optional(),
       narrateDeadSpeakers: z.boolean().optional(),
+      deathsChecked: z.boolean().optional(),
     }),
     response: z.object({
       status: z.enum(["applied", "stale", "invalid", "missing"]),
@@ -615,7 +660,7 @@ export const roleplayActions = {
         return submitResult("invalid", { problems: [errorMessage(error)] });
       }
       const result = applyActorReply(session, {
-        revision: args.revision, reply, now: Date.now(), random: Math.random, narrateDeadSpeakers: args.narrateDeadSpeakers,
+        revision: args.revision, reply, now: Date.now(), random: Math.random, narrateDeadSpeakers: args.narrateDeadSpeakers, deathsChecked: args.deathsChecked,
         latestWorlds: latestWorlds(), cardHistory: CARD_HISTORY,
       });
       if (result.status === "invalid") {

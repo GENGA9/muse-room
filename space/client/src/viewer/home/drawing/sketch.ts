@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { PALETTE } from "./contract";
 import type { Point } from "./strokes";
 
 export interface Pen {
@@ -13,14 +14,7 @@ export interface SketchStroke extends Pen {
 
 type Step = { kind: "stroke"; stroke: SketchStroke } | { kind: "clear" };
 
-export const PEN_COLORS: readonly { name: string; color: string }[] = [
-  { name: "검정", color: "#25304a" },
-  { name: "빨강", color: "#d0384a" },
-  { name: "파랑", color: "#2f6fd0" },
-  { name: "초록", color: "#2f8f56" },
-  { name: "노랑", color: "#e0a800" },
-  { name: "갈색", color: "#8a5a34" },
-];
+export const PEN_COLORS: readonly { name: string; color: string }[] = PALETTE.map(({ label, color }) => ({ name: label, color }));
 export const PEN_WIDTHS: readonly { name: string; width: number }[] = [
   { name: "가늘게", width: 1.2 },
   { name: "보통", width: 2.4 },
@@ -39,7 +33,7 @@ export class Sketch {
   }
 
   get hasInk(): boolean {
-    return this.strokes.some(({ erasing }) => !erasing);
+    return this.strokes.some(({ erasing, color }) => !erasing && color !== PAPER_COLOR);
   }
 
   get canUndo(): boolean {
