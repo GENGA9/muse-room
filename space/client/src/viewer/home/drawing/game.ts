@@ -17,15 +17,29 @@ import { materialForTurn, museVoidsBefore, type MuseMaterial } from "./muse-mate
 import { MuseTurn } from "./muse-turn";
 import { MyTurn } from "./my-turn";
 import { offerWords, planKinds, previousMyKind, type WordKind } from "./my-words";
+import { bestGame, countHits, isMyPosition, moodOf, standingOf, type GameScore, type Standing } from "./score";
 import type { ResultMood, Saying, Situation, Talk } from "./talk";
 
-export type GamePhase = "closed" | "loading" | "start" | "turn" | "turn-end" | "result";
+export { countHits, isMyPosition, MOOD_NAMES, moodOf } from "./score";
+
+export type GamePhase = "closed" | "loading" | "start" | "turn" | "turn-end" | "rest" | "result";
+export type CutScene = "my-turn" | "muse-turn" | "hit" | "miss" | "new-record";
+
+export interface Cut {
+  scene: CutScene;
+  endsAt: number;
+}
+
+export interface Staging {
+  cutMs(scene: CutScene): number;
+}
 
 export interface GameHost extends DrawingHost {
   hasInk(): boolean;
   takePicture(): Picture;
   clearPaper(): void;
   prepareMusePicture?(strokes: readonly Stroke[], material: MuseMaterial): Promise<void>;
+  staging?: Staging;
   onChange(): void;
 }
 
@@ -51,43 +65,21 @@ const LINE_GAP_MS = 2_200;
 const LONG_THINK_MS = 14_000;
 const REMARK_AFTER_MS = 3_200;
 const MIDWAY = ROUNDS_PER_GAME / 2;
-const LEAST_COUNTED = 6;
 const HITS_IN_A_ROW = 3;
 const MISSES_IN_A_ROW = 2;
-const MOODS: readonly { mood: ResultMood; percent: number }[] = [
-  { mood: "in-tune", percent: 90 },
-  { mood: "well-matched", percent: 70 },
-  { mood: "getting-closer", percent: 40 },
-];
-
-export const MOOD_NAMES: Readonly<Record<ResultMood, string>> = {
-  "in-tune": "이심전심",
-  "well-matched": "찰떡 호흡",
-  "getting-closer": "알아 가는 사이",
-  "silly-studio": "엉뚱한 화실",
-  void: "",
-};
+const LEAVABLE: ReadonlySet<GamePhase> = new Set(["turn", "turn-end", "rest", "result"]);
 
 type Judged = Pick<DrawingRound, "outcome">;
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-export const isMyPosition = (position: number): boolean => position % 2 === 1;
-
-export function countHits(rounds: readonly Judged[]): { hits: number; counted: number } {
-  const counted = rounds.filter(({ outcome }) => outcome !== "void");
-  return { hits: counted.filter(({ outcome }) => outcome === "hit").length, counted: counted.length };
-}
-
-export function moodOf(rounds: readonly Judged[]): ResultMood {
+function midwayRemark(rounds: readonly Judged[]): Situation {
   const { hits, counted } = countHits(rounds);
-  if (counted < LEAST_COUNTED) return "void";
-  return MOODS.find(({ percent }) => hits * 100 >= counted * percent)?.mood ?? "silly-studio";
+  return counted > 0 && hits * 2 >= counted ? "midway-many" : "midway-few";
 }
 
 export function remarkAfter(rounds: readonly Judged[]): Situation | null {
-  const { hits, counted } = countHits(rounds);
-  if (rounds.length === MIDWAY && counted > 0) return hits * 2 >= counted ? "midway-many" : "midway-few";
+  if (rounds.length === MIDWAY && countHits(rounds).counted > 0) return midwayRemark(rounds);
   const last = rounds.at(-1)?.outcome;
   if (last === undefined || last === "void") return null;
   const outcomes = rounds.map(({ outcome }) => outcome).filter((outcome) => outcome !== "void");
@@ -139,6 +131,8 @@ export class DrawingGame {
   loadProblem: string | null = null;
   sayings: readonly Saying[] = [];
   history: DrawingRound[] = [];
+  cut: Cut | null = null;
+  standing: Standing | null = null;
   private gameId = "";
   private kinds: (WordKind | null)[] = [];
   private museLists: boolean[] = [];
@@ -182,6 +176,10 @@ export class DrawingGame {
     return moodOf(this.kept.map(({ round }) => round));
   }
 
+  get best(): GameScore | null {
+    return this.loadProblem === null ? bestGame(this.history) : null;
+  }
+
   async open(): Promise<void> {
     if (this.phase !== "closed") return;
     const opening = ++this.opening;
@@ -216,35 +214,46 @@ export class DrawingGame {
     this.prepared?.call.stop();
     this.prepared = null;
     this.turn = null;
+    this.cut = null;
     this.talk.clear();
     this.phase = "closed";
   }
 
   start(): void {
     const opener = this.phase === "result" ? "play-again" : "game-start";
-    this.begin(createId("game"), []);
+    this.begin(createId("game"), [], false);
     this.talk.say(opener);
   }
 
   quit(): void {
-    if (this.phase !== "turn" && this.phase !== "turn-end") return;
+    if (!LEAVABLE.has(this.phase)) return;
+    const isMidway = this.phase !== "result";
     this.close();
     this.host.clearPaper();
-    this.talk.say("quit-midway");
+    if (isMidway) this.talk.say("quit-midway");
     void this.open();
   }
 
   resume(): void {
     const [first] = this.unfinished;
-    if (first) this.begin(first.round.gameId, this.unfinished);
+    if (first) this.begin(first.round.gameId, this.unfinished, true);
   }
 
   next(): void {
-    if (this.phase !== "turn-end" || this.saving || this.saveProblem !== null) return;
+    if (this.cut || this.phase !== "turn-end" || this.saving || this.saveProblem !== null) return;
+    if (this.host.staging && this.kept.length === MIDWAY) return this.rest();
     if (this.kept.length < ROUNDS_PER_GAME) return this.play(this.kept.length + 1);
-    this.phase = "result";
-    this.turn = null;
-    this.sayings = this.talk.result(this.mood);
+    this.finishGame();
+  }
+
+  goOn(): void {
+    if (this.phase === "rest") this.play(this.kept.length + 1);
+  }
+
+  endCut(): void {
+    if (!this.cut) return;
+    this.cut = null;
+    if (this.phase === "turn") this.turn?.release();
     this.host.onChange();
   }
 
@@ -254,6 +263,7 @@ export class DrawingGame {
   }
 
   tick(): void {
+    if (this.cut && this.host.now() >= this.cut.endsAt) this.endCut();
     this.turn?.tick();
     this.talk.tick();
     const turn = this.museTurn;
@@ -267,11 +277,35 @@ export class DrawingGame {
     }
   }
 
-  private begin(gameId: string, kept: KeptRound[]): void {
+  private openCut(scene: CutScene): boolean {
+    const lasts = this.host.staging?.cutMs(scene) ?? 0;
+    this.cut = lasts > 0 ? { scene, endsAt: this.host.now() + lasts } : null;
+    if (this.cut) this.talk.clear();
+    return this.cut !== null;
+  }
+
+  private rest(): void {
+    this.phase = "rest";
+    this.turn = null;
+    this.talk.say(midwayRemark(this.kept.map(({ round }) => round)));
+    this.host.onChange();
+  }
+
+  private finishGame(): void {
+    this.phase = "result";
+    this.turn = null;
+    this.sayings = this.talk.result(this.mood);
+    this.standing = this.loadProblem === null ? standingOf(this.kept.map(({ round }) => round), this.history) : null;
+    if (this.standing?.kind === "new-record" && this.openCut("new-record")) this.talk.say("new-record");
+    this.host.onChange();
+  }
+
+  private begin(gameId: string, kept: KeptRound[], saysWhoseTurn: boolean): void {
     this.gameId = gameId;
     this.kept = [...kept];
     this.unfinished = [];
     this.sayings = [];
+    this.standing = null;
     this.saving = false;
     this.prepared?.call.stop();
     this.prepared = null;
@@ -282,19 +316,22 @@ export class DrawingGame {
     this.museLists = museWordLists(gameId, finishedMuse);
     this.talk.startGame();
     const position = kept.length + 1;
-    this.play(position);
+    this.play(position, saysWhoseTurn);
     if (isMyPosition(position)) this.prepare(position + 1);
   }
 
-  private play(position: number): void {
+  private play(position: number, saysWhoseTurn = true): void {
     this.position = position;
     this.phase = "turn";
     this.saveProblem = null;
     this.linesSaid = 0;
     this.talk.clear();
     this.host.clearPaper();
-    if (isMyPosition(position)) this.playMine();
-    else this.playMuse(position);
+    const scene = isMyPosition(position) ? "my-turn" : "muse-turn";
+    const held = this.openCut(scene);
+    if (held && saysWhoseTurn) this.talk.say(scene);
+    if (isMyPosition(position)) this.playMine(held);
+    else this.playMuse(position, held);
     this.host.onChange();
   }
 
@@ -302,7 +339,7 @@ export class DrawingGame {
     return this.kinds[position - 1] ?? undefined;
   }
 
-  private playMine(): void {
+  private playMine(held: boolean): void {
     const { port, host } = this;
     const recent = this.history.filter(({ drawer }) => drawer === "user").slice(0, RECENT_WORDS).map(({ word }) => word);
     const turn: MyTurn = new MyTurn(port, {
@@ -324,11 +361,11 @@ export class DrawingGame {
           this.talk.sayAfter(4_000, event.near ? "muse-near" : "muse-wrong");
         } else this.finishTurn();
       },
-    }, createId("round"), offerWords(recent, () => host.random(), this.kindAt(this.position)));
+    }, createId("round"), offerWords(recent, () => host.random(), this.kindAt(this.position)), held);
     this.turn = turn;
   }
 
-  private playMuse(position: number): void {
+  private playMuse(position: number, held: boolean): void {
     this.prepare(position);
     const prepared = this.prepared!;
     const { host } = this;
@@ -344,14 +381,12 @@ export class DrawingGame {
       onEvent: (event) => {
         if (turn !== this.turn) return;
         if (event.kind === "waiting") this.talk.say("brush-wait");
-        else if (event.kind === "began") {
-          this.talk.say(position === ROUNDS_PER_GAME ? "last-turn" : "brush-up");
-          this.prepare(position + 2);
-        }
+        else if (event.kind === "ready") this.prepare(position + 2);
+        else if (event.kind === "began") this.talk.say(position === ROUNDS_PER_GAME ? "last-turn" : "brush-up");
         else if (event.kind === "wrong") this.talk.say(event.near ? "my-near" : "my-wrong");
         else this.finishTurn();
       },
-    }, prepared.roundId, prepared.call);
+    }, prepared.roundId, prepared.call, held);
     prepared.turn = turn;
     this.turn = turn;
     turn.start();
@@ -390,8 +425,13 @@ export class DrawingGame {
     const { turn } = this;
     if (!turn || turn.outcome === null) return;
     this.phase = "turn-end";
-    if (turn.outcome === "void") this.talk.say("skipped");
-    else if (turn instanceof MyTurn) this.sayMyEnd(turn);
+    if (turn.outcome === "void") {
+      this.cut = null;
+      this.talk.say("skipped");
+    } else {
+      this.openCut(turn.outcome);
+      if (turn instanceof MyTurn) this.sayMyEnd(turn);
+    }
     if (turn instanceof MuseTurn) this.prepare(this.position + 2);
     this.pendingSave = this.save();
   }
@@ -404,6 +444,7 @@ export class DrawingGame {
   }
 
   private remark(): void {
+    if (this.host.staging && this.kept.length === MIDWAY) return;
     const situation = remarkAfter(this.kept.map(({ round }) => round));
     if (situation) this.talk.sayAfter(REMARK_AFTER_MS, situation);
   }

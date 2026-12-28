@@ -4,7 +4,7 @@ import type { ExpressionName } from "../../expressions";
 import { icon } from "../icons";
 import { Bust, type BustSource } from "./bust";
 import { ROUNDS_PER_GAME, type DrawingHost, type DrawingRound, type RoomDrawing, type UsageMark } from "./contract";
-import { callsAhead, countHits, DrawingGame, MOOD_NAMES, type KeptRound } from "./game";
+import { callsAhead, countHits, DrawingGame, MOOD_NAMES, type Cut, type CutScene, type KeptRound } from "./game";
 import type { MuseCall } from "./muse-call";
 import type { MuseTurn } from "./muse-turn";
 import type { MyTurn } from "./my-turn";
@@ -12,15 +12,22 @@ import { HINT_NAMES, LEVEL_NAMES, type WordHint } from "./my-words";
 import { materialForTurn, museVoidsBefore, type MuseMaterial } from "./muse-material";
 import { finishMusePicture, paintMusePicture, prepareMusePicture } from "./muse-paint";
 import { PEN_COLORS, PEN_WIDTHS } from "./sketch";
+import { button, group, setText } from "./dom-parts";
+import { PictureShelf, SceneArt, sceneMotionPreference } from "./scene-art";
+import type { SceneFiles, SceneName } from "./scenes";
 import { SketchPad } from "./sketch-pad";
+import { Stage } from "./stage";
+import { CutScreen, RestScreen, TitleScreen } from "./stage-screens";
 import { Talk } from "./talk";
 import { TestPanel } from "./test-panel";
 import { DRAWING_GAME_TITLE } from "./title";
 import "./drawing.css";
+import "./stage.css";
 
 export interface DrawingPanelOptions {
   port: RoomDrawing;
   bust(): BustSource;
+  scenes?(): SceneFiles | null;
   speaker(): string;
   usage(): UsageMark | null;
   isPhone(): boolean;
@@ -30,7 +37,7 @@ export interface DrawingPanelOptions {
   random?(): number;
 }
 
-type View = "loading" | "start" | "choose" | "draw" | "wait" | "writing" | "prepare" | "answer" | "turn-end" | "result" | "history" | "test";
+type View = "loading" | "start" | "cut" | "choose" | "draw" | "wait" | "writing" | "prepare" | "answer" | "turn-end" | "rest" | "result" | "history" | "test";
 
 const TICK_MS = 50;
 const PAUSE_MS = 9_000;
@@ -39,20 +46,15 @@ const CARD_SIDE = 360;
 const CLOSE_UP_SIDE = 900;
 const SHORT_HEIGHT = 480;
 const TRIES_SHOWN = 4;
+const GREETING = "같이 그려 볼까요? 번갈아 그리고 맞혀요.";
+const CUT_MS: Readonly<Record<CutScene, number>> = { "my-turn": 1_400, "muse-turn": 1_400, hit: 1_700, miss: 1_700, "new-record": 4_800 };
+const TURN_SCENES: readonly CutScene[] = ["my-turn", "muse-turn", "hit", "miss"];
+const STAGED: ReadonlySet<View> = new Set(["loading", "start", "cut", "rest"]);
+const STANDING_NAMES = { first: "첫 기록", "new-record": "신기록", "below-best": "" } as const;
 
 const OUTCOME_NAMES = { hit: "맞힘", miss: "못 맞힘", void: "빼고 셈" } as const;
 
 const secondsUp = (ms: number): number => Math.ceil(ms / 1000);
-
-function setText(element: HTMLElement, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
-}
-
-function button(textContent: string, className: string, onPress: () => void): HTMLButtonElement {
-  const element = createElement("button", { type: "button", className, textContent });
-  element.addEventListener("click", onPress);
-  return element;
-}
 
 const isDrawnByUser = ({ picture }: KeptRound): boolean => picture.data !== null && picture.mime !== null;
 
@@ -83,12 +85,6 @@ function letterCells(letters: string, initials: string | null): HTMLElement[] {
 
 const drawnBy = ({ drawer }: KeptRound["round"]): string => (drawer === "user" ? "내 그림" : "뮤즈 그림");
 
-function group(className: string, ...children: HTMLElement[]): HTMLDivElement {
-  const element = createElement("div", { className });
-  element.append(...children);
-  return element;
-}
-
 export class DrawingPanel {
   readonly element = createElement("div", { className: "drawing" });
   private readonly bust: Bust;
@@ -101,8 +97,8 @@ export class DrawingPanel {
   private readonly place = createElement("b", { className: "drawing-place" });
   private readonly topic = createElement("span", { className: "drawing-topic" });
   private readonly time = createElement("time", { className: "drawing-time" });
-  private readonly quiet = button("말수 줄이기", "drawing-chip", () => this.toggleQuiet());
-  private readonly testButton = button("연결 시험", "drawing-chip", () => this.openTests());
+  private readonly quiet = button("말수 줄이기", "drawing-chip drawing-quiet", () => this.toggleQuiet());
+  private readonly testButton = button("연결 시험", "drawing-chip drawing-connection", () => this.openTests());
 
   private readonly museCanvas = createElement("canvas", { className: "drawing-paper", ariaLabel: "뮤즈의 그림" });
   private readonly veil = createElement("p", { className: "drawing-veil" });
@@ -117,6 +113,7 @@ export class DrawingPanel {
 
   private readonly hints = createElement("div", { className: "drawing-hints" });
   private readonly guess = createElement("p", { className: "drawing-guess" });
+  private readonly badge = createElement("b", { className: "drawing-badge", hidden: true });
   private readonly status = createElement("p", { className: "drawing-status" });
   private readonly detail = createElement("p", { className: "drawing-note" });
   private readonly colors = group("drawing-colors");
@@ -130,8 +127,6 @@ export class DrawingPanel {
   private readonly answer = createElement("form", { className: "drawing-answer" });
   private readonly input = createElement("input", { type: "text", maxLength: 60, autocomplete: "off", enterKeyHint: "send", placeholder: "무엇일까요?", ariaLabel: "답 적기" });
   private readonly tries = createElement("p", { className: "drawing-tries" });
-  private readonly startGame = button("시작하기", "drawing-main-button", () => this.game.start());
-  private readonly resume = button("이어서 하기", "drawing-main-button", () => this.game.resume());
   private readonly erased = button("지웠어요", "drawing-main-button", () => this.game.myTurn?.endErasing());
   private readonly notWriting = button("글자가 아니에요", "secondary", () => this.game.myTurn?.denyWriting());
   private readonly again = button("다시 묻기", "secondary", () => this.stuckTurn()?.askAgain());
@@ -140,7 +135,7 @@ export class DrawingPanel {
   private readonly next = button("다음 차례", "drawing-main-button", () => this.game.next());
   private readonly replay = button("다시 하기", "drawing-main-button", () => this.game.start());
 
-  private readonly historyButton = button("지난 기록", "secondary", () => this.openHistory());
+  private readonly historyButton = button("지난 그림 보기", "secondary", () => this.openHistory());
   private readonly historyBack = button("돌아가기", "secondary", () => this.closeHistory());
   private readonly historySelect = createElement("select", { className: "drawing-history", ariaLabel: "지난 판 선택" });
   private readonly historyGames = new Map<string, DrawingRound[]>();
@@ -151,10 +146,28 @@ export class DrawingPanel {
 
   private readonly quit = button("그만두기", "secondary", () => this.leaveGame());
 
+  private readonly shelf = new PictureShelf();
+  private readonly stage: Stage;
+  private readonly title = new TitleScreen({
+    start: () => this.game.start(),
+    resume: () => this.game.resume(),
+    openHistory: () => this.openHistory(),
+  });
+  private readonly cutScreen = new CutScreen(() => this.game.endCut());
+  private readonly restScreen = new RestScreen({ goOn: () => this.game.goOn(), quit: () => this.leaveGame() });
+  private readonly muse = group("drawing-muse");
+  private readonly endingArt: SceneArt;
+
   private topicOf: MyTurn["word"] = null;
   private hintsOf = "";
   private view: View = "loading";
+  private shownCut: Cut | null = null;
   private timer: number | undefined;
+  private motionPreference: MediaQueryList | undefined;
+  private readonly changeMotion = (event: MediaQueryListEvent): void => {
+    if (event.matches) this.stage.clearVideos();
+    else this.fetchPicturesAhead();
+  };
   private testing = false;
   private paintRequest: number | undefined;
   private paintedShare = -1;
@@ -175,7 +188,16 @@ export class DrawingPanel {
       random: options.random ?? Math.random,
       usage: options.usage,
     };
+    const files = () => options.scenes?.() ?? null;
     this.bust = new Bust(options.bust);
+    this.stage = new Stage({ bust: options.bust, files, shelf: this.shelf });
+    this.endingArt = new SceneArt({
+      files,
+      shelf: this.shelf,
+      onChange: (picture) => {
+        this.muse.dataset.art = picture?.kind ?? "none";
+      },
+    });
     this.talk = new Talk({ now: host.now, random: host.random, show: ({ expression, text }) => this.speak(expression, text) });
     this.pad = new SketchPad({
       onTouchStroke: (active) => {
@@ -195,6 +217,7 @@ export class DrawingPanel {
       takePicture: () => this.pad.picture(),
       clearPaper: () => this.pad.reset(),
       prepareMusePicture,
+      staging: { cutMs: (scene) => CUT_MS[scene] },
       onChange: () => this.render(),
     }, this.talk);
     this.tests = new TestPanel(options.port, host, () => this.closeTests());
@@ -208,16 +231,22 @@ export class DrawingPanel {
   open(): void {
     window.clearInterval(this.timer);
     this.timer = window.setInterval(() => this.tick(), TICK_MS);
+    this.motionPreference ??= sceneMotionPreference();
+    this.motionPreference?.addEventListener("change", this.changeMotion);
     this.resized.observe(this.element);
     this.resized.observe(this.board);
-    void this.bust.show("smile");
-    setText(this.line, "같이 그려 볼까요? 번갈아 그리고 맞혀요.");
+    this.resized.observe(this.stage.element);
+    this.stage.observeArt(this.resized);
+    this.resized.observe(this.endingArt.element);
+    this.speak("smile", GREETING);
     void this.game.open();
   }
 
   close(): void {
     window.clearInterval(this.timer);
     this.timer = undefined;
+    this.motionPreference?.removeEventListener("change", this.changeMotion);
+    this.motionPreference = undefined;
     this.resized.disconnect();
     this.tests.stop();
     this.testing = false;
@@ -229,6 +258,8 @@ export class DrawingPanel {
     this.game.close();
     this.pad.reset();
     this.render();
+    this.stage.clearVideos();
+    this.shelf.clear();
   }
 
   dispose(): void {
@@ -275,20 +306,25 @@ export class DrawingPanel {
     });
 
     this.historySelect.addEventListener("change", () => void this.loadHistoryGame(this.historySelect.value));
-    const buttons = group("drawing-row drawing-buttons", this.startGame, this.resume, this.finish, this.erased, this.notWriting, this.again, this.skip, this.saveAgain, this.next, this.replay, this.historyButton, this.historySelect, this.historyBack, this.quit);
-    const deck = group("drawing-deck", group("drawing-info", this.hints, this.guess, this.status, this.detail), this.words, this.tools, this.tries, this.answer, buttons);
-    const muse = group("drawing-muse", this.bust.element, this.talkBox);
+    const buttons = group("drawing-row drawing-buttons", this.finish, this.erased, this.notWriting, this.again, this.skip, this.saveAgain, this.next, this.replay, this.historyButton, this.historySelect, this.historyBack, this.quit);
+    const deck = group("drawing-deck", group("drawing-info", this.hints, this.guess, this.badge, this.status, this.detail), this.words, this.tools, this.tries, this.answer, buttons);
+    this.muse.append(this.endingArt.element, this.bust.element, this.talkBox);
     this.closeUp.addEventListener("click", () => this.showCloseUp(null));
-    this.body.append(this.board, this.cards, muse, deck, this.closeUp);
-    this.element.append(bar, this.body, this.tests.element);
+    this.body.append(this.board, this.cards, this.muse, deck, this.closeUp);
+    this.element.append(bar, this.body, this.stage.element, this.tests.element);
+  }
+
+  private get isOpen(): boolean {
+    return this.timer !== undefined;
   }
 
   private get currentView(): View {
     if (this.testing) return "test";
     if (this.historyGames.size) return "history";
     const { game } = this;
+    if (game.cut) return "cut";
     if (game.phase === "closed" || game.phase === "loading") return "loading";
-    if (game.phase === "start" || game.phase === "turn-end" || game.phase === "result") return game.phase;
+    if (game.phase !== "turn") return game.phase;
     const mine = game.myTurn;
     if (mine) return mine.phase === "done" ? "turn-end" : mine.phase;
     return game.museTurn?.phase === "prepare" ? "prepare" : "answer";
@@ -313,12 +349,13 @@ export class DrawingPanel {
     this.element.dataset.view = view;
     const { game } = this;
     const mine = game.myTurn;
-    const isTurn = game.phase === "turn" || game.phase === "turn-end";
+    const isStaged = STAGED.has(view);
     setText(this.speaker, this.options.speaker());
-    setText(this.place, isTurn ? `${game.position} / ${ROUNDS_PER_GAME} · ${mine ? "내 차례" : "뮤즈 차례"}` : DRAWING_GAME_TITLE);
+    setText(this.place, this.placeText(view));
     this.renderTopic(view === "choose" ? null : (mine?.word ?? null));
     this.testButton.hidden = !["start", "result", "turn-end"].includes(view);
-    this.board.hidden = view === "result" || view === "history" || view === "test";
+    this.body.hidden = isStaged;
+    this.board.hidden = isStaged || view === "result" || view === "history" || view === "test";
     this.cards.hidden = view !== "result" && view !== "history";
     this.tests.element.hidden = view !== "test";
     this.pad.canvas.hidden = game.museTurn !== null;
@@ -339,6 +376,10 @@ export class DrawingPanel {
     this.renderStatus();
     this.paintMuse();
     this.prepareThumbnails();
+    if (view === "start" && before !== "start" && before !== "loading") this.stage.clearVideos();
+    this.renderStage();
+    this.endingArt.show(view === "result" && game.mood !== "void" ? game.mood : null);
+    this.fetchPicturesAhead();
     if (view !== before && !this.board.hidden) this.layOut();
     if (view === "choose" && before !== "choose") this.lastSketchAt = this.host.now();
     if (view === "draw" && before === "choose") this.lastSketchAt = this.host.now();
@@ -347,6 +388,70 @@ export class DrawingPanel {
       if (!this.options.isPhone()) this.input.focus({ preventScroll: true });
     }
     if (view !== "answer" && before === "answer") this.input.blur();
+  }
+
+  private placeText(view: View): string {
+    const { game } = this;
+    if (game.phase === "turn" || game.phase === "turn-end") return `${game.position} / ${ROUNDS_PER_GAME} · ${game.myTurn ? "내 차례" : "뮤즈 차례"}`;
+    return STAGED.has(view) ? "" : DRAWING_GAME_TITLE;
+  }
+
+  private renderStage(): void {
+    const { game, currentView: view } = this;
+    const { cut } = game;
+    const isNewCut = cut !== null && cut !== this.shownCut;
+    this.shownCut = cut;
+    if (!this.isOpen || !STAGED.has(view)) return this.stage.hide();
+    const speaker = this.options.speaker();
+    if (view === "cut" && cut) {
+      this.cutScreen.render({ scene: cut.scene, note: this.cutNote(cut.scene), speaker, line: this.talk.latest });
+      this.stage.show(cut.scene, this.cutScreen.element);
+      if (isNewCut && !this.options.isPhone()) this.cutScreen.element.focus({ preventScroll: true });
+    } else if (view === "rest") {
+      this.restScreen.render({ ...countHits(game.kept.map(({ round }) => round)), speaker, line: this.talk.latest });
+      this.stage.show("rest", this.restScreen.element);
+    } else {
+      this.renderTitle(speaker);
+      this.stage.show("title", this.title.element);
+    }
+  }
+
+  private renderTitle(speaker: string): void {
+    const { game } = this;
+    const finished = game.unfinished.map(({ round }) => round);
+    this.title.render({
+      isLoading: game.phase !== "start",
+      problem: game.loadProblem,
+      best: game.best,
+      unfinished: finished.length ? { finished: finished.length, hits: countHits(finished).hits } : null,
+      calls: callsAhead(finished.length),
+      hasHistory: game.history.length > 0,
+      speaker,
+      line: this.line.textContent,
+    });
+  }
+
+  private cutNote(scene: CutScene): string {
+    const { game } = this;
+    if (scene === "new-record") return `${countHits(game.kept.map(({ round }) => round)).hits}/${ROUNDS_PER_GAME}`;
+    if (game.phase === "turn") return `${game.position} / ${ROUNDS_PER_GAME}`;
+    const word = game.myTurn?.word?.word ?? game.savedTurn?.round.word;
+    return word ? `제시어: ${word}` : "";
+  }
+
+  private fetchPicturesAhead(): void {
+    const { game, view } = this;
+    if (!this.isOpen) return;
+    const next: SceneName[] = [];
+    if (view === "start") next.push("my-turn");
+    else if (game.cut && game.phase === "turn") next.push(...TURN_SCENES);
+    else if (view === "turn-end" && game.kept.length === ROUNDS_PER_GAME / 2) next.push("rest");
+    else if (view === "turn-end" && game.kept.length === ROUNDS_PER_GAME && game.mood !== "void") next.push(game.mood, "new-record");
+    this.stage.preload(next);
+    if (game.phase === "turn") {
+      this.stage.prepareVideo("hit");
+      if (game.position === ROUNDS_PER_GAME) this.stage.prepareVideo("new-record");
+    }
   }
 
   private renderWords(turn: MyTurn | null): void {
@@ -401,19 +506,16 @@ export class DrawingPanel {
     const { game } = this;
     const mine = game.myTurn;
     const isOver = view === "turn-end";
-    this.startGame.hidden = view !== "start";
-    this.startGame.textContent = game.unfinished.length ? "새로 시작하기" : "시작하기";
-    this.startGame.className = game.unfinished.length ? "secondary" : "drawing-main-button";
-    this.resume.hidden = view !== "start" || game.unfinished.length === 0;
     this.erased.hidden = view !== "writing" || !mine?.canDraw;
     this.notWriting.hidden = view !== "writing";
     this.saveAgain.hidden = !isOver || game.saveProblem === null;
     this.next.hidden = !isOver || game.saving || game.saveProblem !== null;
-    this.next.textContent = game.kept.length < ROUNDS_PER_GAME ? "다음 차례" : "결과 보기";
+    this.next.textContent = game.kept.length === ROUNDS_PER_GAME ? "결과 보기" : game.kept.length === ROUNDS_PER_GAME / 2 ? "잠깐 쉬기" : "다음 차례";
     this.replay.hidden = view !== "result";
-    this.historyButton.hidden = (view !== "start" && view !== "result") || !game.history.length;
+    this.historyButton.hidden = view !== "result" || !game.history.length;
     this.historySelect.hidden = this.historyBack.hidden = view !== "history";
     this.quit.hidden = !["choose", "prepare", "turn-end", "result"].includes(view);
+    this.quit.textContent = view === "result" ? "처음으로" : "그만두기";
   }
 
   private renderTools(): void {
@@ -461,9 +563,11 @@ export class DrawingPanel {
     const { status, detail } = this.statusText(view, call);
     setText(this.status, status);
     setText(this.detail, detail);
+    setText(this.badge, view === "result" && game.standing ? STANDING_NAMES[game.standing.kind] : "");
+    this.badge.hidden = this.badge.textContent === "";
     this.status.hidden = status === "";
     this.detail.hidden = detail === "";
-    const veil = view === "wait" || view === "prepare" ? this.waitText(call) : view === "choose" ? "그릴 것을 골라 주세요" : view === "start" ? DRAWING_GAME_TITLE : "";
+    const veil = view === "wait" || view === "prepare" ? this.waitText(call) : view === "choose" ? "그릴 것을 골라 주세요" : "";
     setText(this.veil, veil);
     this.veil.hidden = veil === "";
     const muse = game.museTurn;
@@ -485,8 +589,6 @@ export class DrawingPanel {
     const { game } = this;
     const waited = call ? `${Math.floor(call.waitedMs / 1000)}초째` : "";
     if (call?.state === "failed") return { status: "뮤즈가 답하지 못했어요.", detail: call.problem ?? "" };
-    if (view === "loading") return { status: "준비하고 있어요.", detail: "" };
-    if (view === "start") return this.startText();
     if (view === "choose") return { status: "둘 중 하나를 골라 주세요. 안 고르시면 방이 골라요.", detail: "" };
     if (view === "writing") {
       const canErase = game.myTurn?.canDraw ?? false;
@@ -512,19 +614,17 @@ export class DrawingPanel {
     if (view === "result") {
       const { hits, counted } = countHits(game.kept.map(({ round }) => round));
       const name = MOOD_NAMES[game.mood];
-      return { status: `${counted}번 중 ${hits}번 맞힘${name ? ` · ${name}` : ""}`, detail: counted < game.kept.length ? `답이 오지 않은 ${game.kept.length - counted}번은 빼고 셌어요.` : "" };
+      const skipped = counted < game.kept.length ? [`답이 오지 않은 ${game.kept.length - counted}번은 빼고 셌어요.`] : [];
+      return { status: `${counted}번 중 ${hits}번 맞힘${name ? ` · ${name}` : ""}`, detail: [...skipped, ...this.standingText()].join(" ") };
     }
     return { status: "", detail: "" };
   }
 
-  private startText(): { status: string; detail: string } {
-    const { game } = this;
-    const finished = game.unfinished.map(({ round }) => round);
-    const { least, most } = callsAhead(finished.length);
-    const calls = `${finished.length ? "이어서 하면 뮤즈를" : "한 판에 뮤즈를"} ${least}~${most}번 불러요. 자동으로 다시 묻는 횟수도 포함해요.`;
-    if (game.loadProblem !== null) return { status: "지난 기록을 읽지 못했어요. 그래도 시작할 수 있어요.", detail: game.loadProblem };
-    if (finished.length) return { status: `${finished.length}번째 차례까지 해 두셨어요(${countHits(finished).hits}번 맞힘).`, detail: calls };
-    return { status: "다섯 번씩 번갈아 그리고, 서로 무엇을 그렸는지 맞혀요.", detail: calls };
+  private standingText(): string[] {
+    const { standing } = this.game;
+    if (!standing?.previous) return [];
+    const score = `${standing.previous.hits}/${ROUNDS_PER_GAME}`;
+    return [standing.kind === "new-record" ? `지난 최고 기록은 ${score}이었어요.` : `최고 기록은 ${score}이에요.`];
   }
 
   private answerText(): { status: string; detail: string } {
@@ -550,8 +650,8 @@ export class DrawingPanel {
   }
 
   private leaveGame(): void {
-    if (this.game.phase === "result") this.options.onExit();
-    else this.game.quit();
+    if (this.game.phase === "result") this.speak("smile", GREETING);
+    this.game.quit();
   }
 
   private openHistory(): void {
@@ -682,6 +782,12 @@ export class DrawingPanel {
 
   private speak(expression: ExpressionName, text: string | null): void {
     void this.bust.show(expression);
+    void this.stage.bust.show(expression);
+    this.showLine(text);
+    if (this.isOpen && STAGED.has(this.view)) this.renderStage();
+  }
+
+  private showLine(text: string | null): void {
     if (text === null || text === this.line.textContent) return;
     this.line.textContent = text;
     this.line.getAnimations?.().forEach((animation) => animation.cancel());
@@ -724,6 +830,8 @@ export class DrawingPanel {
     const { clientWidth, clientHeight } = this.element;
     this.element.toggleAttribute("data-short", clientHeight > 0 && clientHeight < SHORT_HEIGHT);
     this.element.toggleAttribute("data-narrow", clientWidth > 0 && clientWidth < 640);
+    this.stage.layOut();
+    this.endingArt.layOut();
     const side = Math.floor(Math.min(this.board.clientWidth, this.board.clientHeight));
     if (side <= 0) return;
     this.sheet.style.width = this.sheet.style.height = `${side}px`;

@@ -530,6 +530,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
     ? new DrawingPanel({
         port: transport.drawing,
         bust: drawingBust(transport, () => wardrobe?.figure?.entry ?? null),
+        scenes: () => (wardrobe?.figure || wardrobe?.expected ? null : transport.drawingArt ?? null),
         speaker: () => shownName,
         usage: latestAutoUsage,
         isPhone,

@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "c949401",
- "builtAt": "2026-12-28T07:52:16.155Z",
+ "source": "1a623fd",
+ "builtAt": "2026-12-28T12:13:51.800Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -82,6 +82,14 @@
   "client/src/art/backgrounds/professor-office.webp",
   "client/src/art/backgrounds/summer-beach.webp",
   "client/src/art/backgrounds/swing-playground.webp",
+  "client/src/art/drawing/celebrate.webp",
+  "client/src/art/drawing/hit.mp4",
+  "client/src/art/drawing/prone.webp",
+  "client/src/art/drawing/record.mp4",
+  "client/src/art/drawing/sit.webp",
+  "client/src/art/drawing/stand.webp",
+  "client/src/art/drawing/title.mp4",
+  "client/src/art/drawing/title.webp",
   "client/src/art/music/campus-beach.m4a",
   "client/src/art/music/campus-home.m4a",
   "client/src/art/music/campus-library.m4a",
@@ -693,6 +701,7 @@
   "client/src/art/portraits/poison-yaginuma-rin-smile.webp",
   "client/src/art/portraits/poison-yaginuma-rin-surprised-nameplate-b.webp",
   "client/src/art/portraits/poison-yaginuma-rin-surprised.webp",
+  "client/src/drawing-art.ts",
   "client/src/emotion-voice.ts",
   "client/src/line-voice.ts",
   "client/src/media-types.d.ts",
@@ -760,6 +769,7 @@
   "client/src/viewer/home/drawing/call-report.ts",
   "client/src/viewer/home/drawing/connection-test.ts",
   "client/src/viewer/home/drawing/contract.ts",
+  "client/src/viewer/home/drawing/dom-parts.ts",
   "client/src/viewer/home/drawing/drawing-lines.json",
   "client/src/viewer/home/drawing/drawing.css",
   "client/src/viewer/home/drawing/game.ts",
@@ -775,8 +785,15 @@
   "client/src/viewer/home/drawing/new-words.ts",
   "client/src/viewer/home/drawing/paint.ts",
   "client/src/viewer/home/drawing/panel.ts",
+  "client/src/viewer/home/drawing/scene-art.ts",
+  "client/src/viewer/home/drawing/scenes.json",
+  "client/src/viewer/home/drawing/scenes.ts",
+  "client/src/viewer/home/drawing/score.ts",
   "client/src/viewer/home/drawing/sketch-pad.ts",
   "client/src/viewer/home/drawing/sketch.ts",
+  "client/src/viewer/home/drawing/stage-screens.ts",
+  "client/src/viewer/home/drawing/stage.css",
+  "client/src/viewer/home/drawing/stage.ts",
   "client/src/viewer/home/drawing/stroke-geometry.ts",
   "client/src/viewer/home/drawing/strokes.ts",
   "client/src/viewer/home/drawing/talk.ts",
@@ -1073,8 +1090,8 @@
   },
   {
    "path": "client/src/App.tsx",
-   "size": 2345,
-   "sha256": "ddc85219bcf31abe25492ce19c3351f2c30430ac125d1eb0a556f0ffdc8652a5"
+   "size": 2407,
+   "sha256": "1096f20c88a2ff7c1656952d8525e807346f02d68859d1aa2c14aa0efb6927c5"
   },
   {
    "path": "client/src/art/backgrounds/adventurers-guild.webp",
@@ -1450,6 +1467,46 @@
    "path": "client/src/art/backgrounds/swing-playground.webp",
    "size": 849182,
    "sha256": "e53407a9739ffde9af32d0080d1af691b68b48327190b0a8ce378bafc8ae3100"
+  },
+  {
+   "path": "client/src/art/drawing/celebrate.webp",
+   "size": 689376,
+   "sha256": "e610072e8ecf0e17ab819cd96bd6827e2c28b98d754cbbf83c0290fe111130c9"
+  },
+  {
+   "path": "client/src/art/drawing/hit.mp4",
+   "size": 5793148,
+   "sha256": "8deb59c6d0fa6b8778a5615448babe9d3ee9f657a24711728a3b7ce6ee5e9bc6"
+  },
+  {
+   "path": "client/src/art/drawing/prone.webp",
+   "size": 4139578,
+   "sha256": "7d98ce98a8466871eadef9f76bd7d09fef33c87806e374bea9642c519e45bcf6"
+  },
+  {
+   "path": "client/src/art/drawing/record.mp4",
+   "size": 5959384,
+   "sha256": "4a568cbf502d078c973e7a26911a6cc39f182a49fa6f914ae497f51e2ef98009"
+  },
+  {
+   "path": "client/src/art/drawing/sit.webp",
+   "size": 4082510,
+   "sha256": "570cd72c98654eff6a72bd9e7024978b08165ea91be2b7dd87a773c204d1a7bc"
+  },
+  {
+   "path": "client/src/art/drawing/stand.webp",
+   "size": 545074,
+   "sha256": "cfed7aa8cb960ad124f1a153b2ca37ae96e43d80cb7bb41f86e176296932292c"
+  },
+  {
+   "path": "client/src/art/drawing/title.mp4",
+   "size": 3190715,
+   "sha256": "9d73a06f3135291e0b0bef59b045f5d9ae74337befdbdda8020c8c7afd4dcb53"
+  },
+  {
+   "path": "client/src/art/drawing/title.webp",
+   "size": 4151278,
+   "sha256": "245069137d6bd04de9617d685a69a0b6ecb77e2c5be1e91eda591418354d02a7"
   },
   {
    "path": "client/src/art/music/campus-beach.m4a",
@@ -4507,6 +4564,11 @@
    "sha256": "6ae697623da35dc6abb5a094d5e3ade3c239108751c51bc4e55768644954f85d"
   },
   {
+   "path": "client/src/drawing-art.ts",
+   "size": 662,
+   "sha256": "1cb5bb3f1191e912c6738ed62ebb3aebb80989aa8058a67b62503411015418e1"
+  },
+  {
    "path": "client/src/emotion-voice.ts",
    "size": 103,
    "sha256": "77400e09926248d138c9e88d7e2363607ba6fcb7b674b5124a2d7dab4b9d3c05"
@@ -4842,9 +4904,14 @@
    "sha256": "2c368a6c7f3a12e1d8d9d2758791e3f559b7e75c71c77004922170591bb3dae9"
   },
   {
+   "path": "client/src/viewer/home/drawing/dom-parts.ts",
+   "size": 784,
+   "sha256": "151194f9139c2f2044b942ad7ffa5b8617c720e44e00e91c1d4b266782d97467"
+  },
+  {
    "path": "client/src/viewer/home/drawing/drawing-lines.json",
-   "size": 16910,
-   "sha256": "e5edefa9116445a0a4008bfe6e4071975a3b5a0cf194c5c81c6786b3a25ce998"
+   "size": 17905,
+   "sha256": "3230b3cde8c7e73cd2bdc763c5e04c4e8f4edb2f86897dca5aa6cee1bd62da58"
   },
   {
    "path": "client/src/viewer/home/drawing/drawing.css",
@@ -4853,8 +4920,8 @@
   },
   {
    "path": "client/src/viewer/home/drawing/game.ts",
-   "size": 16287,
-   "sha256": "9aaff268e252f8c4eeff5fa7ce96d707c57786bb337fe3142f2e2f34ca2065d6"
+   "size": 17680,
+   "sha256": "cd0d3fb9515c932a524e7ae4a85ac3038a5b1f936c6c6eb56980e5c4d6c941d4"
   },
   {
    "path": "client/src/viewer/home/drawing/initials.ts",
@@ -4888,13 +4955,13 @@
   },
   {
    "path": "client/src/viewer/home/drawing/muse-turn.ts",
-   "size": 5939,
-   "sha256": "f575650226f815123534ea7eb095e9a26b8f919e1f13072354b1e3775fb44272"
+   "size": 6465,
+   "sha256": "92b2da6f446de834c2a989c5c9ccf48518f8e52e3e95aad4b4ae34af3d210567"
   },
   {
    "path": "client/src/viewer/home/drawing/my-turn.ts",
-   "size": 7270,
-   "sha256": "37aa504a6591c623a30dff643916142a84fc43f8377ee1709bb0a4a861f0a261"
+   "size": 7463,
+   "sha256": "5ddd6d7c6fb6f0a61dd09364e91116cff0f5889347dde946c97b8a4c26dc7d2d"
   },
   {
    "path": "client/src/viewer/home/drawing/my-words.ts",
@@ -4913,8 +4980,28 @@
   },
   {
    "path": "client/src/viewer/home/drawing/panel.ts",
-   "size": 35955,
-   "sha256": "0c757cfe257f67b27a55ea720678a6e0d8c59cccae670842b0e7ffc6cc9ca140"
+   "size": 40306,
+   "sha256": "17f609923382ea083f7b55fbed8bd49a085732e41e451de52149d887215dffe0"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/scene-art.ts",
+   "size": 6437,
+   "sha256": "6531a68405cae0cd3e846793771aebbfdc243f8e8e5a753e776101c88c57dfe2"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/scenes.json",
+   "size": 1035,
+   "sha256": "1b5547d17f363538bc09e44d55c8b5fae0df79f85ab4e2057d7e4c651b91c639"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/scenes.ts",
+   "size": 2485,
+   "sha256": "b18d96be84fe847e599018baa8314cbc1e999993f0eee385e7ade663b3ae018d"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/score.ts",
+   "size": 3352,
+   "sha256": "e214cccbf95516a35799e4fb5d1a6f7acf2eeb7b74597dc68196d640308ce80b"
   },
   {
    "path": "client/src/viewer/home/drawing/sketch-pad.ts",
@@ -4925,6 +5012,21 @@
    "path": "client/src/viewer/home/drawing/sketch.ts",
    "size": 1807,
    "sha256": "919e191616414d75b316198a6733f5f49c77e26b678e17f33d2077f5748e822a"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/stage-screens.ts",
+   "size": 6942,
+   "sha256": "303cd4feed79a5667bb3a7e392cc5fe4481d7a338618fc21d531b85c841c6b12"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/stage.css",
+   "size": 17235,
+   "sha256": "d23f531c8d65f8fbcd027c383087f9f031ba5e623c3e36d34659cc1a5927ba74"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/stage.ts",
+   "size": 1803,
+   "sha256": "815711a6f4616bea7a49ec15f7c0591e35af159252a7b24441182b235dfd8599"
   },
   {
    "path": "client/src/viewer/home/drawing/stroke-geometry.ts",
@@ -4938,8 +5040,8 @@
   },
   {
    "path": "client/src/viewer/home/drawing/talk.ts",
-   "size": 4292,
-   "sha256": "70729137136515c1556800d20a67b6065e0bc49324e17a7bb65096c02cbce408"
+   "size": 4422,
+   "sha256": "961706beeff0bb05ed23be74a9784e8ea6d659765a006a427ca0f847e3be815b"
   },
   {
    "path": "client/src/viewer/home/drawing/test-panel.ts",
@@ -5068,8 +5170,8 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 43195,
-   "sha256": "8da6376c341fc6be0268416f2dc4b912a6826b4df4820ca049ce9145c6a43871"
+   "size": 43297,
+   "sha256": "b01f4d861392ee0f3f3731fce884fda96606aac4327d52cf268f63cb2ee36c6d"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -5193,8 +5295,8 @@
   },
   {
    "path": "client/src/viewer/home/room-transport.ts",
-   "size": 4827,
-   "sha256": "c3ad88539442c204bf926d3a34fa2f59d19a8a3b6d938e0a00e9889a0da1479d"
+   "size": 4915,
+   "sha256": "355434e35b0b04924a871689cb95433be1326a05b8018feda805d7da68b7518e"
   },
   {
    "path": "client/src/viewer/home/room-visits.ts",
@@ -5273,8 +5375,8 @@
   },
   {
    "path": "client/src/viewer/home/space-transport.ts",
-   "size": 48982,
-   "sha256": "7d1c8a4926d4a8ee9174fa4e004c4315c1134d142f91e870b0129e4a76a75227"
+   "size": 49132,
+   "sha256": "088b8c0c64b099d21d5a714d37406f5c00bafdcf8246fb340aceae8f6acafd25"
   },
   {
    "path": "client/src/viewer/home/stage-status.ts",
@@ -5828,8 +5930,8 @@
   },
   {
    "path": "INSTALL-PROMPT.txt",
-   "size": 5240,
-   "sha256": "6224179319a308cdde67f32147a5981b9bdb2c8094b6d55464608c36851bc1cc"
+   "size": 5334,
+   "sha256": "65bc3403e359d7e46be3f5ac9848324ed81851f1a660f90f64f05c2a67810ebe"
   },
   {
    "path": "package.json",

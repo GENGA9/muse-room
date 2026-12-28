@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { api } from "./api";
+import { drawingArt } from "./drawing-art";
 import { emotionVoice } from "./emotion-voice";
 import { lineVoice } from "./line-voice";
 import { roleplayArt } from "./roleplay-art";
@@ -30,6 +31,7 @@ export function App() {
     const transport = createSpaceTransport(watchUsageReadings(api as unknown as SpaceActionApi), {
       sceneEntries: sceneMedia,
       roleplayArt,
+      drawingArt,
       lineVoice,
       emotionVoice,
     });

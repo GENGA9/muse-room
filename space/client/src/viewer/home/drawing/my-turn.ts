@@ -46,7 +46,7 @@ export class MyTurn {
   lastPicture: Picture | null = null;
   word: OfferedWord | null = null;
   private readonly clock: TurnClock;
-  private readonly chooseBy: number;
+  private chooseBy: number | null;
   private eraseBy = 0;
   private sendWhenAnswered = false;
   private writingDenied = false;
@@ -57,9 +57,10 @@ export class MyTurn {
     private readonly host: MyTurnHost,
     readonly roundId: string,
     readonly options: readonly OfferedWord[],
+    held = false,
   ) {
     this.clock = new TurnClock(DRAW_SECONDS * 1000, host.now);
-    this.chooseBy = host.now() + CHOOSE_SECONDS * 1000;
+    this.chooseBy = held ? null : host.now() + CHOOSE_SECONDS * 1000;
   }
 
   get leftMs(): number {
@@ -67,7 +68,7 @@ export class MyTurn {
   }
 
   get chooseLeftMs(): number {
-    return Math.max(0, this.chooseBy - this.host.now());
+    return this.chooseBy === null ? CHOOSE_SECONDS * 1000 : Math.max(0, this.chooseBy - this.host.now());
   }
 
   get eraseLeftMs(): number {
@@ -91,8 +92,12 @@ export class MyTurn {
     return last && (last.state === "waiting" || last.state === "failed") ? last : null;
   }
 
+  release(): void {
+    this.chooseBy ??= this.host.now() + CHOOSE_SECONDS * 1000;
+  }
+
   choose(word: OfferedWord): void {
-    if (this.phase !== "choose") return;
+    if (this.phase !== "choose" || this.chooseBy === null) return;
     this.word = word;
     this.phase = "draw";
     this.clock.run();

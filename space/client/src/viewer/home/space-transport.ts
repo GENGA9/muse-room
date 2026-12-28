@@ -12,6 +12,7 @@ import { browserPage, ReplyWatcher, restartWait, withinRequestLimit, type ReplyP
 import type { ReplyActivity } from "./reply-activity";
 import type { RoomLabels, RoomReplyNotice, RoomRoutines, RoomTransport, RoutineState } from "./room-transport";
 import type { RoleplayArtFiles } from "../roleplay/art";
+import type { SceneFiles } from "./drawing/scenes";
 import { HOME_SCENE_KEY, requestedScene, type SceneCatalog, type SceneSource } from "./scene-choice";
 import { EMOTION_FOLDER, EMOTION_KINDS } from "./emotion-sounds";
 import { VOICE_FOLDER } from "./home-lines";
@@ -104,6 +105,7 @@ export interface SpaceTransportOptions {
   lineVoice?: LineVoiceFiles;
   emotionVoice?: LineVoiceFiles;
   roleplayArt?: RoleplayArtFiles;
+  drawingArt?: SceneFiles;
   homeSleepMinutes?: number;
   replyTimeoutMs?: number;
   replyWatchLimitMs?: number;
@@ -1040,6 +1042,7 @@ export function createSpaceTransport(api: SpaceActionApi, options: SpaceTranspor
     routines,
     ...(roleplay ? { roleplay } : {}),
     ...(api.drawingRounds ? { drawing: createSpaceDrawing(api as SpaceDrawingActions) } : {}),
+    ...(options.drawingArt ? { drawingArt: options.drawingArt } : {}),
     registerDynamicApps: false,
     showFullscreenButton: true,
     ...(maids ? { maids } : {}),

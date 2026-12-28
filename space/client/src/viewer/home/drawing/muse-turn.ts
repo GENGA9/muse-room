@@ -20,6 +20,7 @@ export type MusePhase = "prepare" | "draw" | "judge" | "done";
 
 export type MuseTurnEvent =
   | { kind: "waiting" }
+  | { kind: "ready" }
   | { kind: "began" }
   | { kind: "wrong"; text: string; near: boolean }
   | { kind: "done" };
@@ -44,6 +45,7 @@ export class MuseTurn {
   private readonly clock: TurnClock;
   private checking = 0;
   private preparing = false;
+  private ready = false;
   private lastTriedMs = 0;
 
   constructor(
@@ -51,6 +53,7 @@ export class MuseTurn {
     private readonly host: MuseTurnHost,
     readonly roundId: string,
     readonly call: MuseCall,
+    private held = false,
   ) {
     this.clock = new TurnClock(DRAW_SECONDS * 1000, host.now);
   }
@@ -94,8 +97,16 @@ export class MuseTurn {
 
   start(): void {
     if (this.call.state === "answered") return this.begin();
-    this.host.onEvent({ kind: "waiting" });
+    if (!this.held) this.host.onEvent({ kind: "waiting" });
     this.host.onChange();
+  }
+
+  release(): void {
+    if (!this.held) return;
+    this.held = false;
+    if (this.phase !== "prepare") return;
+    if (this.ready) this.reveal();
+    else if (this.call.state !== "answered") this.host.onEvent({ kind: "waiting" });
   }
 
   callChanged(): void {
@@ -184,17 +195,23 @@ export class MuseTurn {
   }
 
   private begin(): void {
-    if (this.preparing) return;
+    if (this.preparing || this.ready) return;
     const picture = this.picture;
-    const ready = picture ? this.host.preparePicture?.(picture) : undefined;
-    if (!ready) return this.reveal();
+    const painting = picture ? this.host.preparePicture?.(picture) : undefined;
+    if (!painting) return this.becomeReady();
     this.preparing = true;
-    const reveal = () => this.reveal();
-    void ready.then(reveal, reveal);
+    const becomeReady = () => this.becomeReady();
+    void painting.then(becomeReady, becomeReady);
+  }
+
+  private becomeReady(): void {
+    if (this.phase !== "prepare" || this.ready) return;
+    this.ready = true;
+    this.host.onEvent({ kind: "ready" });
+    if (!this.held) this.reveal();
   }
 
   private reveal(): void {
-    if (this.phase !== "prepare") return;
     this.initials = this.picture?.initials ?? null;
     this.letters = this.initials;
     this.phase = "draw";

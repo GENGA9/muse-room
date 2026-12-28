@@ -27,7 +27,7 @@ const TABLE: Table = lineData.situations;
 const RESULTS = lineData.results as Readonly<Record<ResultMood, readonly (readonly Saying[])[]>>;
 const SMALL_TALK_GAP_MS = 9_000;
 const SLOT = /\{(정답|추측)(?:\|([^|}]*)\|([^|}]*))?\}/g;
-const ALWAYS_SAID: ReadonlySet<Situation> = new Set(["muse-guess", "muse-hit", "muse-missed", "saw-writing", "skipped", "my-hit", "my-missed", "my-wrong", "my-near", "muse-near", "muse-nearly", "quit-midway"]);
+const ALWAYS_SAID: ReadonlySet<Situation> = new Set(["muse-guess", "muse-hit", "muse-missed", "saw-writing", "skipped", "my-hit", "my-missed", "my-wrong", "my-near", "muse-near", "muse-nearly", "quit-midway", "midway-many", "midway-few", "new-record"]);
 
 function endsWithConsonant(word: string): boolean {
   const last = word.charCodeAt(word.length - 1);
@@ -53,6 +53,7 @@ export function allTableLines(): string[] {
 
 export class Talk {
   quiet = false;
+  latest: string | null = null;
   private readonly used = new Set<string>();
   private lastAt = -Infinity;
   private small: { situation: Situation; own: string | null; gapMs: number } | null = null;
@@ -68,6 +69,7 @@ export class Talk {
   clear(): void {
     this.small = null;
     this.next = null;
+    this.latest = null;
   }
 
   say(situation: Situation, slots: Slots = {}, own: string | null = null): void {
@@ -112,7 +114,8 @@ export class Talk {
     if (chosen === undefined) return this.face(situation);
     this.lastAt = this.host.now();
     if (typeof chosen !== "string") this.used.add(chosen.line);
-    this.host.show({ expression: this.expressionOf(situation), text: typeof chosen === "string" ? chosen : chosen.text });
+    this.latest = typeof chosen === "string" ? chosen : chosen.text;
+    this.host.show({ expression: this.expressionOf(situation), text: this.latest });
   }
 
   private face(situation: Situation): void {
