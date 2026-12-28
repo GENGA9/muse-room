@@ -1,6 +1,6 @@
 // @ts-nocheck
 import {
-  APPROVALS_PER_GAME,
+  AUTO_ATTEMPTS,
   createId,
   MOST_SENDS,
   ROUNDS_PER_GAME,
@@ -16,7 +16,7 @@ import { MuseCall } from "./muse-call";
 import { materialForTurn, museVoidsBefore, type MuseMaterial } from "./muse-material";
 import { MuseTurn } from "./muse-turn";
 import { MyTurn } from "./my-turn";
-import { MY_WORDS, offerWords, planKinds, type WordKind } from "./my-words";
+import { offerWords, planKinds, previousMyKind, type WordKind } from "./my-words";
 import type { ResultMood, Saying, Situation, Talk } from "./talk";
 
 export type GamePhase = "closed" | "loading" | "start" | "turn" | "turn-end" | "result";
@@ -97,7 +97,21 @@ export function remarkAfter(rounds: readonly Judged[]): Situation | null {
 }
 
 const finishedKind = ({ drawer, word, kind }: DrawingRound): WordKind | null =>
-  drawer === "muse" ? kind : (MY_WORDS.find((entry) => entry.word === word)?.kind ?? null);
+  drawer === "muse" ? kind : previousMyKind(word);
+
+export function museWordLists(gameId: string, finished: readonly (boolean | null)[]): boolean[] {
+  const startsNew = parseInt(gameId.slice(-1), 16) % 2 === 0;
+  const plan = Array.from({ length: ROUNDS_PER_GAME / 2 }, (_, index) => (index % 2 === 0) === startsNew);
+  const played = finished.map((isNew, index) => isNew ?? plan[index]!);
+  const left = plan.slice(played.length);
+  let newLeft = Math.max(0, plan.filter(Boolean).length - played.filter(Boolean).length);
+  const next = left.map((preferNew, index) => {
+    const useNew = newLeft > 0 && (preferNew || newLeft >= left.length - index);
+    if (useNew) newLeft -= 1;
+    return useNew;
+  });
+  return [...played, ...next];
+}
 
 export function kindsLeft(plan: readonly WordKind[], finished: readonly (WordKind | null)[]): WordKind[] {
   const left = [...plan];
@@ -111,7 +125,7 @@ export function kindsLeft(plan: readonly WordKind[], finished: readonly (WordKin
 export function callsAhead(finished: number): { least: number; most: number } {
   const positions = Array.from({ length: ROUNDS_PER_GAME - finished }, (_, index) => finished + index + 1);
   const mine = positions.filter(isMyPosition).length;
-  return { least: positions.length, most: positions.length + mine * (MOST_SENDS - 1) };
+  return { least: positions.length, most: (positions.length + mine * (MOST_SENDS - 1)) * AUTO_ATTEMPTS };
 }
 
 export class DrawingGame {
@@ -127,12 +141,11 @@ export class DrawingGame {
   history: DrawingRound[] = [];
   private gameId = "";
   private kinds: (WordKind | null)[] = [];
+  private museLists: boolean[] = [];
   private prepared: PreparedMuse | null = null;
-  private approvals = 0;
   private opening = 0;
   private pendingSave: Promise<void> | null = null;
   private linesSaid = 0;
-  private unsavedApproval: number | null = null;
 
   constructor(
     private readonly port: RoomDrawing,
@@ -235,23 +248,9 @@ export class DrawingGame {
     this.host.onChange();
   }
 
-  approve(): void {
-    const turn = this.myTurn;
-    const index = turn?.approvable ?? null;
-    if (!turn || index === null) return;
-    const wasOver = turn.phase === "done";
-    if (wasOver && (this.saving || this.saveProblem !== null)) return;
-    this.approvals += 1;
-    turn.approve(index);
-    if (!wasOver) return;
-    this.talk.say("muse-hit", { 정답: turn.word?.word ?? null }, turn.hitLine);
-    this.pendingSave = this.keepApproval(turn, index);
-  }
-
   retrySave(): void {
     if (this.saving || this.saveProblem === null) return;
-    const turn = this.myTurn;
-    this.pendingSave = turn && this.unsavedApproval !== null ? this.keepApproval(turn, this.unsavedApproval) : this.save();
+    this.pendingSave = this.save();
   }
 
   tick(): void {
@@ -272,14 +271,15 @@ export class DrawingGame {
     this.gameId = gameId;
     this.kept = [...kept];
     this.unfinished = [];
-    this.approvals = kept.flatMap(({ round }) => round.guesses).filter(({ accepted }) => accepted).length;
     this.sayings = [];
     this.saving = false;
     this.prepared?.call.stop();
     this.prepared = null;
-    this.unsavedApproval = null;
     const finished = kept.map(({ round }) => finishedKind(round));
     this.kinds = [...finished, ...kindsLeft(planKinds(() => this.host.random()), finished)];
+    const finishedMuse = kept.filter(({ round }) => round.drawer === "muse")
+      .map(({ round }) => round.word === "" ? null : round.kind === null);
+    this.museLists = museWordLists(gameId, finishedMuse);
     this.talk.startGame();
     const position = kept.length + 1;
     this.play(position);
@@ -324,7 +324,7 @@ export class DrawingGame {
           this.talk.sayAfter(4_000, event.near ? "muse-near" : "muse-wrong");
         } else this.finishTurn();
       },
-    }, createId("round"), offerWords(recent, () => host.random(), this.kindAt(this.position)), APPROVALS_PER_GAME - this.approvals);
+    }, createId("round"), offerWords(recent, () => host.random(), this.kindAt(this.position)));
     this.turn = turn;
   }
 
@@ -362,6 +362,7 @@ export class DrawingGame {
     const roundId = createId("round");
     const taskId = createId("task");
     const kind = this.kindAt(position);
+    const newList = this.museLists[position / 2 - 1];
     const prepared: PreparedMuse = {
       position,
       roundId,
@@ -369,8 +370,10 @@ export class DrawingGame {
       call: new MuseCall(
         this.port,
         this.host,
-        { taskId, kind: "pictures", sequence: 1 },
-        () => this.port.askPictures({ taskId, roundId, count: 1, ...(kind ? { kinds: [kind] } : {}) }),
+        { taskId, kind: "pictures", sequence: 1, route: "inference" },
+        (route, attempt) => this.port.askPictures({
+          taskId, roundId, count: 1, route, attempt, ...(kind ? { kinds: [kind] } : {}), ...(newList ? { wordList: "new" } : {}),
+        }),
         (call) => {
           const picture = call.task?.pictures[0];
           if (!prepared.turn && call.state === "answered" && picture) {
@@ -451,26 +454,4 @@ export class DrawingGame {
     this.host.onChange();
   }
 
-  private async keepApproval(turn: MyTurn, index: number): Promise<void> {
-    const kept = this.kept.find(({ round }) => round.id === turn.roundId);
-    if (!kept) return;
-    this.saving = true;
-    this.saveProblem = null;
-    this.unsavedApproval = index;
-    this.host.onChange();
-    let problem: string | null = null;
-    try {
-      kept.round = await this.port.accept(turn.roundId, index);
-    } catch (error) {
-      problem = messageOf(error);
-    }
-    if (turn !== this.turn) return;
-    if (problem === null) {
-      this.unsavedApproval = null;
-      this.remark();
-    }
-    this.saveProblem = problem;
-    this.saving = false;
-    this.host.onChange();
-  }
 }

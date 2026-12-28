@@ -3,6 +3,7 @@ import { paintedStroke, PAPER, type Stroke } from "./contract.js";
 import { paintStrokePicture } from "./paint.js";
 import { clamp, colorNamed, distance, INK_WIDTH, interpolatePoint, mix, polygon } from "./stroke-geometry.js";
 import { lengthsOf, pathHead, samePoint, smoothStroke, type Point } from "./strokes.js";
+import { DRAWING_GAME_TITLE } from "./title";
 
 export interface DrawingLook {
   spacing: number;
@@ -563,7 +564,7 @@ interface Prepared {
 const onOneLine = (error: unknown): string => String(error).replaceAll(/\s+/g, " ");
 
 function warnPlain(error: unknown): void {
-  console.warn(`화실: 손그림을 그리지 못해 단순한 획으로 보여 줘요. ${onOneLine(error)}`);
+  console.warn(`${DRAWING_GAME_TITLE}: 손그림을 그리지 못해 단순한 획으로 보여 줘요. ${onOneLine(error)}`);
 }
 
 function countFailedPaint(prepared: Prepared, error: unknown): void {
@@ -653,7 +654,7 @@ export function createMusePainter(look: DrawingLook) {
       canvas.getContext("2d", { willReadFrequently: true });
       paintStrokePicture(canvas, strokes, shown);
     } catch (error) {
-      console.warn(`화실: 단순한 획으로도 그리지 못했어요. ${onOneLine(error)}`);
+      console.warn(`${DRAWING_GAME_TITLE}: 단순한 획으로도 그리지 못했어요. ${onOneLine(error)}`);
     }
   }
 

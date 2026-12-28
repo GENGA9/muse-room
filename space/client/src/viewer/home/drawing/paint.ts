@@ -3,7 +3,9 @@ import { paintedStroke, PAPER, type Picture, type Stroke } from "./contract.js";
 import { headOfPath, layerShares, smoothStroke, type Point } from "./strokes.js";
 
 import { colorNamed, INK_WIDTH } from "./stroke-geometry.js";
-const SENT_SIDE = 640;
+const SENT_SIDE = 480;
+const PREVIEW_SIDE = 48;
+const BRAILLE_POINTS = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [0, 3], [1, 3]] as const;
 const MOST_SENT_CHARS = 780_000;
 const JPEG_QUALITIES = [0.9, 0.7, 0.5];
 
@@ -75,15 +77,39 @@ export function paintStrokePicture(canvas: HTMLCanvasElement, strokes: readonly 
   });
 }
 
+function inkPreview(canvas: HTMLCanvasElement): string | undefined {
+  const sample = document.createElement("canvas");
+  sample.width = sample.height = PREVIEW_SIDE;
+  const context = sample.getContext("2d");
+  if (!context) return undefined;
+  context.drawImage(canvas, 0, 0, PREVIEW_SIDE, PREVIEW_SIDE);
+  const { data } = context.getImageData(0, 0, PREVIEW_SIDE, PREVIEW_SIDE);
+  const rows: string[] = [];
+  for (let y = 0; y < PREVIEW_SIDE; y += 4) {
+    let row = "";
+    for (let x = 0; x < PREVIEW_SIDE; x += 2) {
+      let dots = 0;
+      for (const [bit, [dx, dy]] of BRAILLE_POINTS.entries()) {
+        const pixel = ((y + dy) * PREVIEW_SIDE + x + dx) * 4;
+        if (Math.min(data[pixel]!, data[pixel + 1]!, data[pixel + 2]!) < 240) dots |= 1 << bit;
+      }
+      row += String.fromCodePoint(0x2800 + dots);
+    }
+    rows.push(row);
+  }
+  return rows.join("\n");
+}
+
 export function pictureOf(paint: (canvas: HTMLCanvasElement) => void): Picture {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SENT_SIDE;
   paint(canvas);
+  const preview = inkPreview(canvas);
   const png = canvas.toDataURL("image/png");
-  if (png.length <= MOST_SENT_CHARS) return { mime: "image/png", data: png.slice(png.indexOf(",") + 1) };
+  if (png.length <= MOST_SENT_CHARS) return { mime: "image/png", data: png.slice(png.indexOf(",") + 1), ...(preview && { preview }) };
   for (const quality of JPEG_QUALITIES) {
     const jpeg = canvas.toDataURL("image/jpeg", quality);
-    if (jpeg.length <= MOST_SENT_CHARS) return { mime: "image/jpeg", data: jpeg.slice(jpeg.indexOf(",") + 1) };
+    if (jpeg.length <= MOST_SENT_CHARS) return { mime: "image/jpeg", data: jpeg.slice(jpeg.indexOf(",") + 1), ...(preview && { preview }) };
   }
   throw new Error("그림이 너무 커서 보낼 수 없어요.");
 }

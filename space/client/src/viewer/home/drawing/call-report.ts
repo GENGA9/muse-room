@@ -28,13 +28,16 @@ export function middleAndSlowest(calls: readonly Pick<CallRecord, "status" | "ms
 
 export function describeCall(call: ReportedCall): string {
   const parts = [
-    `${call.title} · ${call.kind === "guess" ? ROUTE_NAMES[call.route] : "그림 부탁"}`,
+    `${call.title} · ${ROUTE_NAMES[call.route]}`,
     `${STATUS_NAMES[call.status]} ${seconds(call.ms)}`,
     ...(call.openedMs === null ? [] : [`그림 열기까지 ${seconds(call.openedMs)}`]),
     ...(call.answer ? [`답: ${call.answer}`] : []),
     ...(call.matches === null ? [] : [call.matches ? "맞음" : "틀림"]),
     ...(call.attempts > 1 ? [`${call.attempts}번 물음`] : []),
     ...(call.problem ? [`오류: ${call.problem}`] : []),
+    ...(call.stages ?? []).map(({ attempt, route, status, ms, problem, lateMs }) =>
+      `${attempt}차 ${ROUTE_NAMES[route]} ${STATUS_NAMES[status]} ${seconds(ms)}${problem ? ` (${problem})` : ""}${lateMs === undefined ? "" : ` · 늦게 도착 ${seconds(lateMs)}`}`,
+    ),
     `사용량 ${usageText(call.usedBefore, call.usedBeforeAt)} → ${usageText(call.usedAfter, call.usedAfterAt)}`,
   ];
   return parts.join(" | ");

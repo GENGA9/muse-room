@@ -58,7 +58,7 @@ export class TestPanel {
     this.element.append(
       createElement("h3", { textContent: "연결 시험" }),
       createElement("p", {
-        textContent: `뮤즈를 모두 ${TEST_PLAN.total}번 부릅니다. ${TEST_PLAN.wakes}번은 깨워서 부탁하고, ${TEST_PLAN.direct}번은 그림을 바로 보여 줍니다. 깨워서 맞히는 ${TEST_PICTURES.length}번은 뮤즈가 그림을 여는 데 한 번씩 더 씁니다. 사용량이 줄어드니 필요할 때만 시작해 주세요.`,
+        textContent: `뮤즈를 모두 ${TEST_PLAN.total}번 부릅니다. ${TEST_PLAN.wakes}번은 깨워서 부탁하고, ${TEST_PLAN.direct}번은 바로 추론에 부탁합니다. 추측과 그림을 두 방식으로 각각 한 번씩 요청해요. 깨워서 맞히는 ${TEST_PICTURES.length}번은 뮤즈가 그림을 여는 데 한 번씩 더 씁니다. 사용량이 줄어드니 필요할 때만 시작해 주세요.`,
       }),
       createElement("p", { className: "drawing-note", textContent: `정해 둔 선 그림 ${TEST_PICTURES.length}장을 두 가지 방법으로 맞히게 하고, 뮤즈에게 그림을 한 장, 두 장, 석 장씩 맡깁니다. 하나씩 차례로 해서 몇 분 넘게 걸릴 수 있습니다.` }),
       controls,
@@ -105,11 +105,11 @@ export class TestPanel {
       ...test.drawn.map((picture) => {
         const known = this.thumbnails.get(picture);
         if (known) return known;
-        const { strokes, word } = picture;
+        const { strokes } = picture;
         const figure = createElement("figure");
         const canvas = createElement("canvas", { width: THUMB_SIDE, height: THUMB_SIDE });
         void finishMusePicture(canvas, strokes);
-        figure.append(canvas, createElement("figcaption", { textContent: word ?? "" }));
+        figure.append(canvas);
         this.thumbnails.set(picture, figure);
         return figure;
       }),

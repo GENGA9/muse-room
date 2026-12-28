@@ -73,6 +73,7 @@ import { SMALL_DEVICE_PATIENCE, Welcome, WELCOME_CLIP } from "./welcome";
 import { WindowDesk } from "./window-desk";
 import { windowCues } from "./window-cues";
 import { clearPlacement, type ScreenRect } from "./window-placement";
+import { DRAWING_GAME_TITLE } from "./drawing/title";
 import "./home.css";
 import "./window-motion.css";
 
@@ -535,7 +536,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
         onExit: () => desk.close("drawing"),
       })
     : null;
-  if (drawingPanel) menu.register({ id: "drawing", title: "뮤즈의 화실", icon: "drawing", order: 2 });
+  if (drawingPanel) menu.register({ id: "drawing", title: DRAWING_GAME_TITLE, icon: "drawing", order: 2 });
   const introduce = (name: string, portrait?: string) => {
     if (name === shownName && portrait === shownPortrait) return;
     shownName = name;
@@ -796,7 +797,7 @@ export async function bootHomeRoom(transport: RoomTransport & SaveNoticeSource):
       ...(drawingPanel
         ? [{
             id: "drawing",
-            title: "뮤즈의 화실",
+            title: DRAWING_GAME_TITLE,
             content: drawingPanel.element,
             firstSpot: { x: 0.5, y: 0.4 },
             fillsScreen: isPhone,

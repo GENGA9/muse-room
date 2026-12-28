@@ -1,6 +1,5 @@
 // @ts-nocheck
 import {
-  BLANKS_SECONDS,
   DRAW_SECONDS,
   HINT_RETRY_MS,
   LETTER_SECONDS,
@@ -38,6 +37,7 @@ export class MuseTurn {
   outcome: Outcome | null = null;
   notice: string | null = null;
   letters: string | null = null;
+  initials: string | null = null;
   private lettersStep: HintStep | null = null;
   private askedStep: HintStep | null = null;
   private askLettersAt = 0;
@@ -153,26 +153,30 @@ export class MuseTurn {
   private get dueStep(): HintStep | null {
     const { leftMs } = this.clock;
     if (leftMs <= LETTER_SECONDS * 1000) return "letter";
-    return leftMs <= BLANKS_SECONDS * 1000 ? "blanks" : null;
+    return this.initials === null ? "initials" : null;
   }
 
   private seekLetters(): void {
     const step = this.dueStep;
-    if (step === null || step === this.askedStep || this.host.now() < this.askLettersAt) return;
+    if (step === null || step === this.askedStep || step === this.lettersStep || this.host.now() < this.askLettersAt) return;
     this.askedStep = step;
     this.port.letters(this.call.facts.taskId, step).then(
       (letters) => {
         if (this.isOver || this.lettersStep === "letter") return;
+        if (!letters.trim()) return this.retryLetters(step);
+        if (step === "initials") this.initials = letters;
         this.letters = letters;
         this.lettersStep = step;
         this.host.onChange();
       },
-      () => {
-        if (this.askedStep !== step) return;
-        this.askedStep = null;
-        this.askLettersAt = this.host.now() + HINT_RETRY_MS;
-      },
+      () => this.retryLetters(step),
     );
+  }
+
+  private retryLetters(step: HintStep): void {
+    if (this.askedStep !== step || this.isOver) return;
+    this.askedStep = null;
+    this.askLettersAt = this.host.now() + HINT_RETRY_MS;
   }
 
   private get isOver(): boolean {
@@ -191,8 +195,11 @@ export class MuseTurn {
 
   private reveal(): void {
     if (this.phase !== "prepare") return;
+    this.initials = this.picture?.initials ?? null;
+    this.letters = this.initials;
     this.phase = "draw";
     this.clock.run();
+    this.seekLetters();
     this.host.onEvent({ kind: "began" });
     this.host.onChange();
   }

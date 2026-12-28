@@ -7,14 +7,16 @@ import {
   FIRST_SEND_SECONDS,
   MOST_SENDS,
   type DrawingHost,
+  type GuessRoute,
   type Outcome,
   type Picture,
   type RoomDrawing,
   type TurnGuess,
 } from "./contract";
+import { initialsOf } from "./initials";
 import { isNearAnswer, isSameAnswer } from "./judge";
 import { MuseCall } from "./muse-call";
-import type { MyWord } from "./my-words";
+import type { OfferedWord } from "./my-words";
 import { TurnClock } from "./turn-clock";
 
 export type MyPhase = "choose" | "draw" | "wait" | "writing" | "done";
@@ -42,7 +44,7 @@ export class MyTurn {
   outcome: Outcome | null = null;
   hitLine: string | null = null;
   lastPicture: Picture | null = null;
-  word: MyWord | null = null;
+  word: OfferedWord | null = null;
   private readonly clock: TurnClock;
   private readonly chooseBy: number;
   private eraseBy = 0;
@@ -54,8 +56,7 @@ export class MyTurn {
     private readonly port: RoomDrawing,
     private readonly host: MyTurnHost,
     readonly roundId: string,
-    readonly options: readonly MyWord[],
-    private approvalsLeft: number,
+    readonly options: readonly OfferedWord[],
   ) {
     this.clock = new TurnClock(DRAW_SECONDS * 1000, host.now);
     this.chooseBy = host.now() + CHOOSE_SECONDS * 1000;
@@ -90,15 +91,7 @@ export class MyTurn {
     return last && (last.state === "waiting" || last.state === "failed") ? last : null;
   }
 
-  get approvable(): number | null {
-    const index = this.guesses.length - 1;
-    const guess = this.guesses[index];
-    if (!guess || guess.correct || guess.accepted || this.approvalsLeft <= 0) return null;
-    if (this.phase === "writing" || this.outcome === "hit" || this.outcome === "void") return null;
-    return index;
-  }
-
-  choose(word: MyWord): void {
+  choose(word: OfferedWord): void {
     if (this.phase !== "choose") return;
     this.word = word;
     this.phase = "draw";
@@ -143,17 +136,6 @@ export class MyTurn {
     this.carryOn();
   }
 
-  approve(index: number): boolean {
-    if (this.approvable !== index) return false;
-    this.approvalsLeft -= 1;
-    this.guesses[index]!.accepted = true;
-    if (this.phase === "done") {
-      this.outcome = "hit";
-      this.host.onChange();
-    } else this.end("hit");
-    return true;
-  }
-
   tick(): void {
     if (this.phase === "choose" && this.chooseLeftMs === 0) {
       return this.choose(this.options[Math.floor(this.host.random() * this.options.length)]!);
@@ -194,12 +176,16 @@ export class MyTurn {
     this.sendWhenAnswered = false;
     const taskId = createId("task");
     const sequence = this.calls.length + 1;
-    const { mime, data } = this.host.takePicture();
+    const { mime, data, preview } = this.host.takePicture();
     this.lastPicture = { mime, data };
     const last = this.guesses.at(-1);
     const nearGuess = last?.near ? { nearGuess: last.text } : {};
-    const ask = () => this.port.askGuess({ taskId, roundId: this.roundId, sequence, hint: this.word!.hint, ...nearGuess, mime, picture: data });
-    this.calls.push(new MuseCall(this.port, this.host, { taskId, kind: "guess", sequence }, ask, (call) => this.heard(call)));
+    const { word, hint } = this.word!;
+    const initials = initialsOf(word);
+    const ask = (route: GuessRoute, attempt: number) => this.port.askGuess({
+      taskId, roundId: this.roundId, sequence, route, attempt, hint, initials, ...nearGuess, mime, picture: data, ...(preview && { preview }),
+    });
+    this.calls.push(new MuseCall(this.port, this.host, { taskId, kind: "guess", sequence, route: "inference" }, ask, (call) => this.heard(call)));
     this.host.onEvent({ kind: "sent", early });
   }
 

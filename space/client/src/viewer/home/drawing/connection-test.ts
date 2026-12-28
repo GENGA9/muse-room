@@ -1,9 +1,11 @@
 // @ts-nocheck
 import { createId, type DrawingHost, type GuessRoute, type MusePicture, type Picture, type RoomDrawing } from "./contract";
 import { describeReport, ROUTE_NAMES, type ReportedCall } from "./call-report";
+import { initialsOf } from "./initials";
 import { isSameAnswer } from "./judge";
 import { MuseCall } from "./muse-call";
 import { TEST_PICTURES, type TestPicture } from "./test-pictures";
+import { DRAWING_GAME_TITLE } from "./title";
 
 const PICTURE_COUNTS = [1, 2, 3] as const;
 const GUESS_LIMIT_MS = 180_000;
@@ -13,8 +15,8 @@ const ROUTES: readonly GuessRoute[] = ["agent", "inference"];
 
 export const TEST_PLAN = {
   wakes: TEST_PICTURES.length + PICTURE_COUNTS.length,
-  direct: TEST_PICTURES.length,
-  total: TEST_PICTURES.length * ROUTES.length + PICTURE_COUNTS.length,
+  direct: TEST_PICTURES.length + PICTURE_COUNTS.length,
+  total: (TEST_PICTURES.length + PICTURE_COUNTS.length) * ROUTES.length,
 } as const;
 
 export interface ConnectionTestHost extends DrawingHost {
@@ -24,7 +26,6 @@ export interface ConnectionTestHost extends DrawingHost {
 
 interface Step {
   title: string;
-  limitMs: number;
   begin(changed: () => void): MuseCall;
   judge(call: MuseCall): boolean | null;
 }
@@ -73,16 +74,17 @@ export class ConnectionTest {
     const { calls } = this;
     const guesses = (route: GuessRoute) => calls.filter((call) => call.kind === "guess" && call.route === route);
     return describeReport(
-      `뮤즈의 화실 연결 시험 · ${calls.length}/${TEST_PLAN.total}건${this.stopped ? " · 중간에 멈춤" : ""}`,
+      `${DRAWING_GAME_TITLE} 연결 시험 · ${calls.length}/${TEST_PLAN.total}건${this.stopped ? " · 중간에 멈춤" : ""}`,
       [
         ...ROUTES.map((route) => ({ name: `추측(${ROUTE_NAMES[route]})`, calls: guesses(route) })),
-        { name: "뮤즈 그림", calls: calls.filter(({ kind }) => kind === "pictures") },
+        ...ROUTES.map((route) => ({
+          name: `뮤즈 그림(${ROUTE_NAMES[route]})`, calls: calls.filter((call) => call.kind === "pictures" && call.route === route),
+        })),
       ],
     );
   }
 
-  private async measure({ title, limitMs, begin, judge }: Step): Promise<void> {
-    const startedAt = this.host.now();
+  private async measure({ title, begin, judge }: Step): Promise<void> {
     let call: MuseCall;
     try {
       call = begin(() => {});
@@ -94,9 +96,9 @@ export class ConnectionTest {
     this.current = call;
     while (call.state === "waiting") {
       await this.host.sleep(CHECK_MS);
-      if (call.state === "waiting" && this.host.now() - startedAt >= limitMs) call.stop();
     }
     this.calls.push({ ...call.record(), title, matches: call.state === "answered" ? judge(call) : null });
+    if (call.state === "failed") call.stop();
     if (call.facts.kind === "pictures" && call.state === "answered") this.drawn.push(...(call.task?.pictures ?? []));
     this.host.onChange();
   }
@@ -105,27 +107,25 @@ export class ConnectionTest {
     const guesses = ROUTES.flatMap((route) =>
       TEST_PICTURES.map((picture, index) => ({
         title: `그림 ${index + 1}`,
-        limitMs: GUESS_LIMIT_MS,
         begin: (changed: () => void) => {
-          const { mime, data } = this.host.paint(picture);
+          const { mime, data, preview } = this.host.paint(picture);
           const taskId = createId("task");
           const roundId = createId("test");
-          const ask = () => this.port.askGuess({ taskId, roundId, sequence: 1, route, mime, picture: data });
-          return new MuseCall(this.port, this.host, { taskId, kind: "guess", sequence: 1, route }, ask, changed);
+          const ask = () => this.port.askGuess({ taskId, roundId, sequence: 1, route, mime, picture: data, initials: initialsOf(picture.word), ...(preview && { preview }) });
+          return new MuseCall(this.port, this.host, { taskId, kind: "guess", sequence: 1, route, singleAttempt: true, limitMs: GUESS_LIMIT_MS }, ask, changed);
         },
         judge: (call: MuseCall) => isSameAnswer(picture, call.task?.guess ?? ""),
       })),
     );
-    const pictures = PICTURE_COUNTS.map((count) => ({
+    const pictures = ROUTES.flatMap((route) => PICTURE_COUNTS.map((count) => ({
       title: `뮤즈 그림 ${count}장`,
-      limitMs: PICTURES_LIMIT_MS,
       begin: (changed: () => void) => {
         const taskId = createId("task");
         const roundId = createId("test");
-        return new MuseCall(this.port, this.host, { taskId, kind: "pictures", sequence: 1 }, () => this.port.askPictures({ taskId, roundId, count }), changed);
+        return new MuseCall(this.port, this.host, { taskId, kind: "pictures", sequence: 1, route, singleAttempt: true, limitMs: PICTURES_LIMIT_MS }, () => this.port.askPictures({ taskId, roundId, count, route }), changed);
       },
       judge: () => null,
-    }));
+    })));
     return [...guesses, ...pictures];
   }
 }

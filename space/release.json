@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "c050dde",
- "builtAt": "2026-12-28T05:24:02.278Z",
+ "source": "25b4a4a",
+ "builtAt": "2026-12-28T07:25:04.043Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -763,6 +763,7 @@
   "client/src/viewer/home/drawing/drawing-lines.json",
   "client/src/viewer/home/drawing/drawing.css",
   "client/src/viewer/home/drawing/game.ts",
+  "client/src/viewer/home/drawing/initials.ts",
   "client/src/viewer/home/drawing/judge.ts",
   "client/src/viewer/home/drawing/muse-call.ts",
   "client/src/viewer/home/drawing/muse-look.ts",
@@ -771,6 +772,7 @@
   "client/src/viewer/home/drawing/muse-turn.ts",
   "client/src/viewer/home/drawing/my-turn.ts",
   "client/src/viewer/home/drawing/my-words.ts",
+  "client/src/viewer/home/drawing/new-words.ts",
   "client/src/viewer/home/drawing/paint.ts",
   "client/src/viewer/home/drawing/panel.ts",
   "client/src/viewer/home/drawing/sketch-pad.ts",
@@ -780,7 +782,9 @@
   "client/src/viewer/home/drawing/talk.ts",
   "client/src/viewer/home/drawing/test-panel.ts",
   "client/src/viewer/home/drawing/test-pictures.ts",
+  "client/src/viewer/home/drawing/title.ts",
   "client/src/viewer/home/drawing/turn-clock.ts",
+  "client/src/viewer/home/drawing/word-hints.ts",
   "client/src/viewer/home/emotion-placement.json",
   "client/src/viewer/home/emotion-sounds.ts",
   "client/src/viewer/home/fallback-room.svg",
@@ -996,8 +1000,12 @@
   "server/src/attachments.ts",
   "server/src/config.json",
   "server/src/drawing-actions.ts",
+  "server/src/drawing-initials.ts",
+  "server/src/drawing-judge.ts",
   "server/src/drawing-picture.ts",
   "server/src/drawing-prompt.ts",
+  "server/src/drawing-word-hints.ts",
+  "server/src/drawing-word-list.ts",
   "server/src/drawing-words.ts",
   "server/src/privileged.ts",
   "server/src/prompt.ts",
@@ -4820,48 +4828,53 @@
   },
   {
    "path": "client/src/viewer/home/drawing/call-report.ts",
-   "size": 3004,
-   "sha256": "f02d75abe82110b254fa266598375476f74fd611f8e24f4e7500f8e60061eb9d"
+   "size": 3239,
+   "sha256": "90e440fe3aff7613002976309f1e510cd58ecd21f1678b60c6e9bb3d15157eaa"
   },
   {
    "path": "client/src/viewer/home/drawing/connection-test.ts",
-   "size": 4549,
-   "sha256": "d754410e067c0347ab7795d1d65b4f96e7a963539839dca85ca387267b37363b"
+   "size": 4793,
+   "sha256": "d827421b8e8fe731cb24aa48c2348dcf18592e5b22ee0db231f74dfb250132ec"
   },
   {
    "path": "client/src/viewer/home/drawing/contract.ts",
-   "size": 5478,
-   "sha256": "132f1f96fe158aa866c57096c82a3ca3857ea3f7e27ea80723c588d7535e8962"
+   "size": 5978,
+   "sha256": "2c368a6c7f3a12e1d8d9d2758791e3f559b7e75c71c77004922170591bb3dae9"
   },
   {
    "path": "client/src/viewer/home/drawing/drawing-lines.json",
-   "size": 16894,
-   "sha256": "8626a319a9b116a23a0ca5d884cc37f415f9af2e57fe90690f3976dcc91c190e"
+   "size": 16910,
+   "sha256": "e5edefa9116445a0a4008bfe6e4071975a3b5a0cf194c5c81c6786b3a25ce998"
   },
   {
    "path": "client/src/viewer/home/drawing/drawing.css",
-   "size": 16864,
-   "sha256": "00cffea526e755609ce0b0314c05af64968f15c0eeb4a52a3fa72a65153df77c"
+   "size": 17277,
+   "sha256": "939ec2ab4df7ade53bfa6e61785a69a25d83e9fa0e524d5e36308a7414dd97c2"
   },
   {
    "path": "client/src/viewer/home/drawing/game.ts",
-   "size": 16719,
-   "sha256": "ec6b3fbdd6485b53724c1ff0f3aeabe91a7b3f8ba5e01423c6682cb69fa97560"
+   "size": 16287,
+   "sha256": "9aaff268e252f8c4eeff5fa7ce96d707c57786bb337fe3142f2e2f34ca2065d6"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/initials.ts",
+   "size": 560,
+   "sha256": "56ba7c646de1fcb554d13806438b564d5f3ddfae37062d659e810949a8d2f55e"
   },
   {
    "path": "client/src/viewer/home/drawing/judge.ts",
-   "size": 2216,
-   "sha256": "4811278801d7b4e7af26b171e7266d8363400ed8a5e0fc41ab9c4839a946896f"
+   "size": 984,
+   "sha256": "1363f9f913c24bf0037f6ec783f278033fb33e78dcab0b3b7369955e177a3f24"
   },
   {
    "path": "client/src/viewer/home/drawing/muse-call.ts",
-   "size": 5295,
-   "sha256": "588ac601d18a9cb9676fec3456e9359f95d0fbbb99020b5f5e4bf89a8e7cbe58"
+   "size": 7845,
+   "sha256": "6c15832fe4b07af6d56077bddf6b9498496434372d057d026d7d504ed41397b5"
   },
   {
    "path": "client/src/viewer/home/drawing/muse-look.ts",
-   "size": 27973,
-   "sha256": "f5817e70806f1c9d1fb35f22a0093d61d09f508cc5e504a4336e5119e7912914"
+   "size": 28049,
+   "sha256": "60d81adfa39e03482ccb9d09be1487af7bf9926cd8545ff3d7d4bc32e20bdee1"
   },
   {
    "path": "client/src/viewer/home/drawing/muse-material.ts",
@@ -4875,28 +4888,33 @@
   },
   {
    "path": "client/src/viewer/home/drawing/muse-turn.ts",
-   "size": 5603,
-   "sha256": "2596e047f3c4c923528161a8f344325fa5a6e8fb9bf742ce368e593cb61031d1"
+   "size": 5939,
+   "sha256": "f575650226f815123534ea7eb095e9a26b8f919e1f13072354b1e3775fb44272"
   },
   {
    "path": "client/src/viewer/home/drawing/my-turn.ts",
-   "size": 7662,
-   "sha256": "98dd79c86a46e4676c12d243485773f14df1ea6c0bc12d237793d05bdac93c32"
+   "size": 7270,
+   "sha256": "37aa504a6591c623a30dff643916142a84fc43f8377ee1709bb0a4a861f0a261"
   },
   {
    "path": "client/src/viewer/home/drawing/my-words.ts",
-   "size": 22007,
-   "sha256": "c92dd7f66d1ae9d6777eea991afaaf89c1ddb6ef5f0d8f5754e2f4ad97e778ca"
+   "size": 22015,
+   "sha256": "6ef45bf1917a8185e027bacd22e676d0ac30c47e254147c05344e1b59d890893"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/new-words.ts",
+   "size": 129273,
+   "sha256": "e351f84aa84226573ff02fc005ef442f070a0fe34d15a258d658d89f71f9eb83"
   },
   {
    "path": "client/src/viewer/home/drawing/paint.ts",
-   "size": 3319,
-   "sha256": "ed45d42635cfb98c4cc26c9c13f757375568df2cfd40ef5807026cbe3d72b889"
+   "size": 4420,
+   "sha256": "2654e03d72ec30a747fd0ea42fdca8c214f641525b236e93c86d76cae6148cdc"
   },
   {
    "path": "client/src/viewer/home/drawing/panel.ts",
-   "size": 35769,
-   "sha256": "7c1ac41ffc61552b8a5b1a95759451a97bc02c0434e233282af3e928991face7"
+   "size": 35931,
+   "sha256": "78afdac20a19901a7c9c481ac8a6223925825327ee19ac681908061c12e3a7e9"
   },
   {
    "path": "client/src/viewer/home/drawing/sketch-pad.ts",
@@ -4925,8 +4943,8 @@
   },
   {
    "path": "client/src/viewer/home/drawing/test-panel.ts",
-   "size": 5851,
-   "sha256": "4de165a964b6adbfc13b1b7ede5117a5e6dc5de48c4673758a775d6563b31209"
+   "size": 5855,
+   "sha256": "1619fa9fffb150c009da948eb5b1fbc1a42b2e0accf76cedcdde30a56e075c36"
   },
   {
    "path": "client/src/viewer/home/drawing/test-pictures.ts",
@@ -4934,9 +4952,19 @@
    "sha256": "05cd42b4cc852c6f803a886b4e94f4bff3cf8989b3b495989d86adc454e933c5"
   },
   {
+   "path": "client/src/viewer/home/drawing/title.ts",
+   "size": 78,
+   "sha256": "d901a64a07b05141389fa051ecd4b399218953a3ca4d31367de7ff83eaf5bd86"
+  },
+  {
    "path": "client/src/viewer/home/drawing/turn-clock.ts",
    "size": 627,
    "sha256": "c34d07df259bab0ca7ca5d04447d0e6fd3b706fff95c5c706213af36a8c4b90b"
+  },
+  {
+   "path": "client/src/viewer/home/drawing/word-hints.ts",
+   "size": 1188,
+   "sha256": "5a6e03285c98f2d52326cd94a011365613efcba72f6dfbe2d750d918ebb55fac"
   },
   {
    "path": "client/src/viewer/home/emotion-placement.json",
@@ -5040,8 +5068,8 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 43134,
-   "sha256": "66dfe4bfe7f682bfa7012c7a9595d816e610642aba326c2884a0b0a5f5c7a311"
+   "size": 43188,
+   "sha256": "74a7dd0d820e7c7a5bbead050f7fa81fbe1b52c01c19f2d18f2cf33fdee797a1"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
@@ -5225,8 +5253,8 @@
   },
   {
    "path": "client/src/viewer/home/space-drawing.ts",
-   "size": 2291,
-   "sha256": "cf3383a8c8f95c85f4ec9490298413859460394d47296957b88088e9acf78e2e"
+   "size": 2097,
+   "sha256": "4eb34842637b1a4b61aaae3931f1c16aea794af2db2f1a0e779fae5af5a07629"
   },
   {
    "path": "client/src/viewer/home/space-framing.ts",
@@ -5965,8 +5993,8 @@
   },
   {
    "path": "server/src/attachments.ts",
-   "size": 16173,
-   "sha256": "2730b45fa059b88cc61433969d59bcb87324fb803e1b08fc211bca7775ccff4f"
+   "size": 16174,
+   "sha256": "2103bf5d551fe0de45530a65bce1f927e2ec3141bfaf370cdefd67a911b3e368"
   },
   {
    "path": "server/src/config.json",
@@ -5975,8 +6003,18 @@
   },
   {
    "path": "server/src/drawing-actions.ts",
-   "size": 32664,
-   "sha256": "fe2548211ff1203ab36bda6bf982ae935afd51f5c5c00ee5a7066d5588e105a1"
+   "size": 37495,
+   "sha256": "a123de4c4d63ad595b3a04ca6fe7e1665246fa354b56fce1bd58644cf5289413"
+  },
+  {
+   "path": "server/src/drawing-initials.ts",
+   "size": 921,
+   "sha256": "6c5b86ce1524c180b5a3f8704eebe1f189d7958a362bcb59d1238b396e7f6da2"
+  },
+  {
+   "path": "server/src/drawing-judge.ts",
+   "size": 969,
+   "sha256": "ce49735db16c0ec5d41305373047031f59ec88f7e246994cdb85d502051e5c8d"
   },
   {
    "path": "server/src/drawing-picture.ts",
@@ -5985,13 +6023,23 @@
   },
   {
    "path": "server/src/drawing-prompt.ts",
-   "size": 13039,
-   "sha256": "290f156432b6c2a314d4c300dc1aa7e240fe7e08c056c885bcfe804789b41b8f"
+   "size": 14045,
+   "sha256": "2db08487481847773bf8e0d92fda76e5f391741417d1c17c1ba05dea40688d48"
+  },
+  {
+   "path": "server/src/drawing-word-hints.ts",
+   "size": 1173,
+   "sha256": "2e963409c587b35a9006d2144bcc2a372d5cc9596b9649fafe4b1150d8b338f7"
+  },
+  {
+   "path": "server/src/drawing-word-list.ts",
+   "size": 129264,
+   "sha256": "ac8e98dbec39a99f09e49fc90cae8aca5dc25b37f9098d6bcf86b2035a90825e"
   },
   {
    "path": "server/src/drawing-words.ts",
-   "size": 18754,
-   "sha256": "654c05c7515b4be0fc9b8c340fb5763eb7afd99a41c810e573f8211122339979"
+   "size": 18029,
+   "sha256": "846220753b82116c6db6635d865aff01f5f67a9ed7e997c9ec358f5a876b2d32"
   },
   {
    "path": "server/src/privileged.ts",

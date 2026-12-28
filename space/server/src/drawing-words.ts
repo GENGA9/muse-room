@@ -1,23 +1,30 @@
+import { initialsOf } from "./drawing-initials";
+import { normalizeAnswer, type AnswerWord } from "./drawing-judge";
+import { NEW_HINTS, type NewWord, type OldHint, type WordHint, type WordLevel } from "./drawing-word-hints";
+import { NEW_MUSE_WORDS } from "./drawing-word-list";
+
+export { isNearAnswer, isSameAnswer, normalizeAnswer } from "./drawing-judge";
+export { NEW_MUSE_WORDS, type WordHint };
+
 export const WORD_KINDS = ["thing", "scene", "tale"] as const;
 export type WordKind = (typeof WORD_KINDS)[number];
 
-export const WORD_HINTS = ["thing", "action", "scene", "proverb", "fairytale"] as const;
-export type WordHint = (typeof WORD_HINTS)[number];
+export const WORD_HINTS = ["thing", "action", "scene", "proverb", "fairytale", ...NEW_HINTS] as const;
 
-export const HINT_STEPS = ["blanks", "letter"] as const;
+export const HINT_STEPS = ["letter", "initials"] as const;
 export type HintStep = (typeof HINT_STEPS)[number];
 
 export interface DrawingWord {
   word: string;
   kind: WordKind;
-  hint: WordHint;
-  level: "easy" | "normal" | "hard";
+  hint: OldHint;
+  level: WordLevel;
   clue: string;
   accept: readonly string[];
   keys?: readonly (readonly string[])[];
 }
 
-type AnswerWord = Pick<DrawingWord, "word" | "accept" | "keys">;
+export type MuseWord = DrawingWord | NewWord;
 
 export const MUSE_WORDS: readonly DrawingWord[] = [
   { word: "넥타이 맨 뱀", kind: "thing", hint: "thing", level: "easy", clue: "맨", accept: ["넥타이 한 뱀"], keys: [["뱀", "지렁이"], ["넥타이"]] },
@@ -89,48 +96,9 @@ export const MUSE_WORDS: readonly DrawingWord[] = [
   { word: "라푼젤", kind: "tale", hint: "fairytale", level: "normal", clue: "젤", accept: ["탑에 갇힌 라푼젤"], keys: [["라푼젤", "라푼첼"]] },
 ];
 
-const POLITE_ENDING = /(?:입니다|이에요|예요|인가요|이죠|이요|죠|요)$/;
 const PARTICLES = "들이|들은|들을|들|이랑|이|가|은|는|을|를|도|의|와|과|랑|에게|에서|에|한테|님|만|위에|부터|까지|처럼";
 const ENDINGS = "입니다|이에요|예요|에요|네요|인가요|이죠|이요|죠|요";
 const HANGUL = "[가-힣]";
-const WHOLE_TAIL = new RegExp(`^(?:${PARTICLES})?(?:${ENDINGS})?$`, "u");
-const LEADING_PARTICLE = new RegExp(`^(?:${PARTICLES})`, "u");
-
-export function normalizeAnswer(text: string): string {
-  return text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-}
-
-const tokensOf = (text: string): string[] => text.normalize("NFC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-function holdsKey(tokens: readonly string[], key: string, siblings: readonly string[]): boolean {
-  if (key.length > 1) return tokens.some((token, index) => token.includes(key) || tokens.slice(index).join("").startsWith(key));
-  return tokens.some((token) => {
-    if (!token.startsWith(key)) return false;
-    const rest = token.slice(key.length);
-    const afterParticle = rest.replace(LEADING_PARTICLE, "");
-    return WHOLE_TAIL.test(rest) || siblings.some((other) => other !== key && (rest.startsWith(other) || afterParticle.startsWith(other)));
-  });
-}
-
-function heldGroups({ keys = [] }: AnswerWord, text: string): boolean[] {
-  const tokens = tokensOf(text);
-  const siblings = keys.flat();
-  return keys.map((group) => group.some((key) => holdsKey(tokens, key, siblings)));
-}
-
-export function isSameAnswer(entry: AnswerWord, text: string): boolean {
-  const given = normalizeAnswer(text);
-  if (given === "") return false;
-  const answers = [entry.word, ...entry.accept].map(normalizeAnswer);
-  if (answers.includes(given) || answers.includes(given.replace(POLITE_ENDING, ""))) return true;
-  const held = heldGroups(entry, text);
-  return held.length > 0 && held.every(Boolean);
-}
-
-export function isNearAnswer(entry: AnswerWord, text: string): boolean {
-  return !isSameAnswer(entry, text) && heldGroups(entry, text).some(Boolean);
-}
-
 export function mentionsAnswer({ word, accept, keys = [] }: AnswerWord, text: string): boolean {
   const joined = normalizeAnswer(text);
   return [word, ...accept, ...keys.flat()].map(normalizeAnswer).some((answer) => {
@@ -139,18 +107,33 @@ export function mentionsAnswer({ word, accept, keys = [] }: AnswerWord, text: st
   });
 }
 
-export const findMuseWord = (word: string): DrawingWord | undefined => MUSE_WORDS.find((entry) => entry.word === word);
+const wordsByName = new Map<string, MuseWord>([...MUSE_WORDS, ...NEW_MUSE_WORDS].map((entry) => [entry.word, entry]));
 
-export function lettersShown(word: string, step: HintStep): string {
-  const clue = step === "letter" ? findMuseWord(word)?.clue : undefined;
-  return [...word].map((letter) => (letter === " " || letter === clue ? letter : "○")).join("");
+export const findMuseWord = (word: string): MuseWord | undefined => wordsByName.get(word);
+
+export function lettersFor({ word, clue }: { word: string; clue?: string }, step: HintStep): string {
+  const normalized = word.normalize("NFC");
+  const initials = [...initialsOf(normalized)];
+  if (step === "initials") return initials.join("");
+  const letters = [...normalized];
+  const positions = letters.flatMap((letter, index) => letter !== initials[index] ? [index] : []);
+  if (positions.length < 2) return initials.join("");
+  const chosen = clue === undefined ? -1 : letters.indexOf(clue);
+  const revealed = positions.includes(chosen) ? chosen : positions[Math.floor(positions.length / 2)];
+  if (revealed !== undefined) initials[revealed] = letters[revealed]!;
+  return initials.join("");
 }
 
-export function pickMuseWords(count: number, recent: readonly string[], random: () => number, kinds: readonly WordKind[] = []): DrawingWord[] {
-  const picked: DrawingWord[] = [];
+export function lettersShown(word: string, step: HintStep): string {
+  return lettersFor(findMuseWord(word) ?? { word }, step);
+}
+
+export function pickMuseWords(count: number, recent: readonly string[], random: () => number, kinds: readonly WordKind[] = [], wordList?: "new"): MuseWord[] {
+  const picked: MuseWord[] = [];
+  const words = wordList === "new" ? NEW_MUSE_WORDS : MUSE_WORDS;
   for (let index = 0; index < count; index++) {
     const kind = kinds[index];
-    const left = MUSE_WORDS.filter((entry) => !picked.includes(entry) && (kind === undefined || entry.kind === kind));
+    const left = words.filter((entry) => !picked.includes(entry) && (wordList === "new" || kind === undefined || entry.kind === kind));
     const fresh = left.filter(({ word }) => !recent.includes(word));
     const pool = fresh.length > 0 ? fresh : left;
     const entry = pool[Math.floor(random() * pool.length)];

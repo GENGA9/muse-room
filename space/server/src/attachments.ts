@@ -42,7 +42,7 @@ export interface InferencePort {
     prompt: string,
     options: {
       schema: unknown;
-      images: { dataBase64: string; mimeType: string; filename: string; caption: string }[];
+      images?: { dataBase64: string; mimeType: string; filename: string; caption: string }[];
       timeout_secs: number;
     },
   ): Promise<unknown>;

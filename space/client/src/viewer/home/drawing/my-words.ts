@@ -1,18 +1,20 @@
 // @ts-nocheck
 import type { AnswerWord } from "./judge";
+import { NEW_MY_WORDS } from "./new-words";
+import type { NewWord, OldHint, WordLevel } from "./word-hints";
 
-export type WordLevel = "easy" | "normal" | "hard";
+export { HINT_NAMES, type WordHint, type WordLevel } from "./word-hints";
 export type WordKind = "thing" | "scene" | "tale";
-export type WordHint = "thing" | "action" | "scene" | "proverb" | "fairytale";
 
 export interface MyWord extends AnswerWord {
   kind: WordKind;
-  hint: WordHint;
+  hint: OldHint;
   level: WordLevel;
 }
 
+export type OfferedWord = MyWord | NewWord;
+
 export const LEVEL_NAMES: Readonly<Record<WordLevel, string>> = { easy: "쉬움", normal: "보통", hard: "어려움" };
-export const HINT_NAMES: Readonly<Record<WordHint, string>> = { thing: "움직이는 사물", action: "행동", scene: "장면", proverb: "속담", fairytale: "동화" };
 
 export const MY_WORDS: readonly MyWord[] = [
   { word: "춤추는 달팽이", kind: "thing", hint: "thing", level: "normal", accept: ["댄스하는 달팽이"], keys: [["달팽이", "달펭이"], ["춤", "춤추", "춤춘", "춤춰", "춤을", "댄스", "댄싱", "발레"]] },
@@ -50,7 +52,6 @@ export const MY_WORDS: readonly MyWord[] = [
   { word: "개똥 밟기", kind: "scene", hint: "scene", level: "easy", accept: ["똥 밟기"], keys: [["개똥", "똥"], ["밟기", "밟은", "밟고", "밟아", "밟았", "밟는", "밟다"]] },
   { word: "치과에서 이 뽑기", kind: "scene", hint: "scene", level: "normal", accept: ["이 뽑기"], keys: [["치과", "이빨", "이뽑", "이를뽑", "치아", "사랑니", "충치"], ["뽑기", "뽑는", "뽑아", "뽑고", "뽑았", "뽑다", "발치"]] },
   { word: "지하철에서 졸기", kind: "scene", hint: "scene", level: "normal", accept: ["전철에서 졸기"], keys: [["지하철", "전철"], ["졸기", "졸다", "졸고", "졸았", "조는", "잠", "잠자", "잠든", "자는", "자기", "자고", "잤다"]] },
-  { word: "노래방에서 노래하기", kind: "scene", hint: "scene", level: "normal", accept: ["노래방", "노래방 가기", "노래 부르기"], keys: [["노래방"], ["노래하", "노래부", "노래를", "부르", "열창", "불렀"]] },
   { word: "모기 잡기", kind: "scene", hint: "action", level: "normal", accept: ["손뼉으로 모기 잡기"], keys: [["모기"], ["잡기", "잡는", "잡아", "잡고", "잡으", "잡다", "때려", "때리", "잡았", "때렸"]] },
   { word: "변기에 휴대폰 빠뜨리기", kind: "scene", hint: "scene", level: "normal", accept: ["변기에 빠진 휴대폰"], keys: [["휴대폰", "핸드폰", "스마트폰", "전화기", "폰"], ["변기", "화장실"], ["빠뜨", "빠트", "빠진", "빠졌", "빠지", "떨어", "퐁당"]] },
   { word: "풍선 터져서 놀라기", kind: "scene", hint: "scene", level: "normal", accept: ["풍선 터뜨리기"], keys: [["풍선"], ["터지", "터져", "터진", "터졌", "터뜨", "터트"]] },
@@ -64,13 +65,9 @@ export const MY_WORDS: readonly MyWord[] = [
   { word: "화장실에 휴지 없을 때", kind: "scene", hint: "scene", level: "normal", accept: ["휴지 떨어진 화장실"], keys: [["휴지", "화장지"], ["없는", "없다", "없어", "없음", "없을", "없기", "떨어", "다쓴"]] },
   { word: "껌 밟기", kind: "scene", hint: "scene", level: "easy", accept: ["신발에 껌 붙기"], keys: [["껌", "껌딱지"], ["밟기", "밟은", "밟고", "밟아", "밟았", "밟는", "밟다", "달라붙", "붙은", "붙었"]] },
   { word: "갈매기한테 과자 뺏기기", kind: "scene", hint: "scene", level: "normal", accept: ["갈매기가 과자 훔쳐 가기"], keys: [["갈매기", "비둘기"], ["뺏기", "뺏긴", "뺏겨", "뺏는", "뺏어", "빼앗", "훔치", "훔쳐", "훔친", "채가", "뺏겼", "뺏었", "훔쳤"]] },
-  { word: "불꽃놀이 보기", kind: "scene", hint: "scene", level: "easy", accept: ["불꽃놀이"], keys: [["불꽃놀이", "불꽃축제", "폭죽"]] },
-  { word: "세배하기", kind: "scene", hint: "action", level: "normal", accept: ["세배", "절하기"], keys: [["세배", "새배", "큰절"]] },
   { word: "보물 상자 찾기", kind: "scene", hint: "action", level: "easy", accept: ["보물 상자"], keys: [["보물상자", "보물찾", "보물을찾", "보물발견", "보물을발견"]] },
   { word: "목말 타기", kind: "scene", hint: "action", level: "normal", accept: ["목말 태우기", "어깨에 태우기"], keys: [["목말", "무등", "무동"]] },
   { word: "파도에 모래성 무너지기", kind: "scene", hint: "scene", level: "normal", accept: ["무너지는 모래성"], keys: [["모래성"], ["무너", "부서", "파도", "쓸려"]] },
-  { word: "트램펄린 뛰기", kind: "scene", hint: "action", level: "easy", accept: ["트램펄린"], keys: [["트램펄린", "트램폴린", "트렘펄린", "방방", "퐁퐁"]] },
-  { word: "제기차기", kind: "scene", hint: "action", level: "normal", accept: ["제기 차는 사람"], keys: [["제기차", "제기를차"]] },
   { word: "매운 고추 먹기", kind: "scene", hint: "action", level: "easy", accept: ["고추 먹고 매워하기"], keys: [["고추"], ["매운", "매워", "먹기", "먹는", "먹고", "먹었"]] },
   { word: "치즈 늘어나는 피자 먹기", kind: "scene", hint: "action", level: "normal", accept: ["피자 먹기"], keys: [["피자"], ["치즈", "늘어", "먹기", "먹는", "먹고", "먹었"]] },
   { word: "콜라 흔들어 터뜨리기", kind: "scene", hint: "action", level: "normal", accept: ["콜라 터지기"], keys: [["콜라", "사이다", "탄산음료"], ["흔들", "터지", "터져", "터진", "터졌", "터뜨", "터트", "뿜는", "뿜기", "폭발", "넘치", "넘쳤"]] },
@@ -80,7 +77,6 @@ export const MY_WORDS: readonly MyWord[] = [
   { word: "모래찜질하기", kind: "scene", hint: "action", level: "easy", accept: ["모래찜질"], keys: [["모래찜질", "모래에파묻", "모래에묻", "모래속에묻"]] },
   { word: "물총 싸움하기", kind: "scene", hint: "action", level: "normal", accept: ["물총놀이"], keys: [["물총"], ["싸움", "싸우", "쏘기", "쏘는", "쏘고", "놀이", "놀기", "싸웠", "쐈다"]] },
   { word: "계단에서 구르기", kind: "scene", hint: "scene", level: "easy", accept: ["계단에서 넘어지기"], keys: [["계단"], ["구르", "굴러", "넘어", "떨어", "미끄러", "굴렀"]] },
-  { word: "연날리기", kind: "scene", hint: "action", level: "easy", accept: ["연 날리는 사람"], keys: [["연날리", "연을날", "연날려"]] },
   { word: "자전거 타다 넘어지기", kind: "scene", hint: "scene", level: "hard", accept: ["자전거에서 떨어지기"], keys: [["자전거"], ["넘어", "떨어", "자빠", "꽈당"]] },
 
   { word: "아기 돼지 삼형제", kind: "tale", hint: "fairytale", level: "normal", accept: ["돼지 삼형제"], keys: [["돼지"], ["삼형제", "3형제", "세마리", "늑대"]] },
@@ -112,6 +108,18 @@ export const MY_WORDS: readonly MyWord[] = [
   { word: "개천에서 용 난다", kind: "tale", hint: "proverb", level: "normal", accept: ["개천에서 용 나기"], keys: [["용", "드래곤"], ["개천", "개울", "시냇물", "냇가", "강"]] },
 ];
 
+export const PREVIOUS_MY_WORDS: readonly MyWord[] = [
+  { word: "노래방에서 노래하기", kind: "scene", hint: "scene", level: "normal", accept: ["노래방", "노래방 가기", "노래 부르기"], keys: [["노래방"], ["노래하", "노래부", "노래를", "부르", "열창", "불렀"]] },
+  { word: "불꽃놀이 보기", kind: "scene", hint: "scene", level: "easy", accept: ["불꽃놀이"], keys: [["불꽃놀이", "불꽃축제", "폭죽"]] },
+  { word: "세배하기", kind: "scene", hint: "action", level: "normal", accept: ["세배", "절하기"], keys: [["세배", "새배", "큰절"]] },
+  { word: "트램펄린 뛰기", kind: "scene", hint: "action", level: "easy", accept: ["트램펄린"], keys: [["트램펄린", "트램폴린", "트렘펄린", "방방", "퐁퐁"]] },
+  { word: "제기차기", kind: "scene", hint: "action", level: "normal", accept: ["제기 차는 사람"], keys: [["제기차", "제기를차"]] },
+  { word: "연날리기", kind: "scene", hint: "action", level: "easy", accept: ["연 날리는 사람"], keys: [["연날리", "연을날", "연날려"]] },
+];
+
+export const previousMyKind = (word: string): WordKind | null =>
+  MY_WORDS.find((entry) => entry.word === word)?.kind ?? PREVIOUS_MY_WORDS.find((entry) => entry.word === word)?.kind ?? null;
+
 const KIND_COUNTS: Readonly<Record<WordKind, number>> = { thing: 3, scene: 4, tale: 3 };
 
 const kindList = (counts: Readonly<Record<WordKind, number>>): WordKind[] =>
@@ -138,19 +146,14 @@ export function planKinds(random: () => number): WordKind[] {
   return shuffled(kindList(mine), random).flatMap((kind, index) => [kind, museOrder[index]!]);
 }
 
-function sharesKey(left: MyWord, right: MyWord): boolean {
-  const keys = new Set(left.keys?.flat());
-  return right.keys?.flat().some((key) => keys.has(key)) ?? false;
-}
-
-export function offerWords(recent: readonly string[], random: () => number, kind?: WordKind): [MyWord, MyWord] {
+export function offerWords(recent: readonly string[], random: () => number, kind?: WordKind): [OfferedWord, OfferedWord] {
   const chosen = kind ?? pickFrom(kindList(KIND_COUNTS), random);
   const all = MY_WORDS.filter((entry) => entry.kind === chosen);
-  const fresh = all.filter(({ word }) => !recent.includes(word));
-  const first = pickFrom(fresh.length > 0 ? fresh : all, random);
-  const canJoin = (entry: MyWord): boolean => entry !== first && !sharesKey(entry, first);
-  const freshPartners = fresh.filter(canJoin);
-  const equalPartners = freshPartners.filter(({ level }) => level === first.level);
-  const partners = [equalPartners, freshPartners, all.filter(canJoin)].find((pool) => pool.length > 0)!;
-  return [first, pickFrom(partners, random)];
+  const freshPhrases = all.filter(({ word }) => !recent.includes(word));
+  const phrase = pickFrom(freshPhrases.length > 0 ? freshPhrases : all, random);
+  const freshWords = NEW_MY_WORDS.filter(({ word }) => !recent.includes(word));
+  const sameLevel = freshWords.filter(({ level }) => level === phrase.level);
+  const words = [sameLevel, freshWords, NEW_MY_WORDS].find((pool) => pool.length > 0)!;
+  const word = pickFrom(words, random);
+  return random() < 0.5 ? [phrase, word] : [word, phrase];
 }

@@ -5,13 +5,16 @@ export const ROUNDS_PER_GAME = 10;
 export const DRAW_SECONDS = 60;
 export const FIRST_SEND_SECONDS = 30;
 export const CHOOSE_SECONDS = 10;
-export const BLANKS_SECONDS = 30;
 export const LETTER_SECONDS = 15;
 export const HINT_RETRY_MS = 2_000;
 export const ERASE_SECONDS = 15;
-export const LATE_AFTER_MS = 60_000;
+export const DIRECT_GUESS_MS = 20_000;
+export const DIRECT_PICTURE_MS = 50_000;
+export const AGENT_WAIT_MS = 60_000;
+export const AUTO_ATTEMPTS = 3;
+export const MAX_ATTEMPTS = 9;
+export const NO_INFERENCE = "unavailable: 이 스페이스에서 바로 물을 수 없어요.";
 export const MOST_SENDS = 2;
-export const APPROVALS_PER_GAME = 2;
 export const PAPER = 100;
 
 const SHORTEST_REVEAL = { strokes: 12, seconds: 8 };
@@ -42,7 +45,7 @@ export type Drawer = "user" | "muse";
 export type Outcome = "hit" | "miss" | "void";
 export type GuessRoute = "agent" | "inference";
 export type TaskKind = "guess" | "pictures";
-export type HintStep = "blanks" | "letter";
+export type HintStep = "letter" | "initials";
 
 export interface PaintedStroke {
   points: readonly number[];
@@ -62,6 +65,7 @@ export const pointsOfStroke = (stroke: Stroke): readonly number[] => paintedStro
 export interface Picture {
   mime: "image/png" | "image/jpeg";
   data: string;
+  preview?: string;
 }
 
 export interface MusePicture {
@@ -69,6 +73,7 @@ export interface MusePicture {
   lines: string[];
   word: string | null;
   hint: WordHint | null;
+  initials?: string | null;
 }
 
 export interface DrawingTask {
@@ -104,11 +109,21 @@ export interface Verdict {
   near: boolean;
 }
 
+export interface CallAttempt {
+  attempt: number;
+  route: GuessRoute;
+  status: "answered" | "failed" | "timeout" | "stopped";
+  ms: number;
+  problem: string | null;
+  lateMs?: number;
+}
+
 export interface CallRecord {
   kind: TaskKind;
   route: GuessRoute;
   sequence: number;
   attempts: number;
+  stages?: CallAttempt[];
   status: "answered" | "failed" | "timeout" | "stopped";
   ms: number;
   openedMs: number | null;
@@ -154,14 +169,13 @@ export interface RoundPicture {
 }
 
 export interface RoomDrawing {
-  askGuess(args: { taskId: string; roundId: string; sequence: number; route?: GuessRoute; hint?: WordHint; nearGuess?: string; mime: Picture["mime"]; picture: string }): Promise<DrawingTask>;
-  askPictures(args: { taskId: string; roundId: string; count: number; kinds?: WordKind[] }): Promise<DrawingTask>;
-  askAgain(args: { taskId: string; attempt: number }): Promise<DrawingTask>;
+  askGuess(args: { taskId: string; roundId: string; sequence: number; attempt?: number; route?: GuessRoute; hint?: WordHint; initials?: string; nearGuess?: string; preview?: string; mime: Picture["mime"]; picture: string }): Promise<DrawingTask>;
+  askPictures(args: { taskId: string; roundId: string; count: number; attempt?: number; route?: GuessRoute; kinds?: WordKind[]; wordList?: "new" }): Promise<DrawingTask>;
+  askAgain(args: { taskId: string; attempt: number; route?: GuessRoute }): Promise<DrawingTask>;
   read(taskId: string): Promise<DrawingTask>;
   answer(taskId: string, text: string): Promise<Verdict>;
   letters(taskId: string, step: HintStep): Promise<string>;
   finish(turn: FinishedTurn): Promise<DrawingRound>;
-  accept(roundId: string, index: number): Promise<DrawingRound>;
   cancel(taskIds: string[]): Promise<void>;
   rounds(): Promise<DrawingRound[]>;
   picture(roundId: string): Promise<RoundPicture>;
