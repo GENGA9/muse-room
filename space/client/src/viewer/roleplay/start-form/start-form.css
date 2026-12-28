@@ -4,6 +4,10 @@
   --sf-ink: #e4dccb;
   --sf-sub: #b0a48d;
   --sf-accent: #dcc687;
+  --sf-fill: rgba(212, 190, 128, 0.03);
+  --sf-fill-hover: rgba(212, 190, 128, 0.1);
+  --sf-fill-selected: rgba(220, 200, 136, 0.16);
+  --sf-ink-selected: #f4e6b8;
   --ink: var(--sf-ink);
   --muted: var(--sf-sub);
   --panel: #12110e;
@@ -74,6 +78,7 @@
 }
 
 .rp-start[data-form="file"] .rp-field-label {
+  --field-line: var(--sf-line-strong);
   padding: 0.8rem 1.6rem;
 }
 
@@ -249,7 +254,7 @@
   font-size: 0.92rem;
   text-align: left;
   color: var(--sf-sub);
-  background: rgba(212, 190, 128, 0.03);
+  background: var(--sf-fill);
   border: 1px solid var(--sf-line);
   border-radius: 0.15rem;
 }
@@ -274,9 +279,26 @@
   border-color: var(--sf-line-strong);
 }
 
+.rp-root .sf-root .sf-option:not([aria-pressed="true"]):hover,
+.rp-root .sf-root .sf-option:not([aria-pressed="true"]):focus-visible {
+  color: var(--sf-ink);
+  background: var(--sf-fill-hover);
+}
+
+.rp-root .sf-root .sf-option:not([aria-pressed="true"]):disabled {
+  color: var(--sf-sub);
+  background: var(--sf-fill);
+}
+
+.rp-root .sf-root .sf-option:disabled {
+  border-color: var(--sf-line);
+  opacity: 0.55;
+  cursor: default;
+}
+
 .rp-root .sf-root .sf-option[aria-pressed="true"] {
-  color: #f4e6b8;
-  background: rgba(220, 200, 136, 0.16);
+  color: var(--sf-ink-selected);
+  background: var(--sf-fill-selected);
   border-color: rgba(220, 200, 136, 0.65);
 }
 
@@ -312,6 +334,11 @@
 .rp-root .sf-root button:focus-visible {
   outline: 2px solid var(--sf-accent);
   outline-offset: 1px;
+}
+
+.rp-root .sf-root .sf-input:focus-visible {
+  border-color: var(--sf-accent);
+  box-shadow: none;
 }
 
 .sf-long {
@@ -466,6 +493,10 @@
   .rp-root .sf-option {
     min-height: 44px;
     font-size: 1rem;
+  }
+
+  .rp-root .sf-options:not(.sf-options-detailed) > .sf-option {
+    justify-content: center;
   }
 
   .sf-option small,

@@ -102,7 +102,7 @@ export class TrialReport {
     if (!pair) return this.addresses.replaceChildren();
     fillTable(
       this.addresses,
-      "같은 영상을 두 가지로 재생한 결과",
+      "같은 영상을 두 가지로 재생한 결과('주소로 바로'는 비교용)",
       pair.map(({ id }) => `${TRIALS[id].mark}. ${ADDRESS_NAMES[id]}`),
       ADDRESS_ROWS.map(([name, read]) => [name, ...pair.map(read)]),
     );

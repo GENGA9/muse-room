@@ -207,6 +207,7 @@
   min-height: 1.6rem;
   padding: 0.1rem 0.6rem;
   font-size: 0.8rem;
+  font-weight: 400;
   white-space: nowrap;
   color: var(--rd-accent);
   background: transparent;
@@ -217,6 +218,12 @@
 .rd-root .pt-action:hover:not(:disabled) {
   background: var(--rd-chip);
   border-color: var(--rd-accent);
+}
+
+.rd-root .pt-action:disabled {
+  color: var(--rd-sub);
+  background: transparent;
+  cursor: default;
 }
 
 .rd-root .pt-action[data-main] {
@@ -275,6 +282,17 @@
   border: 1px solid var(--rd-line-strong);
   border-radius: 0.2rem;
   user-select: text;
+}
+
+.rd-root .pt-editor .pt-editor-field :is(input, textarea, select):focus-visible {
+  border-color: var(--rd-accent);
+  outline: 2px solid var(--rd-accent);
+  outline-offset: 0;
+  box-shadow: none;
+}
+
+.rd-root .pt-editor .pt-editor-field ::placeholder {
+  color: var(--rd-sub);
 }
 
 .rd-root .pt-editor-field textarea {

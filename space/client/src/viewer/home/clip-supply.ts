@@ -11,10 +11,19 @@ const SHORTEST_SPEED_WINDOW_MS = 250;
 const FOLD_BYTES = 1_000_000;
 const NETWORK_ERROR_CODE = "2";
 const PASSING_STATUSES: ReadonlySet<number> = new Set([408, 429]);
+const HIDDEN_ORIGIN = "null";
+const PLACELESS_PROTOCOLS: ReadonlySet<string> = new Set(["about:", "blob:", "data:", "file:", "javascript:"]);
 
 export interface ReadFailure {
   code: string;
   tag: string | null;
+}
+
+export type DetourKind = "elsewhere" | "unreadable" | "cutOff" | "broken" | "stalled";
+
+export interface Detour {
+  kind: DetourKind;
+  detail: string | null;
 }
 
 export interface SupplyHost {
@@ -65,21 +74,36 @@ export function relabelInBandH264(bytes: Uint8Array): string | null {
 
 const mayPass = (status: number): boolean => status >= 500 || PASSING_STATUSES.has(status);
 
-function isBundledAsset(url: string): boolean {
-  if (typeof location === "undefined") return false;
-  const { protocol, origin } = new URL(url, location.href);
-  return (protocol === "http:" || protocol === "https:") && origin === new URL(location.href).origin;
-}
-
 export interface FileOrigin {
   scheme: string;
   own: boolean;
 }
 
+function isSamePlace(address: URL, page: URL): boolean {
+  if (address.origin !== HIDDEN_ORIGIN || page.origin !== HIDDEN_ORIGIN) return address.origin === page.origin;
+  return !PLACELESS_PROTOCOLS.has(address.protocol) && address.protocol === page.protocol && address.host === page.host;
+}
+
 export function originOf(url: string): FileOrigin | undefined {
   if (typeof location === "undefined") return undefined;
   const address = new URL(url, location.href);
-  return { scheme: address.protocol.replace(":", ""), own: address.origin !== "null" && address.origin === new URL(location.href).origin };
+  return { scheme: address.protocol.replace(":", ""), own: isSamePlace(address, new URL(location.href)) };
+}
+
+function isBundledAsset(url: string): boolean {
+  const origin = originOf(url);
+  return origin !== undefined && origin.own && !PLACELESS_PROTOCOLS.has(`${origin.scheme}:`);
+}
+
+class Unanswered extends Error {
+  constructor(status: number) {
+    super(`HTTP ${status}`);
+  }
+}
+
+function describeMiss(error: unknown): string | null {
+  if (error instanceof Unanswered) return error.message;
+  return error instanceof Error ? error.name : null;
 }
 
 export type Supply = { [Member in keyof ClipSupply]: ClipSupply[Member] };
@@ -105,6 +129,7 @@ export class ClipSupply {
   private whole = false;
   private direct = false;
   private cutOff = false;
+  private reason: Detour | null = null;
   private wantsSource = false;
   private reconnects = 0;
   private sourceReady!: Promise<void>;
@@ -144,6 +169,15 @@ export class ClipSupply {
     return this.cutOff;
   }
 
+  get playsHeld(): boolean {
+    return this.objectUrl !== null && this.video.src === this.objectUrl;
+  }
+
+  get detour(): Detour | null {
+    if (!this.wholeFile || !this.started || this.playsHeld) return null;
+    return this.direct || this.video.src === this.url ? this.reason : null;
+  }
+
   get isRetrying(): boolean {
     return this.waiting;
   }
@@ -175,6 +209,7 @@ export class ClipSupply {
     if (this.started) return;
     this.started = true;
     if (this.wholeFile && this.fetchesWhole) return void this.fetchWhole(this.wholeFile);
+    this.reason = { kind: "elsewhere", detail: null };
     this.readDirectly();
     if (this.wholeFile) queueMicrotask(this.wholeFile.onSettled);
   }
@@ -190,7 +225,7 @@ export class ClipSupply {
     this.wantsSource = true;
     this.start();
     const address = this.objectUrl ?? (this.direct ? this.url : null);
-    if (address && !this.video.src) this.useSource(address);
+    if (address && (!this.video.src || this.mayReturnToFile)) this.useSource(address);
     return this.sourceReady;
   }
 
@@ -204,7 +239,9 @@ export class ClipSupply {
 
   reconnect(): void {
     if (this.waiting || !this.video.src) return;
-    this.video.src = this.reconnects++ % 2 === 0 ? (this.objectUrl ?? this.url) : this.url;
+    const file = this.reconnects++ % 2 === 0 ? this.objectUrl : null;
+    if (this.whole && !file) this.reason = { kind: "stalled", detail: null };
+    this.video.src = file ?? this.url;
   }
 
   failed(code: string): void {
@@ -216,8 +253,10 @@ export class ClipSupply {
     this.host.onRetrying();
     const delay = RELOAD_DELAYS_MS[this.reloads];
     if (delay !== undefined) {
+      const file = this.whole && this.reloads === 0 ? this.objectUrl : null;
+      if (this.whole && !file) this.reason = { kind: "broken", detail: code || null };
       this.reloads++;
-      this.later(delay, () => this.load(this.url, null));
+      this.later(delay, () => this.load(file ?? this.url, null));
     } else if (code !== "timeout" && isBundledAsset(this.url)) {
       this.host.inTurn(() => this.fallBack());
     } else {
@@ -233,6 +272,7 @@ export class ClipSupply {
     this.whole = false;
     this.direct = false;
     this.cutOff = false;
+    this.reason = null;
     this.reconnects = 0;
     this.announceSource();
     this.awaitSource();
@@ -244,6 +284,10 @@ export class ClipSupply {
     window.clearTimeout(this.timer);
     this.forgetBytes();
     this.keep(null);
+  }
+
+  private get mayReturnToFile(): boolean {
+    return this.whole && !this.waiting && this.video.paused && this.detour?.kind === "stalled";
   }
 
   private forgetTries(): void {
@@ -308,6 +352,7 @@ export class ClipSupply {
     const { round } = this;
     const dropped = () => this.lifetime.signal.aborted || round !== this.round;
     let failures = 0;
+    let miss: string | null = null;
     const mayTryAgain = () => failures <= (this.receivedBytes === 0 ? 1 : WHOLE_FILE_DELAYS_MS.length);
     while (!this.whole && mayTryAgain()) {
       const before = this.receivedBytes;
@@ -318,8 +363,9 @@ export class ClipSupply {
         });
         if (dropped()) return;
         this.whole = true;
-      } catch {
+      } catch (error) {
         if (dropped()) return;
+        miss = describeMiss(error);
         failures = this.receivedBytes > before ? 1 : failures + 1;
         const delay = WHOLE_FILE_DELAYS_MS[failures - 1];
         if (delay !== undefined && mayTryAgain()) await new Promise<void>((resolve) => this.later(delay, resolve));
@@ -330,6 +376,7 @@ export class ClipSupply {
       this.fold();
       this.keep(new Blob(this.folded, { type: "video/mp4" }));
     }
+    if (!this.whole) this.reason = { kind: this.receivedBytes > 0 ? "cutOff" : "unreadable", detail: miss };
     this.forgetBytes();
     this.cutOff = !this.whole;
     if (!this.whole) this.readDirectly();
@@ -346,7 +393,7 @@ export class ClipSupply {
       const resumes = this.receivedBytes > 0;
       const response = await fetch(this.url, { signal: attempt.signal, ...(resumes && { headers: { Range: `bytes=${this.receivedBytes}-` } }) });
       attempt.signal.throwIfAborted();
-      if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+      if (!response.ok || !response.body) throw new Unanswered(response.status);
       if (response.status !== 206) this.forgetBytes();
       const length = Number(response.headers.get("Content-Length"));
       this.totalBytes = length > 0 ? this.receivedBytes + length : null;

@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "1011e3d",
- "builtAt": "2026-12-27T17:53:39.886Z",
+ "source": "1a64c0e",
+ "builtAt": "2026-12-27T23:49:32.877Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -4731,8 +4731,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-player.ts",
-   "size": 87337,
-   "sha256": "b62a2f0dda97b0d57e7ce782776d2b660f38d03d941367229961767ca206e453"
+   "size": 90030,
+   "sha256": "cab66965509a7ad73a93a2614ab8d9f3c7e54a7306d90e9cdfc4308a782ca94c"
   },
   {
    "path": "client/src/viewer/home/clip-rotation.ts",
@@ -4751,8 +4751,8 @@
   },
   {
    "path": "client/src/viewer/home/clip-supply.ts",
-   "size": 13024,
-   "sha256": "3bde9d42b0376244bd0f22fd36b35ecc417913a27bf3a75ee3c67aaf26b8c184"
+   "size": 14801,
+   "sha256": "1f6fa52bcb82a4575ada59f093257444178e66e668a6001e3bd8eca920840c9d"
   },
   {
    "path": "client/src/viewer/home/clock.ts",
@@ -5101,8 +5101,8 @@
   },
   {
    "path": "client/src/viewer/home/reel-supply.ts",
-   "size": 10576,
-   "sha256": "50d9c90553f4d4c31fc3cd44cd5d760024e0bfa3623327fce36099953d207365"
+   "size": 10709,
+   "sha256": "3d40a38d3ae6d15c0e9d1958eb204c44bb1c4357192790dcebcbe169157f8b52"
   },
   {
    "path": "client/src/viewer/home/reply-activity.ts",
@@ -5186,8 +5186,8 @@
   },
   {
    "path": "client/src/viewer/home/show-words.ts",
-   "size": 2529,
-   "sha256": "df05c86cad9a86d8a8d76c1b9a4b82b3610d275d5896efb89b506c27fc35da59"
+   "size": 2664,
+   "sha256": "22e6c383be54fc91d3be6b52d71fffc60e331c77063a9b15499cb629e3104d49"
   },
   {
    "path": "client/src/viewer/home/situations.ts",
@@ -5221,8 +5221,8 @@
   },
   {
    "path": "client/src/viewer/home/stage-status.ts",
-   "size": 6667,
-   "sha256": "ab4ca58cbd12f8741c4ab22e8ec2587b33f4cce4ed76fb5668b60a4bc85da791"
+   "size": 7487,
+   "sha256": "05d3fa3093aa102b4846c332f68ed38dff62525a67d50e63659f906a930bfd5b"
   },
   {
    "path": "client/src/viewer/home/status-panel.ts",
@@ -5356,18 +5356,18 @@
   },
   {
    "path": "client/src/viewer/home/video-trial-panel.ts",
-   "size": 6346,
-   "sha256": "cc01b63ea77c9d62e6caebc9ce4230c9ca8f43968e11827536df28d134c1ce5d"
+   "size": 6379,
+   "sha256": "6eea5c68ea4df7e5151b323b58fe9f5c92c3b2f170784425a946baccd668ca00"
   },
   {
    "path": "client/src/viewer/home/video-trial-report.ts",
-   "size": 9777,
-   "sha256": "6f590406534277fbe6dda040c4477a26c4a3fb3e98a2645334f53865891fc487"
+   "size": 10382,
+   "sha256": "ceccff9e408135c8806ad369e3032d84e92c38f96f8a0a24a7e292c2afb1d082"
   },
   {
    "path": "client/src/viewer/home/video-trial-verdict.ts",
-   "size": 11796,
-   "sha256": "ddb2c2c44908a066531926bdb8637e7054fe894cb59419b2c5cbfab208801f8c"
+   "size": 12660,
+   "sha256": "f4432a6704c4b6003c3ae42b09a4a25d01d5a52a5cb6c0dfb39f4cd0b6a4f610"
   },
   {
    "path": "client/src/viewer/home/video-trial.ts",
@@ -5556,8 +5556,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/parts/parts.css",
-   "size": 5404,
-   "sha256": "f0189bc14865e0734b8b174c9518b75b3b7d3a037c242b48a99600d99556e271"
+   "size": 5807,
+   "sha256": "8cb6b0179eb3fdabc15257ee12d038ce4daa8849235565324ca621446e88280e"
   },
   {
    "path": "client/src/viewer/roleplay/parts/pieces.ts",
@@ -5591,8 +5591,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/reading/reading.css",
-   "size": 20345,
-   "sha256": "f18cc91e823d39b8496ab35052e3b24baca8787402e7af20be6aec2b4cfcd636"
+   "size": 20581,
+   "sha256": "3d1a23863e7b0317bcf68c89b0346461061e09ddef5947fc05a190aa59fdc57b"
   },
   {
    "path": "client/src/viewer/roleplay/reading/turn-view.ts",
@@ -5616,8 +5616,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/roleplay.css",
-   "size": 42823,
-   "sha256": "0c995b4325a6f3e47fbe18420ad9f9b6a68aa27c65afb378ad5c6945b4235388"
+   "size": 43926,
+   "sha256": "8ea36885593c382ae05aa97b3a2420d566257e9f0ef1ed551b927ca5805a633b"
   },
   {
    "path": "client/src/viewer/roleplay/security.ts",
@@ -5701,8 +5701,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/start-form/start-form.css",
-   "size": 10018,
-   "sha256": "852b5defa7fde39c8bfd8a4f9b010fcf1b510bfacbd51b9f14deb9cda11bcadd"
+   "size": 10855,
+   "sha256": "61c33f2b4b4369248d5dc7e24d9ef9e1a3b1f6f6166c236dacaf54be136776c0"
   },
   {
    "path": "client/src/viewer/roleplay/start-screen.ts",

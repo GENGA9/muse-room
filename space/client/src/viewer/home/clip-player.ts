@@ -6,7 +6,7 @@ import type { ClipManifest } from "./clip-manifest";
 import { ClipRotation } from "./clip-rotation";
 import type { ClipPart, ClipStep } from "./clip-scene";
 import { AHEAD_LIMIT_BYTES, chooseReleases, SHELF_LIMIT_BYTES } from "./clip-shelf";
-import { ClipSupply, DownloadMeter, type FileOrigin, SILENT_DOWNLOAD_MS, type ReadFailure, type Supply } from "./clip-supply";
+import { ClipSupply, type Detour, DownloadMeter, type FileOrigin, SILENT_DOWNLOAD_MS, type ReadFailure, type Supply } from "./clip-supply";
 import type { PoseBridge } from "./pose-bridge";
 import { type ReelLoss, ReelSupply } from "./reel-supply";
 import type { PartClock } from "./script-performance";
@@ -27,6 +27,7 @@ const GESTURE_EVENTS = ["pointerdown", "pointerup", "touchend", "click", "keydow
 const EARLY_CLIPS = [REST_CLIP, "welcome"];
 const GUESSED_BYTES = 3_000_000;
 const AHEAD_CLIPS = ["smile", "wink"];
+const WEB_SCHEMES: ReadonlySet<string> = new Set(["http", "https"]);
 const STREAMED_AHEAD_CLIPS = [...AHEAD_CLIPS, "pat"];
 const PART_ORDER: readonly ClipPart[] = ["enter", "main", "exit"];
 const REEL_SUFFIX = ".joined";
@@ -118,6 +119,10 @@ export interface ShowSupply {
 
 type Stall = "starved" | "choked";
 
+export interface FileDetour extends Detour {
+  file: string;
+}
+
 export interface ClipVitals {
   file: string | null;
   paused: boolean;
@@ -130,6 +135,8 @@ export interface ClipVitals {
   attached: number;
   running: number;
   address?: FileOrigin;
+  held?: boolean;
+  detours?: FileDetour[];
 }
 
 export interface ShowRecord {
@@ -149,6 +156,7 @@ export interface ShowRecord {
   joined?: boolean;
   joinLoss?: ReelLoss | null;
   stalls?: StallNote[];
+  held?: boolean;
 }
 
 interface Pulse {
@@ -206,6 +214,7 @@ class ShowMeter {
   longestBlockMs = 0;
   connected = 0;
   finished = false;
+  private held: boolean | null = null;
   readonly journal = new ShowJournal();
 
   constructor(
@@ -238,7 +247,12 @@ class ShowMeter {
       supply: { cut, prepared, starved: { ...stalls.starved }, choked: { ...stalls.choked } },
       ...this.joining,
       stalls: this.journal.stalls,
+      ...(this.held !== null && { held: this.held }),
     };
+  }
+
+  noteSource(held: boolean): void {
+    this.held = held && this.held !== false;
   }
 
   noteStall(stall: Stall | null, ms: number): void {
@@ -653,6 +667,7 @@ export class ClipPlayer {
     const since = pulse ? (pulse.drawnAt ?? (Number.isFinite(pulse.runningAt) ? pulse.runningAt : null)) : null;
     const held = [...this.supplies.values()];
     const { attached } = this;
+    const detours = [...this.supplies].flatMap(([{ dataset }, { detour }]) => (detour && detour.kind !== "elsewhere" ? [{ file: dataset.file!, ...detour }] : []));
     const way = held.some(({ isCutOff }) => isCutOff) ? "cutOff" : held.some(({ readsDirectly }) => readsDirectly) ? "direct" : "whole";
     return {
       file: front?.dataset.file ?? null,
@@ -665,7 +680,9 @@ export class ClipPlayer {
       way,
       attached: attached.length,
       running: attached.filter(({ paused }) => !paused).length,
-      ...(way !== "whole" && { address: held[0]?.origin }),
+      ...((way !== "whole" || front) && { address: held[0]?.origin }),
+      ...(front && { held: this.isHeld(front) }),
+      ...(detours.length > 0 && { detours }),
     };
   }
 
@@ -677,6 +694,7 @@ export class ClipPlayer {
     this.asked.delete(clip);
     this.asked.set(clip, hurry);
     if (hurry) this.clearTheLine();
+    if (hurry && this.keepsWholeFiles) this.beginTogether(clip);
     if (this.streamsOnDemand) this.wakeStopped(clip);
     this.loadNext();
   }
@@ -811,7 +829,10 @@ export class ClipPlayer {
     if (turn !== this.turn) return;
     const firstFrameReady = video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
     this.pulseOf(video).aliveAt = performance.now();
-    if (this.isScripted(step.clip)) this.meterOfShow?.follow(video);
+    if (this.isScripted(step.clip)) {
+      this.meterOfShow?.follow(video);
+      this.meterOfShow?.noteSource(this.isHeld(video));
+    }
     if (reel) this.watchReelStart(reel, turn);
     const pictured = this.keepsWholeFiles && video !== leaving ? firstPicture(video, this.tellsUnseenPictures ? UNSEEN_PICTURE_LIMIT_MS : 0, signal) : null;
     try {
@@ -889,6 +910,31 @@ export class ClipPlayer {
     const next = settled ? this.nextDirects() : this.preparedCuts();
     for (const [video, supply] of this.supplies) if (supply.readsDirectly && !next.includes(video) && !onStage.has(video)) this.unseat(video);
     for (const video of settled ? next : []) this.seat(video);
+    if (settled && front === wanted) this.seatHeld();
+  }
+
+  private seatHeld(): void {
+    const { step } = this;
+    if (!step || this.isScripted(step.clip)) return;
+    const seated = this.heldSeats(step);
+    const mayDetach = this.refusal !== PLAY_REFUSED;
+    for (const [video, supply] of this.supplies) {
+      if (!supply.arrived || video === this.front) continue;
+      if (seated.has(video)) void supply.connect();
+      else if (mayDetach) this.unseat(video);
+    }
+  }
+
+  private heldSeats(step: ClipStep): ReadonlySet<HTMLVideoElement | null> {
+    const awaitsReel = [...this.expected].some((clip) => this.showsReel(clip));
+    const usual = this.videosOf(step.clip === REST_CLIP ? TALK_CLIP : REST_CLIP).filter((video) => this.supplies.get(video)?.arrived);
+    const following = this.nextPartOf(step);
+    const next = following.length > 0 ? following : usual.slice(0, awaitsReel ? 0 : 1);
+    return new Set([this.headingHome, ...[...this.expected].flatMap((clip) => this.videosOf(clip)), ...next]);
+  }
+
+  private isHeld(video: HTMLVideoElement): boolean {
+    return this.supplies.get(video)?.playsHeld ?? false;
   }
 
   private seat(video: HTMLVideoElement): void {
@@ -1221,6 +1267,11 @@ export class ClipPlayer {
     return [REST_CLIP, TALK_CLIP].some((clip) => this.videosOf(clip).includes(video));
   }
 
+  private beginTogether(clip: string): void {
+    if (this.loadingBasics || this.basics.some((video) => !this.hasBegun(video))) return;
+    for (const video of this.neededPartsOf(clip)) if (!this.hasBegun(video)) this.beginIfRoom(video);
+  }
+
   private get loadingBasics(): boolean {
     return this.basics.some((video) => this.loadingWhole.has(video));
   }
@@ -1249,7 +1300,18 @@ export class ClipPlayer {
     return true;
   }
 
+  private get answersInApp(): boolean {
+    const [supply] = this.supplies.values();
+    return supply?.fetchesWhole === true && !WEB_SCHEMES.has(supply.origin?.scheme ?? "");
+  }
+
+  private beginFirstsTogether(): void {
+    for (const video of this.basics) if (!this.hasBegun(video)) this.begin(video);
+    for (const video of [...this.expected].flatMap((clip) => this.neededPartsOf(clip))) if (!this.hasBegun(video)) this.beginIfRoom(video);
+  }
+
   private loadNextWhole(): void {
+    if (this.answersInApp) this.beginFirstsTogether();
     while (!this.loadingBasics) {
       const hurried = this.hurried;
       const missingBasic = this.basics.find((video) => !this.hasBegun(video));
@@ -1573,6 +1635,7 @@ export class ClipPlayer {
   private measureTick(lateMs: number): void {
     const { front, meterOfShow } = this;
     if (!front || !meterOfShow?.running || meterOfShow.finished) return;
+    if (this.isScripted(this.frontClip)) meterOfShow.noteSource(this.isHeld(front));
     meterOfShow.longestBlockMs = Math.max(meterOfShow.longestBlockMs, lateMs);
     if (this.toldPictures) meterOfShow.stillUntil(performance.now());
     const clockStopped = this.isScripted(this.frontClip) && !front.ended && front.currentTime === this.pulseOf(front).seenTime;
@@ -1829,7 +1892,6 @@ export class ClipPlayer {
       this.seatDirect();
       for (const other of this.videos.values()) this.restIfUnused(other, rewinds);
       if (savesPower) this.lightenStage(step);
-      else this.basics.forEach((basic) => this.reattach(basic));
       this.fitSources();
       this.tidy();
     };

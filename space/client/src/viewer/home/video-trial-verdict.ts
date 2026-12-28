@@ -4,7 +4,7 @@ import type { LineReading } from "./video-trial-line";
 import type { FillReading, PlayReading } from "./video-trial-meter";
 
 export const TRIALS = {
-  alone: { mark: "가", name: "휴대폰용 영상만" },
+  alone: { mark: "가", name: "휴대폰용 영상만(주소로 바로, 비교용)" },
   blurred: { mark: "나", name: "가 + 대사창(흐림 켬)" },
   clear: { mark: "다", name: "가 + 대사창(흐림 끔)" },
   together: { mark: "라", name: "가 + 대기 영상 동시 재생" },
@@ -155,6 +155,9 @@ const START_IN_ONE = "따로 틀면 모두 매끄럽고 실제 인사만 끊겼�
 const DEVICE_WITHOUT_HELD = "영상 하나만 틀어도 끊깁니다. 데이터는 있었습니다. 통째로 받아 재생한 결과를 얻지 못했거나 애매해서, 기기의 부담인지 영상 주소를 읽는 방식인지는 가리지 못했습니다.";
 const ADDRESS_OF_APP = "주소로 바로 재생할 때만 끊기고, 같은 영상을 통째로 받아 재생하면 매끄럽습니다. 앱 전용 주소 읽기가 원인입니다.";
 
+const ROOM_HOLDS = "방에서는 영상을 통째로 받아 재생하고, 주소로 바로 재생은 비교용입니다. 이번 실제 인사는 끊기지 않았습니다.";
+const HELD_BUT_ROUGH = "주소로 바로 재생하면 끊기지만, 통째로 받아 재생한 실제 인사도 끊겼습니다. 영상 주소를 읽는 방식만으로는 설명되지 않습니다. 아래 멈춤 기록에서 그때 한 일을 봐 주세요.";
+
 const SHORT: Readonly<Partial<Record<Cause, string>>> = {
   line: "서버 속도가 모자람",
   intake: "기기가 덜 받아 둠",
@@ -171,10 +174,15 @@ const SHORT: Readonly<Partial<Record<Cause, string>>> = {
 
 const unknown = (reason: string): Verdict => ({ cause: "unknown", text: `모르겠음. ${reason}` });
 
-function textOf(cause: Exclude<Cause, "unknown">, { line }: TrialFacts, held: Finding): string {
+const greetedFromFile = ({ greeting }: TrialFacts): boolean => greeting?.show?.held === true && greeting.show.firstPictureMs !== null;
+
+function textOf(cause: Exclude<Cause, "unknown">, facts: TrialFacts, held: Finding): string {
   if (cause === "device" && !isRough(held)) return DEVICE_WITHOUT_HELD;
-  const usesAppAddress = line?.origin !== undefined && !/^https?$/.test(line.origin.scheme);
-  return cause === "address" && usesAppAddress ? ADDRESS_OF_APP : NAMED[cause];
+  if (cause !== "address") return NAMED[cause];
+  const { origin } = facts.line ?? {};
+  const usesAppAddress = origin !== undefined && !/^https?$/.test(origin.scheme);
+  const reason = usesAppAddress ? ADDRESS_OF_APP : NAMED.address;
+  return greetedFromFile(facts) ? `${reason} ${ROOM_HOLDS}` : reason;
 }
 
 function causeOfRoughAlone(facts: TrialFacts, { held, unmeasured }: Record<TrialId, Finding>): Cause {
@@ -199,6 +207,7 @@ export function judgeTrial(facts: TrialFacts): Verdict {
   }
   if (causes.length === 1) {
     const [cause] = causes as [Exclude<Cause, "unknown">];
+    if (cause === "address" && greetedFromFile(facts) && isGreetingRough(greeting!)) return { cause: "start", text: HELD_BUT_ROUGH };
     return { cause, text: textOf(cause, facts, found.held) };
   }
   if (causes.length > 1) return unknown(`한 가지로 좁혀지지 않았습니다(${causes.map((cause) => SHORT[cause]).join(", ")}).`);

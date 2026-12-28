@@ -1,6 +1,6 @@
 // @ts-nocheck
 import type { ShowRecord } from "./clip-player";
-import { describeJoining, describeStalls } from "./show-words";
+import { describeJoining, describeSource, describeStalls } from "./show-words";
 import type { TrialResult } from "./video-trial";
 import type { LineReading } from "./video-trial-line";
 import type { FillReading, PlayReading } from "./video-trial-meter";
@@ -66,13 +66,14 @@ function describeRun(id: TrialId, reading: PlayReading): string {
 }
 
 function describeShow(show: ShowRecord): string {
-  const { drawn, dropped, longestStillMs, clockStoppedMs, longestBlockMs, connected, supply } = show;
+  const { drawn, dropped, longestStillMs, clockStoppedMs, longestBlockMs, connected, supply, held } = show;
   return [
     `그림 ${drawn}장(버림 ${dropped ?? "모름"})`,
     `가장 긴 멈춤 ${inSeconds(longestStillMs, 2)}`,
     `시계 멈춤 ${orNone(clockStoppedMs)}`,
     `처리 막힘 ${orNone(longestBlockMs)}`,
     `연결 영상 ${connected}개`,
+    ...(held === undefined ? [] : [describeSource(held)]),
     ...describeJoining(show),
     ...(supply ? [supply.cut ? "휴대폰용" : "원본", `모자라 멈춤 ${orNone(supply.starved.ms)}`, `있는데 멈춤 ${orNone(supply.choked.ms)}`] : []),
   ].join(" · ");
@@ -157,6 +158,14 @@ function describeAddresses(result: TrialResult): string[] {
   return [`같은 영상 비교: ${sides.join(" / ")}`];
 }
 
+function describeRoomWay({ greeting, runs }: TrialResult): string[] {
+  if (runs.length === 0) return [];
+  const compared = "아래에서 '아'만 통째로 받아 재생한 것이고, 나머지는 주소로 바로 재생한 비교용입니다.";
+  const held = greeting?.show?.held;
+  if (held === undefined) return [`참고: ${compared}`];
+  return [`참고: 방의 인사는 ${held ? "'아'처럼 통째로 받은 영상으로" : "주소로 바로"} 재생했습니다. ${compared}`];
+}
+
 export function describeTrial(result: TrialResult, seen: ReadonlySet<TrialId>, device: TrialDevice, before: string | null): string {
   const { greeting, greetingProblem, pieced, line, fill, neededMegabits, runs, skipped, endedBy, reason, ms } = result;
   const ending = [ENDINGS[endedBy], reason].filter((part) => part !== null).join(" - ");
@@ -172,6 +181,7 @@ export function describeTrial(result: TrialResult, seen: ReadonlySet<TrialId>, d
     ...describeGreeting("실제 인사", greeting, greetingProblem),
     ...(pieced ? describeGreeting("옛 방식 인사(비교용)", pieced, null) : []),
     ...describeWays(result),
+    ...describeRoomWay(result),
     ...describeAddresses(result),
     ...runs.map(({ id, reading }) => describeRun(id, reading)),
     `눈으로 끊겨 보인 조건: ${seen.size === 0 ? "표시 안 함" : [...seen].map((id) => TRIALS[id].mark).join(", ")}`,

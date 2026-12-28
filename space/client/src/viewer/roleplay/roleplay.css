@@ -167,6 +167,13 @@
   user-select: none;
 }
 
+.rp-root form .rp-btn {
+  padding: 0.45rem 0.95rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  border-radius: var(--radius-control, 0.5rem);
+}
+
 .rp-btn .icon {
   width: 1.05em;
   height: 1.05em;
@@ -677,12 +684,25 @@
   border-color: var(--rp-accent);
 }
 
-.rp-greeting-option input {
-  flex: none;
+.rp-root input[type="radio"].rp-greeting-radio {
   width: 1.1rem;
   height: 1.1rem;
-  margin: 0;
-  accent-color: var(--rp-accent);
+  background: var(--field, #ffffff);
+  border-color: var(--field-line, #7d879f);
+}
+
+.rp-root input[type="radio"].rp-greeting-radio:hover:not(:disabled),
+.rp-root input[type="radio"].rp-greeting-radio:focus-visible {
+  border-color: var(--rp-accent);
+}
+
+.rp-root input[type="radio"].rp-greeting-radio:checked {
+  background: radial-gradient(circle closest-side, var(--rp-accent) 0 60%, transparent 66%) var(--field, #ffffff);
+  border-color: var(--rp-accent);
+}
+
+.rp-root input[type="radio"].rp-greeting-radio:disabled {
+  border-color: var(--line, rgba(52, 66, 100, 0.16));
 }
 
 .rp-field-label {
@@ -691,17 +711,21 @@
   gap: 0.25rem;
 }
 
-.rp-input {
+.rp-root input.rp-input[type="text"] {
   width: 100%;
   min-width: 0;
   height: 2.55rem;
   padding: 0.4rem 0.75rem;
-  font-size: 0.96rem;
+  font-size: var(--rp-input-size, max(16px, 0.96rem));
   color: var(--ink, #333d56);
   background: var(--field, #ffffff);
   border: 1px solid var(--field-line, #7d879f);
   border-radius: var(--radius-control, 0.5rem);
   user-select: text;
+}
+
+.rp-root input.rp-input[type="text"]::placeholder {
+  color: var(--muted, #555f79);
 }
 
 .rp-root .rp-input[type="text"]:focus-visible,
@@ -712,7 +736,7 @@
   box-shadow: none;
 }
 
-.rp-input:disabled {
+.rp-root input.rp-input[type="text"]:disabled {
   background: var(--tint, #eef2f8);
   color: var(--muted, #555f79);
 }
@@ -1450,6 +1474,8 @@
 
 .rp-root form .rp-compose-close {
   padding: 0;
+  font-size: inherit;
+  font-weight: 400;
   color: var(--muted, #555f79);
   background: var(--tint, #eef2f8);
   border: 1px solid var(--line, rgba(52, 66, 100, 0.16));
@@ -1458,6 +1484,13 @@
 .rp-root form .rp-compose-close:hover:not(:disabled) {
   color: var(--rp-accent-strong);
   background: var(--rp-accent-soft);
+}
+
+.rp-root form .rp-compose-close:disabled {
+  color: var(--muted, #555f79);
+  background: var(--bubble, #e4e9f3);
+  border-color: transparent;
+  cursor: default;
 }
 
 .rp-input-form {
@@ -2031,7 +2064,7 @@
   }
 
   .rp-action-input {
-    font-size: 1.15rem;
+    --rp-input-size: max(16px, 1.15rem);
   }
 
   .rp-feed {
@@ -2157,7 +2190,7 @@
     }
   }
 
-  .rp-input {
+  .rp-root input.rp-input[type="text"] {
     height: 2.35rem;
   }
 

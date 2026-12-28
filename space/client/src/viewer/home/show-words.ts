@@ -45,6 +45,8 @@ function describeStall({ part, seconds, ms, starved, near, ended, tries, attache
   ].join(", ");
 }
 
+export const describeSource = (held: boolean): string => (held ? "통째로 받은 영상으로 재생" : "주소로 바로 재생");
+
 export function describeJoining({ joined, joinLoss }: Pick<ShowRecord, "joined" | "joinLoss">): string[] {
   if (joined === undefined) return [];
   if (joined) return ["한 영상으로 이어 재생"];

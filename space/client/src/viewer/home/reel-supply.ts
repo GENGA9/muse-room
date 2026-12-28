@@ -119,6 +119,7 @@ export class ReelSupply implements Supply {
   readonly readsDirectly = false;
   readonly isCutOff = false;
   readonly isRetrying = false;
+  readonly detour = null;
   private started = false;
   private ready = false;
   private objectUrl: string | null = null;
@@ -154,6 +155,10 @@ export class ReelSupply implements Supply {
 
   get canUnlock(): boolean {
     return this.ready;
+  }
+
+  get playsHeld(): boolean {
+    return this.objectUrl !== null && this.video.src === this.objectUrl;
   }
 
   get size(): number | null {

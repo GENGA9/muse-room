@@ -1,7 +1,7 @@
 // @ts-nocheck
-import type { ClipVitals, FileWay, PartBuffer, ShowRecord, ShowSupply, StallCount } from "./clip-player";
-import type { FileOrigin, ReadFailure } from "./clip-supply";
-import { describeJoining, describeStalls } from "./show-words";
+import type { ClipVitals, FileDetour, FileWay, PartBuffer, ShowRecord, ShowSupply, StallCount } from "./clip-player";
+import type { DetourKind, FileOrigin, ReadFailure } from "./clip-supply";
+import { describeJoining, describeSource, describeStalls } from "./show-words";
 import type { GreetingEnd } from "./welcome";
 
 export type StageStatus =
@@ -61,15 +61,29 @@ export function describeGreetings(count: number): string {
 
 const FILE_WAYS: Readonly<Record<FileWay, string>> = { whole: "통째로 받기", direct: "바로 재생", cutOff: "통째로 받다 실패" };
 
-export function describeVitals({ file, paused, readyState, quietMs, refusal, files, bytes, way, attached, running, address }: ClipVitals, visit: number | null, greetings: number, last: LastGreeting | null = null): string {
+const DETOURS: Readonly<Record<DetourKind, string>> = {
+  elsewhere: "방과 다른 곳의 영상이라 받지 않음",
+  unreadable: "영상 파일을 읽지 못함",
+  cutOff: "영상을 받다가 끊김",
+  broken: "받은 영상을 기기가 열지 못함",
+  stalled: "받은 영상이 오래 멈춰 다시 연결함",
+};
+
+const nameOf = (file: string): string => file.replace(/\.\w+$/, "");
+
+const describeDetour = ({ file, kind, detail }: FileDetour): string => `${nameOf(file)}: ${DETOURS[kind]}${detail ? `(${detail})` : ""}`;
+
+export function describeVitals({ file, paused, readyState, quietMs, refusal, files, bytes, way, attached, running, address, held, detours }: ClipVitals, visit: number | null, greetings: number, last: LastGreeting | null = null): string {
   return [
-    `앞 영상 ${file?.replace(/\.\w+$/, "") ?? "없음"}`,
+    `앞 영상 ${file === null ? "없음" : nameOf(file)}`,
+    ...(held === undefined ? [] : [describeSource(held)]),
     paused ? "멈춤" : "재생 중",
     `준비 ${readyState}/4`,
     `새 화면 ${quietMs === null ? "아직 없음" : `${(quietMs / 1000).toFixed(1)}초 전`}`,
     `재생 거부 ${refusal ?? "없음"}`,
     `받은 파일 ${files}개 ${(bytes / 1_000_000).toFixed(1)}MB`,
     `${FILE_WAYS[way]}(붙은 영상 ${attached}·재생 ${running})`,
+    ...(detours ? [`주소로 돌아간 영상 ${detours.map(describeDetour).join(", ")}`] : []),
     ...(visit === null ? [] : [`방 ${visit}번째`]),
     describeGreetings(greetings),
     ...(last === null ? [] : describeLastGreeting(last)),
@@ -136,6 +150,7 @@ function describeGreeting(last: LastGreeting): string[] {
       `처리 막힘 ${inSeconds(show.longestBlockMs)}`,
       `연결 영상 ${show.connected}개`,
       ...(show.supply ? describeSupply(show.supply) : []),
+      ...(show.held === undefined ? [] : [describeSource(show.held)]),
       ...describeJoining(show),
       ...describeStalls(show),
     ]),
