@@ -319,7 +319,7 @@ export class SettingsWindow {
     this.syncControls.push(() => {
       touchSwitch.querySelector("input")!.checked = this.reactions.touch;
       lineVoiceSwitch.querySelector("input")!.checked = this.reactions.lineVoice;
-      for (const input of levels.querySelectorAll("input")) input.checked = input.value === this.reactions.autonomy;
+      for (const input of Array.from(levels.querySelectorAll("input"))) input.checked = input.value === this.reactions.autonomy;
     });
     return [touchSwitch, lineVoiceSwitch, levels];
   }

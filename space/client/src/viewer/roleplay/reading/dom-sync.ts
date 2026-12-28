@@ -1,7 +1,7 @@
 // @ts-nocheck
 export function syncChildren(host: HTMLElement, wanted: readonly HTMLElement[]): void {
   const keep = new Set<Element>(wanted);
-  for (const child of [...host.children]) if (!keep.has(child)) child.remove();
+  for (const child of Array.from(host.children)) if (!keep.has(child)) child.remove();
   wanted.forEach((node, index) => {
     const current = host.children[index] ?? null;
     if (current !== node) host.insertBefore(node, current);

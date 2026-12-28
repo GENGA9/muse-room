@@ -96,7 +96,7 @@ const MENU: MenuItem[] = [
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const shownRects = (selector: string): ScreenRect[] =>
-  [...document.querySelectorAll(selector)]
+  Array.from(document.querySelectorAll(selector))
     .map((element) => element.getBoundingClientRect())
     .filter(({ width, height }) => width > 0 && height > 0);
 

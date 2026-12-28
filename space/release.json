@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "25b4a4a",
- "builtAt": "2026-12-28T07:25:04.043Z",
+ "source": "c949401",
+ "builtAt": "2026-12-28T07:52:16.155Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -4698,8 +4698,8 @@
   },
   {
    "path": "client/src/viewer/home/chat-attachments.ts",
-   "size": 21479,
-   "sha256": "4fdc2403bfa48b37bded7b5e70e2cdaf8b11b807d3356f1eea2019a28a987a05"
+   "size": 21484,
+   "sha256": "48349e534bfcc13ab4ea0462a391dfa4370ac7b40f3b95b1c177baa6839b5b1b"
   },
   {
    "path": "client/src/viewer/home/chat-dock.ts",
@@ -4718,8 +4718,8 @@
   },
   {
    "path": "client/src/viewer/home/chat-window.ts",
-   "size": 21362,
-   "sha256": "5d36c1f56ab96a69057292c7416e7f06e98d233871904e7d94faae39b620db61"
+   "size": 21386,
+   "sha256": "643b15b9ee46fe9975939b65b52ea8d51f1884b9549c8b9dd67be8ea0d62aa71"
   },
   {
    "path": "client/src/viewer/home/clip-choice.ts",
@@ -4913,8 +4913,8 @@
   },
   {
    "path": "client/src/viewer/home/drawing/panel.ts",
-   "size": 35931,
-   "sha256": "78afdac20a19901a7c9c481ac8a6223925825327ee19ac681908061c12e3a7e9"
+   "size": 35955,
+   "sha256": "0c757cfe257f67b27a55ea720678a6e0d8c59cccae670842b0e7ffc6cc9ca140"
   },
   {
    "path": "client/src/viewer/home/drawing/sketch-pad.ts",
@@ -4953,8 +4953,8 @@
   },
   {
    "path": "client/src/viewer/home/drawing/title.ts",
-   "size": 78,
-   "sha256": "d901a64a07b05141389fa051ecd4b399218953a3ca4d31367de7ff83eaf5bd86"
+   "size": 79,
+   "sha256": "8e56fa9b161a562959c6290b0b28ed76215f6f7306b2f6532e0ae13ecfad4098"
   },
   {
    "path": "client/src/viewer/home/drawing/turn-clock.ts",
@@ -5033,8 +5033,8 @@
   },
   {
    "path": "client/src/viewer/home/maid-actor.ts",
-   "size": 10135,
-   "sha256": "2d7adfc9ff0a6e3c4a2eb2d4573dfddd31a93c11a0a93f274cef06e02dc64b9e"
+   "size": 10154,
+   "sha256": "74012d8483647296263c716dcf9b430e2d9817611345cc0aa5ac7b0877604d17"
   },
   {
    "path": "client/src/viewer/home/maid-clip.ts",
@@ -5068,13 +5068,13 @@
   },
   {
    "path": "client/src/viewer/home/main.ts",
-   "size": 43188,
-   "sha256": "74a7dd0d820e7c7a5bbead050f7fa81fbe1b52c01c19f2d18f2cf33fdee797a1"
+   "size": 43195,
+   "sha256": "8da6376c341fc6be0268416f2dc4b912a6826b4df4820ca049ce9145c6a43871"
   },
   {
    "path": "client/src/viewer/home/menu.ts",
-   "size": 4920,
-   "sha256": "a4bacb75abcecad47a240fc85919566dafc70abe7c285c3e9f06707d1b4aee82"
+   "size": 4927,
+   "sha256": "19492629976c1bf664a23c9c0dfbda8791957398707183dbed1b8570a593860d"
   },
   {
    "path": "client/src/viewer/home/motion-clips.ts",
@@ -5208,8 +5208,8 @@
   },
   {
    "path": "client/src/viewer/home/routine-window.ts",
-   "size": 13881,
-   "sha256": "53c3d7a0ab0e09ba710f7b7ba85ccc92f3b2e86a8dfb5219c791a179b33ddc76"
+   "size": 13888,
+   "sha256": "c20b27275cdf8e2af2b5d126bbf0d813f619f7fa5ef9e050858d221eb4d58ebc"
   },
   {
    "path": "client/src/viewer/home/scene-choice.ts",
@@ -5233,8 +5233,8 @@
   },
   {
    "path": "client/src/viewer/home/settings-window.ts",
-   "size": 16282,
-   "sha256": "d9343e0a9610ce6debb6b72210479524b1592b33e0034a92bbbae8a617e40001"
+   "size": 16294,
+   "sha256": "554a9ccaf9443d59f387693fa1144f0348cc459e45626fe8fbca1fe537d2c254"
   },
   {
    "path": "client/src/viewer/home/show-journal.ts",
@@ -5323,8 +5323,8 @@
   },
   {
    "path": "client/src/viewer/home/todo-window.ts",
-   "size": 2845,
-   "sha256": "4b24dd7e657b4db9921e81c322ced19f6a41a9f3061b454ddb2e67961f903354"
+   "size": 2852,
+   "sha256": "77566fe1f8fb3bf68140b0770591b1c23993416044d4c95308c1ea225c95ba6d"
   },
   {
    "path": "client/src/viewer/home/touch-areas.ts",
@@ -5623,8 +5623,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/reading/dom-sync.ts",
-   "size": 706,
-   "sha256": "8d111ab2d2b9310bf737f383c967ee596d1593f93ba147c1905dcb5f77d536a5"
+   "size": 713,
+   "sha256": "86bc06f667bf67702633c4deedb98e38294a74439157cf541827d9588cb91383"
   },
   {
    "path": "client/src/viewer/roleplay/reading/face-chip.ts",
@@ -6023,8 +6023,8 @@
   },
   {
    "path": "server/src/drawing-prompt.ts",
-   "size": 14045,
-   "sha256": "2db08487481847773bf8e0d92fda76e5f391741417d1c17c1ba05dea40688d48"
+   "size": 14046,
+   "sha256": "49a35b6b38cc5e7d69782055f576e90f9083f0ec3d30deab4502472504b79fdc"
   },
   {
    "path": "server/src/drawing-word-hints.ts",

@@ -342,7 +342,7 @@ export class ChatWindow implements ReceiptLog {
     const carriesFiles = ({ dataTransfer }: DragEvent) => dataTransfer?.types.includes("Files") ?? false;
     const showDropping = (dropping: boolean) => element.toggleAttribute("data-dropping", dropping);
     element.addEventListener("paste", (event) => {
-      const files = [...(event.clipboardData?.files ?? [])];
+      const files = Array.from(event.clipboardData?.files ?? []);
       if (files.length === 0 || event.clipboardData?.getData("text/plain").trim()) return;
       event.preventDefault();
       tray.add(files);
@@ -359,7 +359,7 @@ export class ChatWindow implements ReceiptLog {
       showDropping(false);
       if (!carriesFiles(event)) return;
       event.preventDefault();
-      tray.add([...(event.dataTransfer?.files ?? [])]);
+      tray.add(Array.from(event.dataTransfer?.files ?? []));
     });
   }
 
@@ -429,7 +429,7 @@ export class ChatWindow implements ReceiptLog {
     const keys = new Set(rows.map(({ key }) => key));
     for (const key of this.shown.keys()) if (!keys.has(key)) this.shown.delete(key);
     const kept = new Set<Element>(elements);
-    for (const child of [...this.list.children]) if (!kept.has(child)) child.remove();
+    for (const child of Array.from(this.list.children)) if (!kept.has(child)) child.remove();
     elements.forEach((element, index) => {
       if (this.list.children[index] !== element) this.list.insertBefore(element, this.list.children[index] ?? null);
     });
@@ -454,7 +454,7 @@ export class ChatWindow implements ReceiptLog {
 
   private topmostShown(): HTMLElement | undefined {
     const edge = this.list.scrollTop;
-    return ([...this.list.children] as HTMLElement[]).find(
+    return (Array.from(this.list.children) as HTMLElement[]).find(
       (child) => child.offsetTop + child.offsetHeight > edge && child.classList.contains("chat-line"),
     );
   }

@@ -230,9 +230,9 @@ export class MaidActor {
     if (scene === this.shown) return;
     this.shown = scene;
     this.element.dataset.face = scene;
-    const previous = [...this.faces.children].filter((face) => face !== layer?.canvas);
+    const previous = Array.from(this.faces.children).filter((face) => face !== layer?.canvas);
     const leave = () => previous.forEach((face) => face.remove());
-    for (const face of this.faces.children) face.getAnimations().forEach((animation) => animation.cancel());
+    for (const face of Array.from(this.faces.children)) face.getAnimations().forEach((animation) => animation.cancel());
     if (layer) {
       placeIn(layer.canvas, layer.box);
       layer.canvas.className = "maid-face";

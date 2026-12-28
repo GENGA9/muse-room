@@ -53,7 +53,7 @@ export class TodoWindow {
     }
     const focused = this.list.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.todo : undefined;
     this.list.replaceChildren(...todos.map((todo) => this.renderTodo(todo)));
-    if (focused) [...this.list.querySelectorAll<HTMLInputElement>("input")].find((input) => input.dataset.todo === focused)?.focus();
+    if (focused) Array.from(this.list.querySelectorAll<HTMLInputElement>("input")).find((input) => input.dataset.todo === focused)?.focus();
   }
 
   private renderTodo({ id, text, done }: Todo): HTMLLIElement {

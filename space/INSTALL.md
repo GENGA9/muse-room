@@ -78,7 +78,7 @@ ls "$HOME/workspace/muse-room/space"
 | `server/src/actions.ts`, `attachments.ts`, `routines.ts`, `privileged.ts`, `prompt.ts`, `schema.ts` | `server/src/` | 서버 액션과 DB 스키마. `attachments.ts`는 대화 첨부, `routines.ts`는 할 일 창의 루틴 요청을 처리한다 |
 | `server/src/roleplay-actions.ts`, `roleplay-core.ts`, `roleplay-card-pack.ts` | `server/src/` | 롤플레잉 액션과 시나리오 카드 데이터. `roleplay-card-pack.ts`가 빠지면 빌드가 `Cannot find module './roleplay-card-pack'`으로 실패한다 |
 | `server/src/roleplay-added-cards.ts` | `server/src/` | 사용자가 추가한 시나리오 카드와 그 그림을 다루는 액션 |
-| `server/src/drawing-actions.ts`, `drawing-words.ts`, `drawing-initials.ts`, `drawing-prompt.ts`, `drawing-picture.ts` | `server/src/` | `뮤즈와 캐치마인드`(그림 맞히기) 직접 추론과 에이전트 호출, 초성, 선 그림 검사. `actions.ts`가 불러오므로 함께 복사한다 |
+| `server/src/drawing-actions.ts`, `drawing-words.ts`, `drawing-initials.ts`, `drawing-prompt.ts`, `drawing-picture.ts` | `server/src/` | `뮤즈와 스케치 퀴즈`(그림 맞히기) 직접 추론과 에이전트 호출, 초성, 선 그림 검사. `actions.ts`가 불러오므로 함께 복사한다 |
 | `server/src/drawing-word-list.ts`, `drawing-word-hints.ts`, `drawing-judge.ts` | `server/src/` | 뮤즈가 그리는 새 제시어, 종류와 초성 힌트, 정확 판정 규칙. 그림 게임 서버 파일과 함께 복사한다 |
 | `server/src/roleplay/` 폴더 전체 | `server/src/roleplay/` | 롤플레잉 진행 코드·기본 세계·엔진. `LICENSE`·`NOTICE`도 함께 둔다 |
 | `server/src/config.json` | `server/src/config.json` | 아래 경로 수정 |
@@ -86,7 +86,7 @@ ls "$HOME/workspace/muse-room/space"
 | `drizzle/0003_muse_roleplay.sql` | `drizzle/` | 롤플레잉 표(`roleplay_sessions`, `roleplay_worlds`) |
 | `drizzle/0004_muse_attachments.sql` | `drizzle/` | 대화 첨부 표(`room_attachments`, `room_turn_attachments`) |
 | `drizzle/0005_muse_routines.sql` | `drizzle/` | 루틴 사본과 확인 시각, 부탁 상태를 저장하는 표·인덱스·트리거 |
-| `drizzle/0006_muse_drawing.sql` | `drizzle/` | `뮤즈와 캐치마인드` 표(`drawing_tasks`, `drawing_rounds`)와 인덱스 |
+| `drizzle/0006_muse_drawing.sql` | `drizzle/` | `뮤즈와 스케치 퀴즈` 표(`drawing_tasks`, `drawing_rounds`)와 인덱스 |
 
 **덮어쓰지 말 것(틀 유지):** `client/src/main.tsx`, `client/src/api.ts`, `client/src/spaceTarget.ts`, `package.json`(`<REPO>/package.json`은 스크립트용이라 복사하지 않는다), 빌드 설정, `drizzle/0001_*.sql`, `space.json`의 `slug`/`platformVersion`/`entry`/`runtime`.
 
@@ -109,7 +109,7 @@ ls "$HOME/workspace/muse-room/space"
 ## 4. 0단계 빌드 확인 (영상 없음)
 
 영상을 넣기 전에 스페이스 빌드·게시 도구로 빌드하고 화면을 연다.
-- 확인: 영상 없이 기본 배경으로 방이 열리고, 대사창·메신저 창·메뉴(대화·할 일·알림·설정·롤플레잉·뮤즈와 캐치마인드)가 보인다.
+- 확인: 영상 없이 기본 배경으로 방이 열리고, 대사창·메신저 창·메뉴(대화·할 일·알림·설정·롤플레잉·뮤즈와 스케치 퀴즈)가 보인다.
 - 전체 화면 버튼은 화면이 허용할 때만 구석에 작게 나타나고, 눌렀는데 거부되면 사라진다. 둘 다 정상이다.
 
 ## 5. 단계별 영상 설치

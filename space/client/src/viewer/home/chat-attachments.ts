@@ -324,7 +324,7 @@ export class AttachmentTray {
     this.notice.setAttribute("role", "status");
     this.button.addEventListener("click", () => this.picker.click());
     this.picker.addEventListener("change", () => {
-      const files = [...(this.picker.files ?? [])];
+      const files = Array.from(this.picker.files ?? []);
       this.picker.value = "";
       this.add(files);
     });

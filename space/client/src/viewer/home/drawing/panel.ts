@@ -418,8 +418,8 @@ export class DrawingPanel {
 
   private renderTools(): void {
     const { pen } = this.pad;
-    for (const dot of this.colors.querySelectorAll<HTMLElement>(".drawing-color")) dot.setAttribute("aria-pressed", String(!pen.erasing && dot.dataset.color === pen.color));
-    for (const dot of this.widths.querySelectorAll<HTMLElement>("button")) dot.setAttribute("aria-pressed", String(dot.dataset.width === String(pen.width)));
+    for (const dot of Array.from(this.colors.querySelectorAll<HTMLElement>(".drawing-color"))) dot.setAttribute("aria-pressed", String(!pen.erasing && dot.dataset.color === pen.color));
+    for (const dot of Array.from(this.widths.querySelectorAll<HTMLElement>("button"))) dot.setAttribute("aria-pressed", String(dot.dataset.width === String(pen.width)));
     this.eraser.setAttribute("aria-pressed", String(pen.erasing));
     this.undo.disabled = !this.pad.canUndo;
     this.wipe.disabled = this.finish.disabled = !this.pad.hasInk;

@@ -74,7 +74,7 @@ export class HomeMenu {
     if (item.note) button.append(createElement("small", { className: "menu-note", textContent: item.note }));
     if (!item.disabled) button.addEventListener("click", () => this.onChoose(item.id));
     const rank = item.order ?? 0;
-    const following = [...this.element.children].find((child) => {
+    const following = Array.from(this.element.children).find((child) => {
       const id = (child as HTMLButtonElement).dataset.menu;
       if (!id) return false;
       const order = this.order.get(id);

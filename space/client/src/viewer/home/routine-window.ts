@@ -234,7 +234,7 @@ export class RoutineWindow {
       const keep = button("취소", () => {
         this.confirming = null;
         this.render();
-        [...this.list.querySelectorAll<HTMLButtonElement>("button")].find(({ dataset }) => dataset.routineId === routine.id)?.focus();
+        Array.from(this.list.querySelectorAll<HTMLButtonElement>("button")).find(({ dataset }) => dataset.routineId === routine.id)?.focus();
       }, "routine-keep");
       const confirm = button("지워 주세요", () => {
         this.confirming = null;
