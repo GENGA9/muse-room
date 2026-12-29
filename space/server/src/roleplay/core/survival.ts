@@ -16,6 +16,7 @@ const variableIds = {
 const rosterEntryId = 'br-student-names';
 export const playerNameVariableId = variableIds.player;
 export const dayVariableId = variableIds.day;
+export const survivalScoreIds = { npc: variableIds.scores, player: variableIds.playerScore } as const;
 export const survivalLedgerIds = { names: variableIds.names, log: variableIds.log } as const;
 
 const MAX_CAUSE = 160;
@@ -153,15 +154,20 @@ function currentDay(variables: Variables): number | null {
   return wholeNumber(variables[variableIds.day], 1, MAX_DAY);
 }
 
+function scoreEntries(value: unknown, characterFor: CharacterLookup) {
+  if (typeof value !== 'string') return [];
+  return value.split(/[|\r\n]+/u).map(entry => entry.trim()).filter(Boolean).map(text => {
+    const found = /^([^:：]{1,80})[:：]\s*(\d{1,3})\s*(?:kp)?$/iu.exec(text);
+    return { text, character: found ? characterFor(found[1]!) : undefined, score: Number(found?.[2]) };
+  });
+}
+
 export function scoresByCharacter(value: unknown, characterFor: CharacterLookup): Map<string, number> {
-  const scores = new Map<string, number>();
-  if (typeof value !== 'string') return scores;
-  for (const entry of value.split(/[|\r\n]+/u)) {
-    const found = /^([^:：]{1,80})[:：]\s*(\d{1,3})\s*(?:kp)?$/iu.exec(entry.trim());
-    const character = found && characterFor(found[1]!);
-    if (character) scores.set(character.id, Number(found[2]));
-  }
-  return scores;
+  return new Map(scoreEntries(value, characterFor).flatMap(({ character, score }) => (character ? [[character.id, score] as const] : [])));
+}
+
+export function unreadScores(value: unknown, characterFor: CharacterLookup): string[] {
+  return scoreEntries(value, characterFor).flatMap(({ text, character }) => (character ? [] : [text.slice(0, MAX_UNMATCHED_NAME)]));
 }
 
 function scoreOf(killer: PresentationCharacter | null, player: PresentationCharacter, variables: Variables, characterFor: CharacterLookup): number | null {
@@ -327,6 +333,7 @@ export function survivalState(session: RoleplaySession) {
     kills: Array.from(kills.values(), kill => ({ ...kill, victim: named(kill.victim), killer: kill.killer && named(kill.killer) })),
     broadcastsOf: (turnId: number) => broadcasts.get(turnId) ?? [],
     textsWithoutBroadcasts: (turnId: number) => spokenTexts.get(turnId),
+    playerId: player.id,
     characterNamed: (name: string) => characterFor(name),
     isDead: (character: PresentationCharacter) => deaths.has(character.id),
     deadSpeaker(speaker: string) {

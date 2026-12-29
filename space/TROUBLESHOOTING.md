@@ -61,10 +61,26 @@
 - 시간대를 넘기는 것과 화면 밖의 사망은 발동하는 규칙이 아니라 카드 글을 읽은 뮤즈가 정한다. 이때는 `record.sent.storyRules`(시간·사망을 정한 카드 글), `hasTimeCheck`, `hasDeathCheck`가 지시문에 있었는지와 `answers[].wrote`에 시간대 변수·`survivors`가 있는지를 본다.
 - 시간대가 카드의 규칙에 적힌 행동 수보다 오래 그대로면 서버가 첫 제출을 한 번 되묻는다. `now.timeRule`의 `actionLimit`은 카드 글에서 읽은 상한, `finishedActions`는 지금 시간대와 일차가 된 뒤 끝난 행동 수다. 다음 행동까지 더한 수가 상한보다 크면 묻는다. `카드에 없음`이면 상한을 읽지 못한 카드라 묻지 않는다.
 - `records.askedAboutTime`은 시간대를 되물은 턴이다. `timeMovedAfter`는 그 뒤 저장된 답에서 시간대나 일차가 바뀐 턴, `timeSameAfter`는 그대로인 턴, `noSavedAnswer`는 그 뒤 저장된 답이 없는 턴이다. 턴 상세에서는 `record.afterTimeQuestion`(`time-moved`, `time-same`, `no-saved-answer`)과, 되물은 답의 `answers[].timeQuestion`(그때의 시간대, 행동 수, 상한)을 본다. `timeSameAfter`가 이어지면 물었는데도 뮤즈가 아직이라고 정한 것이고, 오래 멈췄는데 `askedAboutTime`에 없으면 첫 제출의 `isDirectivesChecked`가 `true`였는지 본다. 이 칸이 생기기 전의 기록에는 물은 흔적이 없다.
+- `records.askedAboutCount`는 뮤즈가 날짜를 카드의 규칙과 다르게 써서 되물은 턴이다. 턴 상세의 `answers[].countQuestion`에 까닭과 숫자가 있다. `before`는 전 값, `byRule`은 규칙만의 값, `written`은 뮤즈가 쓴 값이다. 까닭은 `other-value`(아침이 되는 답에 규칙과 다른 날짜), `written-early`(아침이 되지 않았는데 날짜만 하루), `written-again`(이미 오른 아침에 하루 더) 가운데 하나다.
 - `기록 없음`은 그때 남기지 않은 값이다. 업데이트 전 턴은 저장본에 있는 시간대·일차·생존자·사망·규칙 발동만 나오고, 보낸 지시문·빠진 설정·받은 지시문·거부는 알 수 없다. 이 갈래들은 업데이트 뒤에 한 턴이라도 진행해야 보인다.
 - `ifSentNow`는 보내지 않고 지금 지어 본 것이다. 과거에 보낸 지시문이 아니며, 실제로 40,000자·28,000자로 줄일지는 스페이스가 거절할 때만 정해진다.
 - `notInStory`는 다시 쓰거나 되돌려서 지금 이야기에 없는 답과 실패한 전달이다. `branch`가 `other-attempt`면 같은 행동의 다른 시도, `discarded`면 버린 갈래, `waiting`이면 답을 기다리는 중이다.
 - 요약의 `records`가 표를 읽지 못했다는 글이면 `0007_muse_roleplay_diagnostics.sql`이 적용되지 않은 것이다. 이야기는 그대로 되고 새 기록만 남지 않는다. `0003`과 같은 방식으로 적용한다.
+
+### 날짜가 한 번에 이틀 올랐을 때
+
+요약의 `timeline`에서 `day`가 2 오른 턴을 찾고, 그 턴과 앞 턴을 `fromTurn`, `toTurn`으로 읽는다. `firedRules`에 `r-auto-day-advance`가 있고 `answers[].directives`에 `day-count`가 함께 있으면, 규칙과 뮤즈가 하루씩 올린 것이다. 답 기록이 없는 옛 턴은 `firedRules`와 `changes`의 날짜 차이로만 짐작할 수 있다. 지금 판에서는 겹쳐 오르지 않지만 이미 오른 날짜는 고치지 않는다. 바로잡는 방법은 둘이고 사용자가 정하게 한다. 그 앞 턴으로 되돌려 다시 진행하면 값이 모두 맞지만 **그 뒤의 턴이 사라진다.** 턴을 남기려면 다음 행동에서 뮤즈에게 날짜를 바로잡아 달라고 하고, 뮤즈가 답에 `[day-count: set 2]`처럼 맞는 날짜를 쓰게 한다. 그 답은 되묻지 않고 저장되며 다음 아침에는 하루만 오른다. 지난 턴의 글과 사망 기록에 적힌 날짜는 그대로 남는다. 뮤즈가 이 부탁을 그대로 따르는지는 실제 방에서 확인하지 않았다.
+
+### KP가 맞는지 볼 때
+
+카드의 규칙에서 킬 한 번의 KP는 1에 피해자가 갖고 있던 KP를 더한 값이다. 피해자가 1을 갖고 있었으면 +2가 맞다. KP는 뮤즈가 적고 프로그램은 고치지 않는다. 요약의 `killPoints`에서 규칙과 같은 턴(`sameAsRule`), 다른 턴(`differsFromRule`), 가릴 수 없는 턴(`cannotTell`)을 보고, 그 턴을 `fromTurn`, `toTurn`으로 읽는다.
+
+| 턴 상세의 `killPoints` | 뜻 |
+| --- | --- |
+| `kills[].victimBefore`, `killerBefore` | 그 턴 앞에 적혀 있던 KP. `null`은 적힌 적이 없음 |
+| `kills[].byRule`, `saved`, `gainedInBroadcast` | 규칙으로 계산한 누적, 저장된 누적, 방송에 적힌 변동 |
+| `kills[].logEntry`, `npcScoresAdded`, `playerScore` | 그 킬의 `kill-log` 항목, 그 턴에 더해진 `npc-kp` 글, 플레이어 KP의 전후 |
+| `kills[].doubts` | 가릴 수 없는 까닭. `scores-before-story`(중간 일차 시작이라 그 전의 KP를 모름), `unread-scores`(명부에서 찾지 못한 이름, `unreadScores`에 있음), `killer-kill-without-score`·`victim-kill-without-score`(앞에 킬이 있는데 KP가 안 적힘), `earlier-kill-without-killer`(누가 했는지 모르는 앞선 킬), `no-killer`, `no-score` |
 
 기록은 이 방의 DB에만 있고 이야기를 지우면 함께 지워진다. 이야기마다 전달 300개, 답 600개, 지시문 전문 5개까지 두고 오래된 것부터 지운다. **기록에는 플레이어가 쓴 글, 장면, 카드 내용이 그대로 들어 있다. 다른 사람에게 보내거나 공개된 곳에 올리기 전에 내용을 확인하고 필요 없는 부분을 뺀다.**
 

@@ -3,6 +3,7 @@ import type { RejectedDirective } from './engine';
 import type { ActorPrompt, PromptReport } from './prompt';
 import { lastTurn } from './session';
 import type { ApplyResult, RoleplaySession } from './session';
+import type { CountQuestion } from './auto-values';
 import type { TimeQuestion } from './time-question';
 
 const MAX_DIRECTIVE_CHARS = 8_000;
@@ -64,6 +65,7 @@ export interface AnswerFacts {
   isDeathsChecked: boolean;
   isDeadSpeechNarrated: boolean;
   timeQuestion?: TimeQuestion;
+  countQuestion?: CountQuestion;
   wrote: string[];
   fired?: string[];
   standing?: RuleStanding | null;
@@ -155,6 +157,7 @@ export function answerFacts(judged: JudgedAnswer, submitted: SubmittedAnswer, no
     isDirectivesChecked: submitted.directivesChecked === true, isDeathsChecked: submitted.deathsChecked === true,
     isDeadSpeechNarrated: submitted.narrateDeadSpeakers === true,
     ...(result?.timeQuestion ? { timeQuestion: result.timeQuestion } : {}),
+    ...(result?.countQuestion ? { countQuestion: result.countQuestion } : {}),
     wrote: directiveTargets(kept.lines),
     ...(session && result && status === 'applied' ? appliedFacts(session, result, sources) : {}),
   };

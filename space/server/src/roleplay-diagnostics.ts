@@ -80,7 +80,10 @@ export async function isTimeAlreadyAsked(ctx: Ctx, waiting: RoleplaySession): Pr
       .select({ body: table.body })
       .from(table)
       .where(and(eq(table.sessionId, waiting.id), eq(table.revision, waiting.revision), eq(table.kind, "answer")));
-    isRecorded = rows.some(({ body }) => Boolean((JSON.parse(body) as AnswerFacts).timeQuestion));
+    isRecorded = rows.some(({ body }) => {
+      const { timeQuestion, countQuestion } = JSON.parse(body) as AnswerFacts;
+      return Boolean(timeQuestion ?? countQuestion);
+    });
   });
   return isRecorded;
 }

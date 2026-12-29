@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "dec5c7d",
- "builtAt": "2026-12-29T03:01:35.693Z",
+ "source": "aa4c1d6",
+ "builtAt": "2026-12-29T04:43:49.519Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -1045,6 +1045,7 @@
   "server/src/privileged.ts",
   "server/src/prompt.ts",
   "server/src/roleplay/contract.ts",
+  "server/src/roleplay/core/auto-values.ts",
   "server/src/roleplay/core/background-deaths.ts",
   "server/src/roleplay/core/broadcast.ts",
   "server/src/roleplay/core/catalog.ts",
@@ -1060,6 +1061,7 @@
   "server/src/roleplay/core/fingerprint.ts",
   "server/src/roleplay/core/import.ts",
   "server/src/roleplay/core/index.ts",
+  "server/src/roleplay/core/kill-scores.ts",
   "server/src/roleplay/core/layout.ts",
   "server/src/roleplay/core/own.ts",
   "server/src/roleplay/core/panels.ts",
@@ -6276,6 +6278,11 @@
    "sha256": "c7192ae06fa7caa0af3056d405c5113478d02ffa638cd23ecae599e39f09b6be"
   },
   {
+   "path": "server/src/roleplay/core/auto-values.ts",
+   "size": 13726,
+   "sha256": "76b369ff7f80fb8a51a1d73b8483acd4f3ccd36e19c07d21e68f601efa1532db"
+  },
+  {
    "path": "server/src/roleplay/core/background-deaths.ts",
    "size": 2675,
    "sha256": "2cbb4d1b7eb73e33fa788a56d5e60068dcc57aa802f448730143ecef5f5acd42"
@@ -6307,13 +6314,13 @@
   },
   {
    "path": "server/src/roleplay/core/diagnostics-records.ts",
-   "size": 6854,
-   "sha256": "62b6fbc3b4584062a0e361276500b7b09044cd6f26b844b5f1dfc817ebeec6f0"
+   "size": 7018,
+   "sha256": "c65a5bc940a42f9b685e0d5254c33a583cfa44c838fa7ea628ad8bd69c40ae04"
   },
   {
    "path": "server/src/roleplay/core/diagnostics-report.ts",
-   "size": 20421,
-   "sha256": "b45b7fd3c15c0886dc25818bba2ec7e011b40c41ddfc9bbe8df4937bfe7bb825"
+   "size": 21462,
+   "sha256": "d5269891f0708d3dbba6f1d12a39e5c6fa763a2937665e144d8bb6ebfc6b3811"
   },
   {
    "path": "server/src/roleplay/core/diagnostics.ts",
@@ -6332,8 +6339,8 @@
   },
   {
    "path": "server/src/roleplay/core/engine.ts",
-   "size": 7488,
-   "sha256": "362460f51343104958df7a566cbc46d4c5f7974c73153c01d2b0b7a92c0f2d86"
+   "size": 8814,
+   "sha256": "c021191bec9ad852140b9cde28ce214914f1c992a6667103044e03743f3eae8f"
   },
   {
    "path": "server/src/roleplay/core/fingerprint.ts",
@@ -6349,6 +6356,11 @@
    "path": "server/src/roleplay/core/index.ts",
    "size": 520,
    "sha256": "8791efeb75694dbfb6699caebca65274300ce049ebf49398ba4ae6788c93dc3b"
+  },
+  {
+   "path": "server/src/roleplay/core/kill-scores.ts",
+   "size": 4515,
+   "sha256": "0dbc46d05476b03d8ca5fd2a8791a27b199e6f05c7eac3b3c1d7e32f1062d34a"
   },
   {
    "path": "server/src/roleplay/core/layout.ts",
@@ -6387,13 +6399,13 @@
   },
   {
    "path": "server/src/roleplay/core/prompt-guide.ts",
-   "size": 9235,
-   "sha256": "874741598dc057b5f8bedecb5bd415f94723996a09649ecde709a445bf904b6a"
+   "size": 9844,
+   "sha256": "9e502530f86adc03052506773e318eb4df7663952acb49fb38d674864a2c5e70"
   },
   {
    "path": "server/src/roleplay/core/prompt.ts",
-   "size": 20831,
-   "sha256": "f192c700747f2d42d13a667bb11ee36ba27c9f527b2d1b4ba985626a4eb33e52"
+   "size": 20942,
+   "sha256": "d48e31f5db771f7d81949778d9ffb0db6a23968cceb7ca4630ad42573d65b47a"
   },
   {
    "path": "server/src/roleplay/core/raw-values.ts",
@@ -6412,8 +6424,8 @@
   },
   {
    "path": "server/src/roleplay/core/session.ts",
-   "size": 30992,
-   "sha256": "c1801e5249928b13b3550c6deece148d41992cc849789543e3e0bac4ebc475e8"
+   "size": 31587,
+   "sha256": "39cfb781d8d53de0592a263ee0ba50930f650933e41c4ea25cef03557f38d78f"
   },
   {
    "path": "server/src/roleplay/core/speaker.ts",
@@ -6437,13 +6449,13 @@
   },
   {
    "path": "server/src/roleplay/core/survival.ts",
-   "size": 16750,
-   "sha256": "b5363a299124278bc4271f21b2e18e73e0013e5ce5f6e577e5d6c49b575dc51a"
+   "size": 17271,
+   "sha256": "44eff7fbecdd611d774ddeb42bf27e05622b633ef0a312891878313cd869935c"
   },
   {
    "path": "server/src/roleplay/core/time-question.ts",
-   "size": 2836,
-   "sha256": "bf6682f1f86c3af39acb5efe6a3470080f78055e4b66b2a6e89b38a198ddb275"
+   "size": 3162,
+   "sha256": "8e444ec39034317eca6222b422b97b0a076b0c2e337f87ff81c8dd7e577881ff"
   },
   {
    "path": "server/src/roleplay/core/time-rule.ts",
@@ -6507,8 +6519,8 @@
   },
   {
    "path": "server/src/roleplay-actions.ts",
-   "size": 32589,
-   "sha256": "5ca18cf4e5e1172d361c12909c7a2843aa62c635024b4dc22467ab18f476d5b3"
+   "size": 32666,
+   "sha256": "b87611ca291a8f9cc85ccad8381072eac220c8473e50dabcf55c0a2c1ad6a605"
   },
   {
    "path": "server/src/roleplay-added-cards.ts",
@@ -6527,8 +6539,8 @@
   },
   {
    "path": "server/src/roleplay-diagnostics.ts",
-   "size": 12020,
-   "sha256": "83baf1c78784fe7edcc9b28be9dfc427fcc854f38a8d02c3569ff71a83270de0"
+   "size": 12104,
+   "sha256": "34382ae3a17c128a144ade2fbea069be09eac78e05290e00224ab7c42497d15a"
   },
   {
    "path": "server/src/routines.ts",

@@ -72,7 +72,7 @@ function applyEffect(
   return null;
 }
 
-type RawValue = (variable: Variable, value: EngineValue, current: EngineValue | undefined) => EngineValue;
+export type RawValue = (variable: Variable, value: EngineValue, current: EngineValue | undefined) => EngineValue;
 
 function withRawValue(variable: Variable, effect: Effect, current: EngineValue | undefined, rawValue: RawValue | undefined): Effect {
   return rawValue && effect.operation === 'set' && effect.variableId === variable.id
@@ -80,7 +80,8 @@ function withRawValue(variable: Variable, effect: Effect, current: EngineValue |
 }
 
 function applyDirectives(
-  world: WorldDefinition, manager: GameStateManager, directives: string[], rawValue: RawValue | undefined,
+  world: WorldDefinition, manager: GameStateManager, directives: readonly string[], rawValue: RawValue | undefined,
+  onEffect: () => void = () => {},
 ): RejectedDirective[] {
   const rejected: RejectedDirective[] = [];
   for (const text of directives) {
@@ -93,6 +94,7 @@ function applyDirectives(
         : !isAiWritable(variable, manager.getSnapshot(), world.worldbooks) ? 'read-only'
           : applyEffect(world, manager, variable, withRawValue(variable, effect, manager.get(variable.id), rawValue));
       if (reason) rejected.push({ text, reason, variableId });
+      else onEffect();
     }
   }
   return rejected;
@@ -105,17 +107,53 @@ function applyRecords(world: WorldDefinition, manager: GameStateManager, effects
   }
 }
 
-export function runEngine(world: WorldDefinition, state: GameState, input: {
-  random: () => number;
-  turn?: { directives: string[]; playerText: string; actorText: string };
-  survival?: SurvivalLedger | undefined;
-  rawValue?: RawValue | undefined;
-}) {
-  const turn = input.turn;
+export interface EngineTurn {
+  directives: readonly string[];
+  playerText: string;
+  actorText: string;
+}
+
+function managerFor(world: WorldDefinition, state: GameState, turn: EngineTurn | undefined): GameStateManager {
   const manager = new GameStateManager(world, turn ? withWorldbookSwitches(world, state, turn.playerText) : state);
   if (turn) manager.expireDirectives(state.turnCount);
+  return manager;
+}
+
+export function valuesAfterEachDirective(
+  world: WorldDefinition, state: GameState, turn: EngineTurn, rawValue: RawValue | undefined, ids: readonly string[],
+): Record<string, EngineValue>[] {
+  const manager = managerFor(world, state, turn);
+  const values: Record<string, EngineValue>[] = [];
+  applyDirectives(world, manager, turn.directives, rawValue, () => {
+    values.push(Object.fromEntries(ids.flatMap(id => {
+      const value = manager.get(id);
+      return value === undefined ? [] : [[id, value]];
+    })));
+  });
+  return values;
+}
+
+function restoreValues(manager: GameStateManager, variables: Record<string, EngineValue>, ids: ReadonlySet<string>): void {
+  for (const id of ids) {
+    const value = variables[id];
+    if (value !== undefined) manager.applyEffects([{ variableId: id, operation: 'set', value }]);
+  }
+}
+
+export interface EngineInput {
+  random: () => number;
+  turn?: EngineTurn;
+  survival?: SurvivalLedger | undefined;
+  rawValue?: RawValue | undefined;
+  leftToRules?: ReadonlySet<string> | undefined;
+}
+
+export function runEngine(world: WorldDefinition, state: GameState, input: EngineInput) {
+  const turn = input.turn;
+  const manager = managerFor(world, state, turn);
   const survival = input.survival;
   const rejected = turn ? applyDirectives(world, manager, turn.directives, input.rawValue) : [];
+  if (input.leftToRules) restoreValues(manager, state.variables, input.leftToRules);
   if (survival) {
     applyRecords(world, manager, survival.recordsFor(manager.getSnapshot().variables));
     const { variables } = manager.getSnapshot();

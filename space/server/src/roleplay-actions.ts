@@ -495,9 +495,9 @@ async function judgeAnswer(ctx: Ctx, args: SubmittedAnswer): Promise<JudgedSubmi
     isTimeSettled, latestWorlds: latestWorlds(), cardHistory: CARD_HISTORY,
   });
   let result = judge(false);
-  const { timeQuestion } = result;
-  if (timeQuestion) {
-    const isLeftOut = reply.directives.some((line) => !readable.directives.includes(line) && line.includes(timeQuestion.variable));
+  const asked = [result.timeQuestion?.variable, result.countQuestion?.clock].filter((id) => id !== undefined);
+  if (asked.length) {
+    const isLeftOut = reply.directives.some((line) => !readable.directives.includes(line) && asked.some((id) => line.includes(id)));
     if (isLeftOut || (await isTimeAlreadyAsked(ctx, session))) result = judge(true);
     else rememberTimeAsked(session);
   }

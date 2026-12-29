@@ -1,6 +1,7 @@
 import type { SessionSummary, SessionView, StartAnswer, Stat, StatChange, Turn } from '../contract';
 import type { EngineValue, GameState, RuleState } from '../vendor/yumina-engine/engine.js';
 import { GameStateManager, isAiReadable } from '../vendor/yumina-engine/engine.js';
+import { planAutoValues, type CountQuestion } from './auto-values';
 import { latestPictures, ownScreen, type LatestPictures, type PanelScreen } from './catalog';
 import { readableBroadcasts } from './broadcast';
 import type { CardHistory } from './fingerprint';
@@ -8,7 +9,7 @@ import { withCheckpointChanges, withWholeCheckpoints } from './checkpoint-change
 import { copy, MAX_TEXT, parseJson, record } from './data';
 import { directiveProblems } from './directive-problems';
 import { runEngine } from './engine';
-import type { RejectedDirective } from './engine';
+import type { EngineInput, RejectedDirective } from './engine';
 import type { LayoutPanel } from './layout';
 import { readOwnWriting, withOwnWriting, withoutBorrowedIds, type OwnWriting } from './own';
 import { killBroadcasts, sessionPanels, shownNotices, type PanelSource } from './panels';
@@ -255,6 +256,7 @@ export interface ApplyResult {
   notifications: string[];
   problems?: string[];
   timeQuestion?: TimeQuestion;
+  countQuestion?: CountQuestion;
 }
 
 export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
@@ -296,15 +298,17 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
       return segment;
     });
     const original = engineState(session, survival ?? null, labels);
-    const result = runEngine(world, { ...original, turnCount: original.turnCount + 1 }, {
-      random: input.random,
+    const next = { ...original, turnCount: original.turnCount + 1 };
+    const turnInput = {
       rawValue: (variable, value, current) => rawValue(variable, value, labels, current),
       survival: survival && { countId: survival.countId, ...survival.withReply(segments) },
       turn: {
         directives: reply.directives, playerText: pending.text,
         actorText: segments.map(segment => segment.display).join('\n'),
       },
-    });
+    } satisfies Omit<EngineInput, 'random'>;
+    const plan = planAutoValues(world, next, { ...turnInput, labels, past: session.turns.map(({ checkpoint }) => checkpoint) });
+    const result = runEngine(plan.definition, next, { ...turnInput, random: input.random, leftToRules: plan.leftToRules });
     if (!isConfirmed) {
       if (survival) problems.push(...deadActionProblems(survival, segments), ...unnamedDeathProblems(survival, original.variables, result.state.variables));
       const clock = storyClock(world, session.world.presentation, labels, original);
@@ -313,9 +317,16 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
       const time = clock && !input.isTimeSettled ? timeQuestionFor(clock, {
         definition: world, turns: session.turns, playerText: pending.text, before: original, after: result.state,
       }) : null;
-      const asked = [...endingWith(problems, CONFIRM_DEATHS), ...endingWith(unapplied, CONFIRM_DIRECTIVES), ...(time ? [time.problem] : [])];
+      const counts = input.isTimeSettled ? [] : plan.asked;
+      const asked = [
+        ...endingWith(problems, CONFIRM_DEATHS), ...endingWith(unapplied, CONFIRM_DIRECTIVES), ...(time ? [time.problem] : []),
+        ...counts.map(({ problem }) => problem),
+      ];
       if (asked.length) {
-        return { ...output, status: 'invalid', problems: asked, rejected: result.rejected, ...(time ? { timeQuestion: time.question } : {}) };
+        return {
+          ...output, status: 'invalid', problems: asked, rejected: result.rejected,
+          ...(time ? { timeQuestion: time.question } : {}), ...(counts[0] ? { countQuestion: counts[0].question } : {}),
+        };
       }
     }
     const markers = session.own?.markers ?? play?.markers;

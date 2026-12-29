@@ -1,5 +1,6 @@
 import { LorebookMatcher, PromptBuilder, GameStateManager, filterEntriesByActiveWorldbooks, isAiReadable } from '../vendor/yumina-engine/engine.js';
 import type { Entry, EngineValue, PromptMessage, PromptRole, VariableChange, WorldDefinition } from '../vendor/yumina-engine/engine.js';
+import { countRulesToTell } from './auto-values';
 import { tellsBackgroundDeaths } from './background-deaths';
 import { withWorldbookSwitches } from './engine';
 import type { CardHistory } from './fingerprint';
@@ -194,6 +195,7 @@ function storyMaterial(session: RoleplaySession, options: PromptOptions) {
     play: screen?.play, location: buildLocationPromptLine(definition, state, presentation),
     submit: options.submitInstruction, summaryThrough: pending.summaryThrough, hasMemory: memory !== null,
     hasSurvival: survival !== undefined, hasDeaths: Boolean(survival?.deceased.length), hasClock: clock !== null,
+    countRules: countRulesToTell(definition, state, labels),
     hasBackgroundDeaths,
     hasAppearances: appearances.length > 0, omitted: [],
   };

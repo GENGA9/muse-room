@@ -5,11 +5,14 @@ import {
 } from './diagnostics';
 import type { AnswerFacts, DiagnosticRecord, SentFacts } from './diagnostics-records';
 import type { PromptOptions, PromptReport } from './prompt';
+import { turnScores, type ScoreVerdict } from './kill-scores';
 import type { RoleplaySession, SavedTurn } from './session';
+import { survivalState } from './survival';
 
 export const NO_RECORD = '기록 없음';
 export const NOT_ON_CARD = '카드에 없음';
 
+const KILL_POINTS_NOTE = '킬 1회 1점에 피해자의 점수를 더한 값과 저장된 KP를 견준 턴. 턴 상세의 killPoints에 전후 값이 있음. 고치지는 않음';
 const EXCERPT = 240;
 const LIST_LIMITS = [60, 30, 15, 8, 4, 2];
 const CLIP_LIMITS = [
@@ -50,6 +53,7 @@ export interface StoryDiagnosis {
   session: RoleplaySession;
   facts: SavedTurnFacts[];
   recorded: RecordedTurn[] | null;
+  survival: ReturnType<typeof survivalState>;
   sources: CardSources;
 }
 
@@ -80,7 +84,7 @@ function recordedTurns(session: RoleplaySession, records: readonly DiagnosticRec
 
 export function diagnoseStory(session: RoleplaySession, records: readonly DiagnosticRecord[] | null, sources: CardSources = {}): StoryDiagnosis {
   const facts = savedTurnFacts(session, sources);
-  return { session, facts, recorded: records && recordedTurns(session, records, facts), sources };
+  return { session, facts, recorded: records && recordedTurns(session, records, facts), survival: survivalState(session), sources };
 }
 
 function turnRanges(turns: Iterable<number>): string {
@@ -228,6 +232,8 @@ export function storySummary(diagnosis: StoryDiagnosis, options: SummaryOptions,
   const timeRule = attempt(() => timeRuleFacts(session, sources) ?? NOT_ON_CARD);
   const askedTime = (after: AfterTimeQuestion) => turnsWhere(item => item.afterTimeQuestion === after);
   const guided = turns.filter(turn => guidesDueAfter(session, turn - 1, facts).some(({ kind }) => kind === 'context'));
+  const killScores = turns.flatMap(turn => (turnScores(session, diagnosis.survival, turn)?.kills ?? []).map(({ verdict }) => ({ turn, verdict })));
+  const killsWith = (wanted: ScoreVerdict) => counted(killScores.filter(({ verdict }) => verdict === wanted).map(({ turn }) => turn));
   const recordedNow = turns.filter(turn => recordOfSavedTurn(diagnosis, turn)?.sent);
   const build = (limit: number) => ({
     story: {
@@ -238,6 +244,9 @@ export function storySummary(diagnosis: StoryDiagnosis, options: SummaryOptions,
       ...shownMoment(last), timeSameSinceTurn: lastChangeTurn(facts, 'time'), survivorsSameSinceTurn: lastChangeTurn(facts, 'survivors'), timeRule,
     },
     timeline: kept(spans, limit),
+    ...(killScores.length ? {
+      killPoints: { note: KILL_POINTS_NOTE, sameAsRule: killsWith('same'), differsFromRule: killsWith('differs'), cannotTell: killsWith('cannot-tell') },
+    } : {}),
     outcomes: Object.fromEntries([...outcomes].map(([group, ofGroup]) => [
       group, Object.fromEntries([...ofGroup].map(([outcome, at]) => [outcome, counted(at)])),
     ])),
@@ -266,6 +275,7 @@ export function storySummary(diagnosis: StoryDiagnosis, options: SummaryOptions,
         ...answered(({ timeQuestion }) => timeQuestion !== undefined),
         timeMovedAfter: askedTime('time-moved'), timeSameAfter: askedTime('time-same'), noSavedAnswer: askedTime('no-saved-answer'),
       },
+      askedAboutCount: answered(({ countQuestion }) => countQuestion !== undefined),
       lateAnswers: answered(({ status }) => status === 'stale'),
       discardedBranch: (recorded ?? []).filter(({ branch }) => branch === 'discarded').length,
       prompts: options.prompts.slice(-limit),
@@ -337,12 +347,14 @@ function savedTurn(diagnosis: StoryDiagnosis, at: number) {
   const now = facts[at]!;
   const before = facts[at - 1];
   const own = recordOfSavedTurn(diagnosis, at);
+  const killPoints = turnScores(session, diagnosis.survival, at);
   const included = (text: string) => own?.sent?.guides?.find(guide => text.startsWith(guide.text.slice(0, EXCERPT)))?.isIncluded ?? NO_RECORD;
   return {
     turn: at, turnId: turn.id, at: shownTime(turn.createdAt),
     ...(before ? { outcome: savedTurnOutcomes(diagnosis, at, own), before: shownMoment(before) } : {}), after: shownMoment(now),
     guides: guidesDueAfter(session, at - 1, facts).map(({ kind, rules, text }) => ({ kind, rules, text: excerpt(text, 120), inPrompt: included(text) })),
     action: turn.playerText === null ? null : excerpt(turn.playerText), scene: shownScene(turn), changes: turn.changes.map(shownChange),
+    ...(killPoints ? { killPoints } : {}),
     firedRules: now.fired ?? NO_RECORD, standing: now.standing ?? NO_RECORD,
     record: own ? shownRecord(own) : NO_RECORD,
   };
