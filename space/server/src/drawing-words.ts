@@ -1,10 +1,10 @@
 import { initialsOf } from "./drawing-initials";
 import { normalizeAnswer, type AnswerWord } from "./drawing-judge";
-import { NEW_HINTS, type NewWord, type OldHint, type WordHint, type WordLevel } from "./drawing-word-hints";
+import { languageOfGame, LANGUAGES, NEW_HINTS, type Language, type NewWord, type OldHint, type WordHint, type WordLevel } from "./drawing-word-hints";
 import { NEW_MUSE_WORDS } from "./drawing-word-list";
 
 export { isNearAnswer, isSameAnswer, normalizeAnswer } from "./drawing-judge";
-export { NEW_MUSE_WORDS, type WordHint };
+export { languageOfGame, LANGUAGES, NEW_MUSE_WORDS, type Language, type WordHint };
 
 export const WORD_KINDS = ["thing", "scene", "tale"] as const;
 export type WordKind = (typeof WORD_KINDS)[number];
@@ -19,7 +19,9 @@ export interface DrawingWord {
   kind: WordKind;
   hint: OldHint;
   level: WordLevel;
-  clue: string;
+  clue?: string;
+  reading?: string;
+  spacedReading?: string;
   accept: readonly string[];
   keys?: readonly (readonly string[])[];
 }
@@ -113,9 +115,13 @@ export const findMuseWord = (word: string): MuseWord | undefined => wordsByName.
 
 export function lettersFor({ word, clue }: { word: string; clue?: string }, step: HintStep): string {
   const normalized = word.normalize("NFC");
-  const initials = [...initialsOf(normalized)];
+  return revealOne(normalized, initialsOf(normalized), step, clue);
+}
+
+export function revealOne(whole: string, hidden: string, step: HintStep, clue?: string): string {
+  const initials = [...hidden];
   if (step === "initials") return initials.join("");
-  const letters = [...normalized];
+  const letters = [...whole];
   const positions = letters.flatMap((letter, index) => letter !== initials[index] ? [index] : []);
   if (positions.length < 2) return initials.join("");
   const chosen = clue === undefined ? -1 : letters.indexOf(clue);
@@ -128,9 +134,16 @@ export function lettersShown(word: string, step: HintStep): string {
   return lettersFor(findMuseWord(word) ?? { word }, step);
 }
 
-export function pickMuseWords(count: number, recent: readonly string[], random: () => number, kinds: readonly WordKind[] = [], wordList?: "new"): MuseWord[] {
+export interface MuseWordLists {
+  phrases: readonly DrawingWord[];
+  words: readonly NewWord[];
+}
+
+const KOREAN_LISTS: MuseWordLists = { phrases: MUSE_WORDS, words: NEW_MUSE_WORDS };
+
+export function pickMuseWords(count: number, recent: readonly string[], random: () => number, kinds: readonly WordKind[] = [], wordList?: "new", lists: MuseWordLists = KOREAN_LISTS): MuseWord[] {
   const picked: MuseWord[] = [];
-  const words = wordList === "new" ? NEW_MUSE_WORDS : MUSE_WORDS;
+  const words: readonly MuseWord[] = wordList === "new" ? lists.words : lists.phrases;
   for (let index = 0; index < count; index++) {
     const kind = kinds[index];
     const left = words.filter((entry) => !picked.includes(entry) && (wordList === "new" || kind === undefined || entry.kind === kind));

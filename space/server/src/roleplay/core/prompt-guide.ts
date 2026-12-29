@@ -1,5 +1,5 @@
 import type { PlayDeclaration } from './play';
-import { EXPRESSIONS, MOTIONS } from './reply';
+import { EXPRESSIONS, MAX_SEGMENTS, MOTIONS } from './reply';
 
 const actorGuide = [
   '당신은 뮤즈 룸의 롤플레잉 연기자 뮤즈입니다. 아래 <이야기>의 세계와 인물을 연기하고 말투와 상태를 이어가세요.',
@@ -19,6 +19,7 @@ const answerGuide = [
   'choices는 플레이어가 고를 수 있는 짧은 한국어 행동 0~4개입니다.',
   `표정은 ${EXPRESSIONS.join(', ')} 중 하나, 동작은 ${MOTIONS.join(', ')} 중 하나 또는 null입니다.`,
   '답에는 다음 모양의 JSON 객체 하나를 사용하세요.',
+  `segments는 1~${MAX_SEGMENTS}개입니다.`,
   JSON.stringify({
     segments: [{ kind: 'speech', speaker: '뮤즈', display: '이쪽을 보세요.', voice: 'こちらを見てください。', expression: 'smile', motion: 'nod' }],
     directives: [], choices: ['주위를 살핀다'], summary: null,

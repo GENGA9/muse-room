@@ -1,5 +1,7 @@
 // @ts-nocheck
 import type { WordHint, WordKind } from "./my-words";
+import type { Texts } from "./texts";
+import type { Language } from "./word-hints";
 
 export const ROUNDS_PER_GAME = 10;
 export const DRAW_SECONDS = 60;
@@ -14,6 +16,11 @@ export const AGENT_WAIT_MS = 60_000;
 export const AUTO_ATTEMPTS = 3;
 export const MAX_ATTEMPTS = 9;
 export const NO_INFERENCE = "unavailable: 이 스페이스에서 바로 물을 수 없어요.";
+export const NO_INFERENCE_PROBLEMS: Readonly<Record<Language, string>> = {
+  ko: NO_INFERENCE,
+  en: "unavailable: Muse can't be asked directly in this Space.",
+  ja: "unavailable: このスペースでは直接たずねられません。",
+};
 export const MOST_SENDS = 2;
 export const PAPER = 100;
 
@@ -41,6 +48,7 @@ export const PALETTE = [
   { name: "brown", label: "갈색", color: "#8a5a34" },
 ] as const;
 
+export type ColorName = (typeof PALETTE)[number]["name"];
 export type Drawer = "user" | "muse";
 export type Outcome = "hit" | "miss" | "void";
 export type GuessRoute = "agent" | "inference";
@@ -156,6 +164,7 @@ export interface FinishedTurn {
   drawer: Drawer;
   outcome: Outcome;
   word?: string;
+  reading?: string;
   mime?: Picture["mime"];
   picture?: string;
   guesses: GuessRecord[];
@@ -169,8 +178,8 @@ export interface RoundPicture {
 }
 
 export interface RoomDrawing {
-  askGuess(args: { taskId: string; roundId: string; sequence: number; attempt?: number; route?: GuessRoute; hint?: WordHint; initials?: string; nearGuess?: string; preview?: string; mime: Picture["mime"]; picture: string }): Promise<DrawingTask>;
-  askPictures(args: { taskId: string; roundId: string; count: number; attempt?: number; route?: GuessRoute; kinds?: WordKind[]; wordList?: "new" }): Promise<DrawingTask>;
+  askGuess(args: { language?: Language; taskId: string; roundId: string; sequence: number; attempt?: number; route?: GuessRoute; hint?: WordHint; initials?: string; nearGuess?: string; preview?: string; mime: Picture["mime"]; picture: string }): Promise<DrawingTask>;
+  askPictures(args: { language?: Language; taskId: string; roundId: string; count: number; attempt?: number; route?: GuessRoute; kinds?: WordKind[]; wordList?: "new" }): Promise<DrawingTask>;
   askAgain(args: { taskId: string; attempt: number; route?: GuessRoute }): Promise<DrawingTask>;
   read(taskId: string): Promise<DrawingTask>;
   answer(taskId: string, text: string): Promise<Verdict>;
@@ -191,9 +200,13 @@ export interface DrawingHost {
   sleep(ms: number): Promise<void>;
   random(): number;
   usage(): UsageMark | null;
+  texts?: Texts;
 }
 
 export function createId(prefix: "task" | "round" | "test" | "game"): string {
   const bytes = crypto.getRandomValues(new Uint8Array(12));
   return `${prefix}-${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
+
+export const createGameId = (language: Language): string =>
+  language === "ko" ? createId("game") : createId("game").replace("-", `-${language}`);

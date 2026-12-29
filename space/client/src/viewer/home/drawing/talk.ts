@@ -21,12 +21,15 @@ export interface TalkHost {
   show(saying: { expression: ExpressionName; text: string | null }): void;
 }
 
-type Table = Readonly<Record<Situation, { expression: string; lines: readonly string[] }>>;
+export interface Lines {
+  situations: Readonly<Record<Situation, { expression: string; lines: readonly string[] }>>;
+  results: Readonly<Record<ResultMood, readonly (readonly { expression: string; text: string }[])[]>>;
+}
 
-const TABLE: Table = lineData.situations;
-const RESULTS = lineData.results as Readonly<Record<ResultMood, readonly (readonly Saying[])[]>>;
+export const KOREAN_LINES: Lines = lineData;
 const SMALL_TALK_GAP_MS = 9_000;
-const SLOT = /\{(정답|추측)(?:\|([^|}]*)\|([^|}]*))?\}/g;
+const SLOT = /\{(정답|추측|answer|guess)(?:\|([^|}]*)\|([^|}]*))?\}/g;
+const SLOT_NAMES: Readonly<Record<string, keyof Slots>> = { 정답: "정답", 추측: "추측", answer: "정답", guess: "추측" };
 const ALWAYS_SAID: ReadonlySet<Situation> = new Set(["muse-guess", "muse-hit", "muse-missed", "saw-writing", "skipped", "my-hit", "my-missed", "my-wrong", "my-near", "muse-near", "muse-nearly", "quit-midway", "midway-many", "midway-few", "new-record"]);
 
 function endsWithConsonant(word: string): boolean {
@@ -36,8 +39,8 @@ function endsWithConsonant(word: string): boolean {
 
 export function fillLine(line: string, slots: Slots): string | null {
   let complete = true;
-  const text = line.replace(SLOT, (_, name: keyof Slots, afterConsonant = "", afterVowel = "") => {
-    const value = slots[name]?.trim();
+  const text = line.replace(SLOT, (_, name: string, afterConsonant = "", afterVowel = "") => {
+    const value = slots[SLOT_NAMES[name]!]?.trim();
     if (!value) {
       complete = false;
       return "";
@@ -47,8 +50,8 @@ export function fillLine(line: string, slots: Slots): string | null {
   return complete ? text : null;
 }
 
-export function allTableLines(): string[] {
-  return Object.values(TABLE).flatMap(({ lines }) => lines);
+export function allTableLines({ situations }: Lines = KOREAN_LINES): string[] {
+  return Object.values(situations).flatMap(({ lines }) => lines);
 }
 
 export class Talk {
@@ -59,7 +62,10 @@ export class Talk {
   private small: { situation: Situation; own: string | null; gapMs: number } | null = null;
   private next: { at: number; situation: Situation; slots: Slots } | null = null;
 
-  constructor(private readonly host: TalkHost) {}
+  constructor(
+    private readonly host: TalkHost,
+    public lines: Lines = KOREAN_LINES,
+  ) {}
 
   startGame(): void {
     this.used.clear();
@@ -102,12 +108,12 @@ export class Talk {
 
   result(mood: ResultMood): readonly Saying[] {
     this.clear();
-    const choices = RESULTS[mood];
-    return choices[Math.floor(this.host.random() * choices.length)]!;
+    const choices = this.lines.results[mood];
+    return choices[Math.floor(this.host.random() * choices.length)] as readonly Saying[];
   }
 
   private speak(situation: Situation, slots: Slots, own: string | null): void {
-    const ready = own ? [own] : TABLE[situation].lines.map((line) => ({ line, text: fillLine(line, slots) }))
+    const ready = own ? [own] : this.lines.situations[situation].lines.map((line) => ({ line, text: fillLine(line, slots) }))
       .filter(({ line, text }) => text !== null && !this.used.has(line))
       .map(({ line, text }) => ({ line, text: text! }));
     const chosen = ready[Math.floor(this.host.random() * ready.length)];
@@ -123,6 +129,6 @@ export class Talk {
   }
 
   private expressionOf(situation: Situation): ExpressionName {
-    return TABLE[situation].expression as ExpressionName;
+    return this.lines.situations[situation].expression as ExpressionName;
   }
 }

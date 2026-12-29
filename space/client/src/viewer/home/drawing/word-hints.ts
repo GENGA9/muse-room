@@ -1,4 +1,11 @@
 // @ts-nocheck
+export const LANGUAGES = ["ko", "en", "ja"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+const GAME_OF_ANOTHER_LANGUAGE = /^game-(en|ja)[0-9a-f]{24}$/;
+
+export const languageOfGame = (gameId: string): Language => (GAME_OF_ANOTHER_LANGUAGE.exec(gameId)?.[1] as Language | undefined) ?? "ko";
+
 const LEGACY_HINT_NAMES = { thing: "움직이는 사물", action: "행동", scene: "장면", proverb: "속담", fairytale: "동화" } as const;
 
 export const NEW_HINTS = [
@@ -12,6 +19,8 @@ export type WordLevel = "easy" | "normal" | "hard";
 
 export interface NewWord {
   word: string;
+  reading?: string;
+  spacedReading?: string;
   hint: NewHint;
   level: WordLevel;
   accept: readonly string[];

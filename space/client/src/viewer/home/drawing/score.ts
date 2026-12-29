@@ -2,6 +2,7 @@
 import { ROUNDS_PER_GAME, type DrawingRound } from "./contract";
 import { isSameAnswer } from "./judge";
 import type { ResultMood } from "./talk";
+import { languageOfGame } from "./word-hints";
 
 type Judged = Pick<DrawingRound, "outcome">;
 
@@ -46,8 +47,8 @@ export function moodOf(rounds: readonly Judged[]): ResultMood {
   return MOODS.find(({ percent }) => hits * 100 >= counted * percent)?.mood ?? "silly-studio";
 }
 
-const hitByExactAnswer = ({ word, guesses }: DrawingRound): boolean =>
-  guesses.some(({ text, correct, accepted }) => correct && !accepted && isSameAnswer({ word, accept: [] }, text));
+const hitByExactAnswer = ({ gameId, word, guesses }: DrawingRound): boolean =>
+  guesses.some(({ text, correct, accepted }) => correct && !accepted && (languageOfGame(gameId) !== "ko" || isSameAnswer({ word, accept: [] }, text)));
 
 const followsTodaysRules = (round: DrawingRound): boolean =>
   (round.drawer === "user") === isMyPosition(round.position) && (round.outcome !== "hit" || hitByExactAnswer(round));

@@ -30,17 +30,27 @@ function shownWords({ labels, variable }: StoryClock): Record<string, string> {
   return labels?.stats?.[variable.id]?.valueMap ?? {};
 }
 
-function periodOf(clock: StoryClock, saved: EngineValue | undefined): string {
+export function periodOf(clock: StoryClock, saved: EngineValue | undefined): string {
   if (saved === undefined) return '';
   const raw = rawValue(clock.variable, saved, clock.labels);
   const words = shownWords(clock);
   return JSON.stringify(typeof raw === 'string' && Object.hasOwn(words, raw) ? words[raw] : raw);
 }
 
+export function shownPeriod(clock: StoryClock, saved: EngineValue | undefined): string {
+  const raw = String(saved === undefined ? '' : rawValue(clock.variable, saved, clock.labels)).slice(0, MAX_SHOWN_VALUE);
+  const words = shownWords(clock);
+  const word = Object.hasOwn(words, raw) ? words[raw] : raw;
+  return word === raw ? raw : `${raw}(${word})`;
+}
+
+export function turnsInLastRun(moments: readonly string[]): number {
+  const turnsBack = [...moments].reverse().findIndex(moment => moment !== moments.at(-1));
+  return turnsBack < 0 ? moments.length : turnsBack;
+}
+
 export function finishedTurnsInPeriod(turns: readonly SavedTurn[], clock: StoryClock): number {
-  const periods = turns.map(turn => periodOf(clock, turn.checkpoint.variables[clock.variable.id]));
-  const turnsBack = [...periods].reverse().findIndex(period => period !== periods.at(-1));
-  return Math.max(0, (turnsBack < 0 ? periods.length : turnsBack) - 1);
+  return Math.max(0, turnsInLastRun(turns.map(turn => periodOf(clock, turn.checkpoint.variables[clock.variable.id]))) - 1);
 }
 
 export function timeFacts(clock: StoryClock, turns: readonly SavedTurn[], value: EngineValue | undefined) {

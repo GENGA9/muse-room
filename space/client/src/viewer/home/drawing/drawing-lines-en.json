@@ -1,0 +1,127 @@
+{
+  "situations": {
+    "game-start": { "expression": "smile", "lines": ["Welcome back. I've laid out the paper for us.", "I've been looking forward to this. Let's draw.", "We'll take turns, five drawings each. After you.", "Don't worry about neat lines. Mine wobble too.", "I wonder what we'll end up drawing today.", "Let's see how many we can get right."] },
+    "my-turn": { "expression": "smile", "lines": ["It's your turn. Here's a fresh sheet.", "The pen is yours. I can't wait to see.", "I'd love to see what you draw this time.", "Here's the pen. Draw it any way you like.", "Your turn. What will it be today?", "Back to you. I'll do my best to guess."] },
+    "muse-turn": { "expression": "wink", "lines": ["Would you take a look at mine as well?", "I'll draw this one.", "May I have the brush, please?", "I'll do my best. Please watch closely.", "It's my turn. You'll guess it, won't you?", "This time, the guessing is yours."] },
+    "my-start": { "expression": "smile", "lines": ["All set? I'll watch quietly from here.", "I'm curious what you'll draw.", "Good choice. Take it easy and enjoy it.", "I'll be guessing, so draw whatever helps.", "What could it be? I'm watching.", "I like watching you draw."] },
+    "first-stroke": { "expression": "normal", "lines": ["Oh, you've started. I have no idea yet.", "I wonder what this line will become.", "Hmm, it could still be anything.", "So that's where you begin.", "It's a little early to guess, isn't it?", "A bit more, and I may have an idea."] },
+    "color-change": { "expression": "surprised", "lines": ["Oh, a new color. Is that a hint?", "That's a pretty color. Where will it go?", "Oh, that color this time?", "A new color. Now I'm even more curious.", "I didn't see that color coming.", "Oh? Then my first idea may be wrong.", "That color gives me an idea.", "It looks so different with that color."] },
+    "much-erased": { "expression": "nervous", "lines": ["Oh, you're erasing that much? I liked it.", "That's all right. We can always start again.", "Oh, is all of it going?", "Was there something you didn't like?", "Aw, I was fond of that one.", "Oh, I hadn't finished looking yet."] },
+    "my-pause": { "expression": "relieved", "lines": ["Not sure? Start with whatever comes to mind.", "You can rest a moment, but the clock won't.", "A rough sketch is fine. I'll look carefully.", "It doesn't need to be pretty.", "Try drawing the part that stands out most.", "A little more, and I might get it.", "Take your time. I'm watching.", "If you're finished, please show me."] },
+    "half-sent": { "expression": "normal", "lines": ["Let me guess from this. Please keep drawing.", "Hmm, I may have an idea. One moment.", "You've drawn so much already. Let me see.", "I'll take a guess now. Please carry on.", "Hmm, is this enough for me to guess?", "Let me have a look. You can keep going."] },
+    "all-sent": { "expression": "normal", "lines": ["All done? I'll take a good look.", "Let me look closely. Just a moment, please.", "Hmm, what could this be? Let me think.", "One moment. I'd like a closer look.", "Let's see. I'll have an answer for you soon.", "Nicely done. Now it's up to me.", "I'll go over it bit by bit. One moment.", "I think I know. Let me look once more."] },
+    "muse-guess": { "expression": "smile", "lines": ["Hmm, I see it. Could it be “{guess}”?", "I think I know. “{guess}”, right?", "“{guess}”? That's how it looks to me.", "Did you draw “{guess}”, by any chance?", "I believe it's “{guess}”. Am I right?", "My answer is “{guess}”."] },
+    "muse-wrong": { "expression": "tsun", "lines": ["No? Then please draw a little more for me.", "Hmm, I missed. I'll look again.", "Really? I was so sure.", "I'm not giving up. I'll get it next time.", "Isn't this one a little tricky?", "All right. Let me think again."] },
+    "muse-near": { "expression": "surprised", "lines": ["Oh, almost? Please show me a little more.", "I was close? What did I miss?", "Nearly there. I'll take another careful look.", "So I have part of it? I'll find the rest.", "So close. I'll find it this time.", "A little more drawing, and I'll have it."] },
+    "ten-left": { "expression": "nervous", "lines": ["Ten seconds left. The important parts first!", "Not much time left. Just a bit more!", "Oh, only ten seconds already.", "Ten seconds. Now I'm nervous too.", "Time is almost up. Oh dear!", "Just a little more. It's nearly over!"] },
+    "muse-hit": { "expression": "laugh", "lines": ["I got it! Your drawing was easy to read.", "So it was “{answer}”. You drew it so well.", "I got it right! Do I earn a little praise?", "It really is “{answer}”? I'm so glad.", "Yes! It looked just like “{answer}”.", "I had a good feeling about this one."] },
+    "muse-missed": { "expression": "sad", "lines": ["It was “{answer}”? I thought it was “{guess}”.", "Oh, “{answer}”. I was thinking of “{guess}”.", "So it was “{answer}”. I'll know it next time.", "What a shame. You were drawing “{answer}”.", "I'm sorry I missed it. It was “{answer}”.", "The answer was “{answer}”. So that's it.", "“{answer}”! That never crossed my mind.", "You drew it well. I just didn't see it."] },
+    "muse-nearly": { "expression": "shy", "lines": ["Oh, “{answer}”. I nearly had it.", "It was “{answer}”. I was just a little off.", "I was almost there. So it was “{answer}”?", "So close. I didn't quite get to “{answer}”.", "I was near. You were drawing “{answer}”."] },
+    "saw-writing": { "expression": "surprised", "lines": ["Oh, I see writing. Erase it and I'll look again.", "Did you write something? I'd like only the picture.", "Oh, isn't this writing? Please erase it.", "Oh my, no writing the answer, please.", "I'll pretend I didn't read that. Please erase it.", "There's some writing here. Just the drawing, please."] },
+    "skipped": { "expression": "shy", "lines": ["I'm sorry for the wait. We won't count this one.", "I took too long. Let's leave this one out.", "I'm sorry. Let's move past this one.", "I was slow, wasn't I? This turn won't count.", "Thank you for waiting. I'll be quicker next time."] },
+    "brush-wait": { "expression": "shy", "lines": ["One moment. I'm choosing a brush.", "Almost ready. Just a little longer, please.", "I'm thinking about how to draw it.", "Just a moment. I want it to look nice.", "I'm deciding where to begin.", "I'll start very soon. One moment, please."] },
+    "brush-up": { "expression": "wink", "lines": ["It's my turn. Watch closely and guess.", "Here I go. Please don't expect too much.", "You'll guess my drawing too, won't you?", "I feel good about this one. Watch closely.", "I'm starting. Please don't guess it too fast.", "You can guess before I finish, too."] },
+    "drawing-first": { "expression": "normal", "lines": ["I'll begin right here.", "This time I'll start from this side.", "This much alone may confuse you.", "It's hard to tell so far, isn't it?", "Oh, please don't guess it already."] },
+    "drawing": { "expression": "normal", "lines": ["A little color goes here.", "This part is a bit tricky.", "Oops, that came out crooked.", "I'll go carefully here.", "Are you watching? I'm a little nervous."] },
+    "drawing-last": { "expression": "normal", "lines": ["The real hints start now.", "You can tell what it is now, can't you?", "Please look closely at this part.", "Hmm, I think that looks all right.", "A few finishing touches, and it's done."] },
+    "my-wrong": { "expression": "smile", "lines": ["Good try, but that's not it.", "I can see why. It's something else, though.", "Not quite, but I like that answer.", "That's not it. Does anything else come to mind?", "Does my drawing look like that?", "That's all right. Try once more.", "Guess as often as you like. Not this one, though.", "I'll draw that one for you another time.", "Hmm, try thinking of something else.", "That's a sweet guess, but no."] },
+    "my-near": { "expression": "surprised", "lines": ["Almost right! See if something is missing.", "Oh, you're very close. What's different?", "You're nearly there. Take one more look.", "You have part of it. Now find the rest.", "So close! Think just a little more.", "Oh, that was almost it.", "Part of that is right. Look at what's happening.", "Almost! Try wording it a little differently."] },
+    "my-long-think": { "expression": "relieved", "lines": ["Is it hard? Type whatever comes to mind.", "It's fine to be wrong. Just give it a try.", "Tricky, isn't it? It was hard to draw, too.", "Try looking at what's going on.", "If you're not sure, any guess will do.", "My drawing is a bit of a puzzle, isn't it?", "Take your time. I'll be right here.", "What was the first thing you thought of?"] },
+    "my-hit": { "expression": "laugh", "lines": ["That's right! I'm so glad you recognized it.", "Yes, it's “{answer}”. Well spotted.", "I knew you'd get it. “{answer}” is right.", "Yes, “{answer}”! How did you know?", "You got it! That made it worth drawing.", "Correct! My drawing isn't bad, is it?"] },
+    "my-missed": { "expression": "surprised", "lines": ["“{guess}”? It was “{answer}”. I tried my best.", "It was “{answer}”. I may have made it too hard.", "Oh, it looked like “{guess}”? It was “{answer}”.", "Oh, not “{guess}”. It was “{answer}”.", "It was actually “{answer}”. I drew it a bit oddly.", "Oh, time's up. It was “{answer}”.", "I was drawing “{answer}”. Was it hard?", "Over already? The answer was “{answer}”."] },
+    "midway-many": { "expression": "smile", "lines": ["We're halfway, and we're doing well.", "Look how many we've got already.", "We've guessed quite a few, the two of us.", "We're in good form. Let's keep it up.", "Only halfway, and already this many."] },
+    "midway-few": { "expression": "relieved", "lines": ["We're halfway. There's plenty more to draw.", "There's still half to go. No need to rush.", "That's all right. We can catch up from here.", "It was tricky, wasn't it? We'll get used to it.", "We haven't got many, but I'm enjoying this."] },
+    "hit-streak": { "expression": "laugh", "lines": ["Another one! We're in sync today.", "One after another. This is fun!", "Look at us, we keep getting them!", "How do we understand each other so well?", "We make a good team, you and I."] },
+    "miss-streak": { "expression": "nervous", "lines": ["Oh… we missed again. That's all right.", "Oh dear, that one got away too.", "We keep missing, but I'm still having fun.", "I suppose that drawing was tricky as well.", "Let's get the next one, together."] },
+    "last-turn": { "expression": "wink", "lines": ["It's the last one already. Watch closely.", "Just one more drawing of mine to go.", "This is the final drawing. I'll take care with it.", "It's the last one, so I hope you get it.", "Sadly, this is the last one. Please watch."] },
+    "play-again": { "expression": "laugh", "lines": ["One more game? I'd love to!", "You'll play with me again? I'm so happy.", "I was hoping you'd say that.", "Lovely. I'll fetch some fresh paper.", "I wonder what we'll get this time."] },
+    "new-record": { "expression": "laugh", "lines": ["It's a new record! I'm so happy.", "That's the most we've ever guessed!", "We've beaten our own record!", "We did it! We've never got this many before.", "Our best yet. I'll remember today."] },
+    "quit-midway": { "expression": "relieved", "lines": ["Of course. I'll keep the drawings safe.", "Let's stop here and rest.", "We can pick it up again later. I'll be here.", "I had a lovely time. Let's draw again.", "All right. Let's play again sometime."] }
+  },
+  "results": {
+    "in-tune": [
+      [
+        { "expression": "surprised", "text": "Goodness, we got so many right!" },
+        { "expression": "laugh", "text": "We really do understand each other." },
+        { "expression": "smile", "text": "Let's draw together again soon." }
+      ],
+      [
+        { "expression": "laugh", "text": "You only need a few lines to know now." },
+        { "expression": "relieved", "text": "And your drawings are easy for me to read." },
+        { "expression": "smile", "text": "I'll keep today's drawings safe." }
+      ],
+      [
+        { "expression": "surprised", "text": "How did we match this well?" },
+        { "expression": "shy", "text": "You can't read my mind, can you?" },
+        { "expression": "smile", "text": "Drawing with you is such a pleasure." }
+      ]
+    ],
+    "well-matched": [
+      [
+        { "expression": "smile", "text": "We got quite a few. Didn't we do well?" },
+        { "expression": "wink", "text": "We'll get the ones we missed next time." }
+      ],
+      [
+        { "expression": "laugh", "text": "We were in good form today." },
+        { "expression": "smile", "text": "Some were puzzling, but I had fun." },
+        { "expression": "relieved", "text": "Shall I bring you a cup of tea?" }
+      ],
+      [
+        { "expression": "smile", "text": "Your drawings are a joy to look at." },
+        { "expression": "wink", "text": "A bit more practice, and we'll get them all." }
+      ]
+    ],
+    "getting-closer": [
+      [
+        { "expression": "normal", "text": "We got some, and some got away." },
+        { "expression": "relieved", "text": "I'm getting used to how you draw." },
+        { "expression": "wink", "text": "Would you like to go again?" }
+      ],
+      [
+        { "expression": "normal", "text": "About half of them. That's not bad, is it?" },
+        { "expression": "laugh", "text": "I enjoyed the wrong answers even more." }
+      ],
+      [
+        { "expression": "relieved", "text": "I think I'm starting to understand." },
+        { "expression": "smile", "text": "I've had a good look at how you draw." },
+        { "expression": "wink", "text": "I'm sure we'll do better next game." }
+      ]
+    ],
+    "silly-studio": [
+      [
+        { "expression": "nervous", "text": "Oh… we missed a lot this time." },
+        { "expression": "laugh", "text": "Still, it made me laugh so much." },
+        { "expression": "smile", "text": "Let's get a few more next time." }
+      ],
+      [
+        { "expression": "nervous", "text": "We both saw some very odd things." },
+        { "expression": "laugh", "text": "These drawings are fun to look back on." },
+        { "expression": "wink", "text": "It's a pity to stop here. One more game?" }
+      ],
+      [
+        { "expression": "shy", "text": "My drawings were a bit strange, weren't they?" },
+        { "expression": "smile", "text": "I'll try to draw better next time." },
+        { "expression": "wink", "text": "So you'll play again, won't you?" }
+      ],
+      [
+        { "expression": "surprised", "text": "I didn't know we could miss this many." },
+        { "expression": "laugh", "text": "The wrong answers alone are worth keeping." },
+        { "expression": "smile", "text": "Would you play just one more with me?" }
+      ]
+    ],
+    "void": [
+      [
+        { "expression": "shy", "text": "I'm sorry. I couldn't look properly today." },
+        { "expression": "smile", "text": "Let's play it through to the end next time." }
+      ],
+      [
+        { "expression": "shy", "text": "It's a pity we couldn't finish properly." },
+        { "expression": "smile", "text": "I'll still keep the drawings we made." }
+      ],
+      [
+        { "expression": "normal", "text": "I suppose that's all for today." },
+        { "expression": "smile", "text": "I'd like to try again next time." }
+      ]
+    ]
+  }
+}

@@ -259,7 +259,7 @@ export function buildRoleplaySubmitInstruction(args: {
     `1. 이 스페이스의 roleplaySubmit 액션을 한 번 호출합니다. sessionId는 "${args.sessionId}", revision은 ${args.revision}이고, 위 답 모양의 segments, directives, choices, summary와, 위에 장소 ID 안내가 있으면 location을 인자로 함께 넣습니다.`,
     `   { "sessionId": "${args.sessionId}", "revision": ${args.revision}, "segments": [...], "directives": [...], "choices": [...], "summary": null, "location": null }`,
     "   대사(speech)의 voice는 하나에 300자 이하로 씁니다.",
-    '2. 결과의 status가 "invalid"이면 problems에 적힌 것을 모두 고쳐 같은 sessionId와 revision으로 한 번만 다시 호출합니다. 다시 낼 때는 언제나 "directivesChecked": true를 함께 넣고, problems가 말한 다른 확인 인자도 넣습니다. 첫 제출에는 확인 인자를 넣지 않습니다.',
+    '2. 결과의 status가 "invalid"이면 problems에 적힌 것을 모두 고쳐 같은 sessionId와 revision으로 한 번만 다시 호출합니다. 시간대를 묻는 항목은 카드의 규칙과 견주어 정하고, 아직 넘길 때가 아니면 그대로 두어도 됩니다. 다시 낼 때는 언제나 "directivesChecked": true를 함께 넣고, problems가 말한 다른 확인 인자도 넣습니다. 첫 제출에는 확인 인자를 넣지 않습니다.',
     '   다시 "invalid"이면 거기서 끝냅니다. 다만 다시 낼 때 directivesChecked를 빠뜨렸다면 그것을 넣어 한 번 더 호출합니다.',
     '3. status가 "stale"이나 "missing"이면 사용자가 그 사이에 이야기를 바꾼 것입니다. 다시 제출하지 말고 음성도 만들지 말고 끝냅니다.',
     '4. status가 "applied"이고 speakInput이 null이 아니면 아래 명령을 한 번만 실행합니다. 가운데 줄은 결과의 speakInput 문자열 한 줄을 한 글자도 바꾸지 않고 그대로 넣습니다. 첫 줄의 따옴표 친 구분자와 마지막 줄의 구분자는 그대로 둡니다.',

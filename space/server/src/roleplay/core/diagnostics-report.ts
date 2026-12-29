@@ -1,6 +1,6 @@
 import type { StatChange } from '../contract';
 import {
-  branchOf, comparedWithLatestCard, guidesDueAfter, isSameMoment, nextPromptReports, ruleFacts, savedTurnFacts,
+  branchOf, comparedWithLatestCard, guidesDueAfter, isSameMoment, nextPromptReports, ruleFacts, savedTurnFacts, timeRuleFacts,
   type CardSources, type RecordBranch, type RuleFacts, type SavedTurnFacts, type StoryMoment,
 } from './diagnostics';
 import type { AnswerFacts, DiagnosticRecord, SentFacts } from './diagnostics-records';
@@ -41,7 +41,10 @@ export interface RecordedTurn {
   sentAt: number | null;
   sent: SentFacts | null;
   answers: (AnswerFacts & { at: number })[];
+  afterTimeQuestion?: AfterTimeQuestion;
 }
+
+export type AfterTimeQuestion = 'time-moved' | 'time-same' | 'no-saved-answer';
 
 export interface StoryDiagnosis {
   session: RoleplaySession;
@@ -50,7 +53,15 @@ export interface StoryDiagnosis {
   sources: CardSources;
 }
 
-function recordedTurns(session: RoleplaySession, records: readonly DiagnosticRecord[]): RecordedTurn[] {
+function afterTimeQuestion(answers: readonly AnswerFacts[], saved: readonly (StoryMoment | undefined)[]): Pick<RecordedTurn, 'afterTimeQuestion'> {
+  if (!answers.some(({ timeQuestion }) => timeQuestion)) return {};
+  const applied = answers.find(({ status }) => status === 'applied');
+  const [before, after] = saved.every(Boolean) ? saved : [applied?.before, applied?.after];
+  if (!before || !after) return { afterTimeQuestion: 'no-saved-answer' };
+  return { afterTimeQuestion: VALUES.timeAndDay.every(key => before[key] === after[key]) ? 'time-same' : 'time-moved' };
+}
+
+function recordedTurns(session: RoleplaySession, records: readonly DiagnosticRecord[], facts: readonly SavedTurnFacts[]): RecordedTurn[] {
   const byRevision = new Map<number, DiagnosticRecord[]>();
   for (const record of records) byRevision.set(record.revision, [...(byRevision.get(record.revision) ?? []), record]);
   return [...byRevision].sort(([left], [right]) => left - right).map(([revision, group]): RecordedTurn => {
@@ -63,12 +74,13 @@ function recordedTurns(session: RoleplaySession, records: readonly DiagnosticRec
     const saved = session.turns.findIndex(turn => turn.revision === revision);
     const branch = saved >= 0 ? 'current' : place?.baseTurnId === undefined || place.messageId === undefined ? 'unknown'
       : branchOf(session, { revision, baseTurnId: place.baseTurnId, messageId: place.messageId });
-    return { revision, branch, turn: place?.turn ?? (saved >= 0 ? saved : null), sentAt, sent, answers };
+    return { revision, branch, turn: place?.turn ?? (saved >= 0 ? saved : null), sentAt, sent, answers, ...afterTimeQuestion(answers, [facts[saved - 1], facts[saved]]) };
   });
 }
 
 export function diagnoseStory(session: RoleplaySession, records: readonly DiagnosticRecord[] | null, sources: CardSources = {}): StoryDiagnosis {
-  return { session, facts: savedTurnFacts(session, sources), recorded: records && recordedTurns(session, records), sources };
+  const facts = savedTurnFacts(session, sources);
+  return { session, facts, recorded: records && recordedTurns(session, records, facts), sources };
 }
 
 function turnRanges(turns: Iterable<number>): string {
@@ -213,6 +225,8 @@ export function storySummary(diagnosis: StoryDiagnosis, options: SummaryOptions,
   const comparison = attempt(() => comparedWithLatestCard(session, sources));
   const next = attempt(() => nextPromptReports(session, options.prompt, options.promptLimits).map(shownPrompt));
   const spans = timeline(facts);
+  const timeRule = attempt(() => timeRuleFacts(session, sources) ?? NOT_ON_CARD);
+  const askedTime = (after: AfterTimeQuestion) => turnsWhere(item => item.afterTimeQuestion === after);
   const guided = turns.filter(turn => guidesDueAfter(session, turn - 1, facts).some(({ kind }) => kind === 'context'));
   const recordedNow = turns.filter(turn => recordOfSavedTurn(diagnosis, turn)?.sent);
   const build = (limit: number) => ({
@@ -221,7 +235,7 @@ export function storySummary(diagnosis: StoryDiagnosis, options: SummaryOptions,
       state: session.problem !== null ? 'failed' : session.pending ? 'waiting' : 'idle', problem: session.problem,
     },
     now: {
-      ...shownMoment(last), timeSameSinceTurn: lastChangeTurn(facts, 'time'), survivorsSameSinceTurn: lastChangeTurn(facts, 'survivors'),
+      ...shownMoment(last), timeSameSinceTurn: lastChangeTurn(facts, 'time'), survivorsSameSinceTurn: lastChangeTurn(facts, 'survivors'), timeRule,
     },
     timeline: kept(spans, limit),
     outcomes: Object.fromEntries([...outcomes].map(([group, ofGroup]) => [
@@ -248,6 +262,10 @@ export function storySummary(diagnosis: StoryDiagnosis, options: SummaryOptions,
       settingsCutNames: [...new Set(placed.flatMap(({ sent }) => (sent ? lostParts(sent) : [])))].slice(0, limit),
       directivesRefused: answered(({ rejected }) => rejected.length > 0),
       askedAgain: answered(({ status }) => status === 'invalid'),
+      askedAboutTime: {
+        ...answered(({ timeQuestion }) => timeQuestion !== undefined),
+        timeMovedAfter: askedTime('time-moved'), timeSameAfter: askedTime('time-same'), noSavedAnswer: askedTime('no-saved-answer'),
+      },
       lateAnswers: answered(({ status }) => status === 'stale'),
       discardedBranch: (recorded ?? []).filter(({ branch }) => branch === 'discarded').length,
       prompts: options.prompts.slice(-limit),
@@ -305,10 +323,10 @@ function shownAnswer({ at, elapsedMs, before, after, problems, directives, rejec
   };
 }
 
-function shownRecord({ revision, branch, sentAt, sent, answers }: RecordedTurn) {
+function shownRecord({ revision, branch, sentAt, sent, answers, afterTimeQuestion: after }: RecordedTurn) {
   const { messageId: _messageId, baseTurnId: _baseTurnId, turn: _turn, ...facts } = sent ?? {};
   return {
-    revision, branch, sent: sent ? { at: shownTime(sentAt), ...facts } : NO_RECORD,
+    revision, branch, ...(after ? { afterTimeQuestion: after } : {}), sent: sent ? { at: shownTime(sentAt), ...facts } : NO_RECORD,
     answers: answers.length ? answers.map(({ messageId: _id, baseTurnId: _base, turn: _at, ...answer }) => shownAnswer(answer)) : NO_RECORD,
   };
 }

@@ -1,6 +1,7 @@
 // @ts-nocheck
 import {
   AUTO_ATTEMPTS,
+  createGameId,
   createId,
   MOST_SENDS,
   ROUNDS_PER_GAME,
@@ -12,13 +13,15 @@ import {
   type RoundPicture,
   type Stroke,
 } from "./contract";
+import { KOREAN, type LanguagePack } from "./language-pack";
 import { MuseCall } from "./muse-call";
 import { materialForTurn, museVoidsBefore, type MuseMaterial } from "./muse-material";
 import { MuseTurn } from "./muse-turn";
 import { MyTurn } from "./my-turn";
-import { offerWords, planKinds, previousMyKind, type WordKind } from "./my-words";
+import { offerWords, planKinds, type WordKind } from "./my-words";
 import { bestGame, countHits, isMyPosition, moodOf, standingOf, type GameScore, type Standing } from "./score";
 import type { ResultMood, Saying, Situation, Talk } from "./talk";
+import { languageOfGame, type Language } from "./word-hints";
 
 export { countHits, isMyPosition, MOOD_NAMES, moodOf } from "./score";
 
@@ -40,6 +43,8 @@ export interface GameHost extends DrawingHost {
   clearPaper(): void;
   prepareMusePicture?(strokes: readonly Stroke[], material: MuseMaterial): Promise<void>;
   staging?: Staging;
+  chosenLanguage?(): LanguagePack;
+  languageOf?(language: Language): LanguagePack;
   onChange(): void;
 }
 
@@ -88,9 +93,6 @@ export function remarkAfter(rounds: readonly Judged[]): Situation | null {
   return inARow >= MISSES_IN_A_ROW && rounds.length < ROUNDS_PER_GAME ? "miss-streak" : null;
 }
 
-const finishedKind = ({ drawer, word, kind }: DrawingRound): WordKind | null =>
-  drawer === "muse" ? kind : previousMyKind(word);
-
 export function museWordLists(gameId: string, finished: readonly (boolean | null)[]): boolean[] {
   const startsNew = parseInt(gameId.slice(-1), 16) % 2 === 0;
   const plan = Array.from({ length: ROUNDS_PER_GAME / 2 }, (_, index) => (index % 2 === 0) === startsNew);
@@ -133,6 +135,7 @@ export class DrawingGame {
   history: DrawingRound[] = [];
   cut: Cut | null = null;
   standing: Standing | null = null;
+  language: LanguagePack = KOREAN;
   private gameId = "";
   private kinds: (WordKind | null)[] = [];
   private museLists: boolean[] = [];
@@ -180,7 +183,7 @@ export class DrawingGame {
     return this.loadProblem === null ? bestGame(this.history) : null;
   }
 
-  async open(): Promise<void> {
+  async open(prepared?: Promise<void>): Promise<void> {
     if (this.phase !== "closed") return;
     const opening = ++this.opening;
     this.phase = "loading";
@@ -189,7 +192,7 @@ export class DrawingGame {
     try {
       if (this.pendingSave) await this.pendingSave;
       if (opening !== this.opening) return;
-      const history = await this.port.rounds();
+      const [history] = await Promise.all([this.port.rounds(), prepared]);
       const latest = history[0]?.gameId;
       const rounds = history.filter(({ gameId }) => gameId === latest).sort((left, right) => left.position - right.position);
       const isUnfinished = rounds.length > 0 && rounds.length < ROUNDS_PER_GAME;
@@ -221,7 +224,8 @@ export class DrawingGame {
 
   start(): void {
     const opener = this.phase === "result" ? "play-again" : "game-start";
-    this.begin(createId("game"), [], false);
+    const language = this.chosenLanguage;
+    this.begin(createGameId(language.language), language, [], false);
     this.talk.say(opener);
   }
 
@@ -229,6 +233,7 @@ export class DrawingGame {
     if (!LEAVABLE.has(this.phase)) return;
     const isMidway = this.phase !== "result";
     this.close();
+    this.speak(this.chosenLanguage);
     this.host.clearPaper();
     if (isMidway) this.talk.say("quit-midway");
     void this.open();
@@ -236,7 +241,9 @@ export class DrawingGame {
 
   resume(): void {
     const [first] = this.unfinished;
-    if (first) this.begin(first.round.gameId, this.unfinished, true);
+    if (!first) return;
+    const { gameId } = first.round;
+    this.begin(gameId, this.host.languageOf?.(languageOfGame(gameId)) ?? KOREAN, this.unfinished, true);
   }
 
   next(): void {
@@ -277,6 +284,14 @@ export class DrawingGame {
     }
   }
 
+  private get chosenLanguage(): LanguagePack {
+    return this.host.chosenLanguage?.() ?? KOREAN;
+  }
+
+  private speak(language: LanguagePack): void {
+    this.talk.lines = language.lines;
+  }
+
   private openCut(scene: CutScene): boolean {
     const lasts = this.host.staging?.cutMs(scene) ?? 0;
     this.cut = lasts > 0 ? { scene, endsAt: this.host.now() + lasts } : null;
@@ -300,8 +315,10 @@ export class DrawingGame {
     this.host.onChange();
   }
 
-  private begin(gameId: string, kept: KeptRound[], saysWhoseTurn: boolean): void {
+  private begin(gameId: string, language: LanguagePack, kept: KeptRound[], saysWhoseTurn: boolean): void {
     this.gameId = gameId;
+    this.language = language;
+    this.speak(language);
     this.kept = [...kept];
     this.unfinished = [];
     this.sayings = [];
@@ -309,7 +326,7 @@ export class DrawingGame {
     this.saving = false;
     this.prepared?.call.stop();
     this.prepared = null;
-    const finished = kept.map(({ round }) => finishedKind(round));
+    const finished = kept.map(({ round: { drawer, word, kind } }) => (drawer === "muse" ? kind : language.words.kindOf(word)));
     this.kinds = [...finished, ...kindsLeft(planKinds(() => this.host.random()), finished)];
     const finishedMuse = kept.filter(({ round }) => round.drawer === "muse")
       .map(({ round }) => round.word === "" ? null : round.kind === null);
@@ -340,13 +357,15 @@ export class DrawingGame {
   }
 
   private playMine(held: boolean): void {
-    const { port, host } = this;
-    const recent = this.history.filter(({ drawer }) => drawer === "user").slice(0, RECENT_WORDS).map(({ word }) => word);
+    const { port, host, language } = this;
+    const recent = this.history.filter(({ drawer, gameId }) => drawer === "user" && languageOfGame(gameId) === language.language).slice(0, RECENT_WORDS).map(({ word }) => word);
     const turn: MyTurn = new MyTurn(port, {
       now: () => host.now(),
       sleep: (ms) => host.sleep(ms),
       random: () => host.random(),
       usage: () => host.usage(),
+      texts: language.texts,
+      language,
       hasInk: () => host.hasInk(),
       takePicture: () => host.takePicture(),
       onChange: () => host.onChange(),
@@ -361,7 +380,7 @@ export class DrawingGame {
           this.talk.sayAfter(4_000, event.near ? "muse-near" : "muse-wrong");
         } else this.finishTurn();
       },
-    }, createId("round"), offerWords(recent, () => host.random(), this.kindAt(this.position)), held);
+    }, createId("round"), offerWords(recent, () => host.random(), this.kindAt(this.position), language.words), held);
     this.turn = turn;
   }
 
@@ -377,6 +396,7 @@ export class DrawingGame {
       sleep: (ms) => host.sleep(ms),
       random: () => host.random(),
       usage: () => host.usage(),
+      texts: this.language.texts,
       onChange: () => host.onChange(),
       onEvent: (event) => {
         if (turn !== this.turn) return;
@@ -398,16 +418,17 @@ export class DrawingGame {
     const taskId = createId("task");
     const kind = this.kindAt(position);
     const newList = this.museLists[position / 2 - 1];
+    const { host, language: { language, texts } } = this;
     const prepared: PreparedMuse = {
       position,
       roundId,
       turn: null,
       call: new MuseCall(
         this.port,
-        this.host,
+        { now: () => host.now(), sleep: (ms) => host.sleep(ms), random: () => host.random(), usage: () => host.usage(), texts },
         { taskId, kind: "pictures", sequence: 1, route: "inference" },
         (route, attempt) => this.port.askPictures({
-          taskId, roundId, count: 1, route, attempt, ...(kind ? { kinds: [kind] } : {}), ...(newList ? { wordList: "new" } : {}),
+          ...(language !== "ko" && { language }), taskId, roundId, count: 1, route, attempt, ...(kind ? { kinds: [kind] } : {}), ...(newList ? { wordList: "new" } : {}),
         }),
         (call) => {
           const picture = call.task?.pictures[0];
@@ -461,7 +482,8 @@ export class DrawingGame {
     } as const;
     if (turn instanceof MuseTurn) return shared;
     const picture = turn.lastPicture;
-    return { ...shared, word: turn.word!.word, ...(picture ? { mime: picture.mime, picture: picture.data } : {}) };
+    const { word, reading } = turn.word!;
+    return { ...shared, word, ...(reading && { reading }), ...(picture ? { mime: picture.mime, picture: picture.data } : {}) };
   }
 
   private async save(): Promise<void> {

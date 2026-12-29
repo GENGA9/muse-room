@@ -1,6 +1,8 @@
 // @ts-nocheck
 export interface AnswerWord {
   word: string;
+  reading?: string;
+  spacedReading?: string;
   accept: readonly string[];
   keys?: readonly (readonly string[])[];
 }

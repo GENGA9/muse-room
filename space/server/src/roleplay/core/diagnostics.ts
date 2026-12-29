@@ -8,7 +8,10 @@ import { writeActorPrompt, type PromptOptions, type PromptReport } from './promp
 import { rawValue } from './raw-values';
 import { engineState, labelsOf, lastTurn, screenOf } from './session';
 import type { RoleplaySession, SavedTurn } from './session';
+import { storyClock } from './story-time';
 import { dayVariableId, survivalState } from './survival';
+import { actionsSinceTimeMoved } from './time-question';
+import { actionsPerPeriod } from './time-rule';
 import { beginTurn } from './turn';
 import type { RoleplayWorld } from './world';
 
@@ -102,6 +105,20 @@ export function savedTurnFacts(session: RoleplaySession, sources: CardSources = 
       standing: standingAt(rules, index),
     };
   });
+}
+
+export interface TimeRuleFacts {
+  actionLimit: number;
+  finishedActions: number;
+}
+
+export function timeRuleFacts(session: RoleplaySession, sources: CardSources = {}): TimeRuleFacts | null {
+  const { definition, presentation } = session.world;
+  const labels = labelsOf(session, screenOf(session, sources.latestWorlds, sources.cardHistory));
+  const state = engineState(session, survivalState(session) ?? null, labels);
+  const clock = storyClock(definition, presentation, labels, state);
+  const range = clock && actionsPerPeriod(definition, clock.variable, state, session.pending?.text ?? '');
+  return range ? { actionLimit: range.to, finishedActions: actionsSinceTimeMoved(clock, session.turns) - 1 } : null;
 }
 
 function writtenTexts(rule: Reaction | Rule): unknown[] {

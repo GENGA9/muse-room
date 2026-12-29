@@ -18,12 +18,13 @@ import {
   resolveSegmentPortraits, resolveSessionLocation, type WorldPresentation,
 } from './presentation';
 import { rawValue, rawVariables } from './raw-values';
-import { parseActorReply, parseChoices, parseSegments, thoughtLine } from './reply';
+import { limitVoices, parseActorReply, parseChoices, parseSegments, thoughtLine } from './reply';
 import type { ActorSegment } from './reply';
 import { cleanDialogueText, expandMacros } from './sanitize';
 import { startFormValues, type StartFormDeclaration } from './start-form';
 import { storyClock, unlistedPeriodProblem } from './story-time';
 import { playerNameVariableId, survivalState, type Death, type SurvivalState } from './survival';
+import { timeQuestionFor, type TimeQuestion } from './time-question';
 import { summarizeWorld, validValue, validateWorld } from './world';
 import type { RoleplayWorld } from './world';
 
@@ -253,6 +254,7 @@ export interface ApplyResult {
   firedRules: string[];
   notifications: string[];
   problems?: string[];
+  timeQuestion?: TimeQuestion;
 }
 
 export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
@@ -261,6 +263,7 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
   narrateDeadSpeakers?: boolean | undefined;
   deathsChecked?: boolean | undefined;
   directivesChecked?: boolean | undefined;
+  isTimeSettled?: boolean | undefined;
   latestWorlds?: readonly RoleplayWorld[] | undefined;
   cardHistory?: CardHistory | undefined;
 }): ApplyResult {
@@ -307,8 +310,13 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
       const clock = storyClock(world, session.world.presentation, labels, original);
       const unlisted = clock && unlistedPeriodProblem(clock, original.variables[clock.variable.id], result.state.variables[clock.variable.id]);
       const unapplied = [...directiveProblems(result.rejected, { definition: world, state: original, labels }), ...(unlisted ? [unlisted] : [])];
-      const asked = [...endingWith(problems, CONFIRM_DEATHS), ...endingWith(unapplied, CONFIRM_DIRECTIVES)];
-      if (asked.length) return { ...output, status: 'invalid', problems: asked, rejected: result.rejected };
+      const time = clock && !input.isTimeSettled ? timeQuestionFor(clock, {
+        definition: world, turns: session.turns, playerText: pending.text, before: original, after: result.state,
+      }) : null;
+      const asked = [...endingWith(problems, CONFIRM_DEATHS), ...endingWith(unapplied, CONFIRM_DIRECTIVES), ...(time ? [time.problem] : [])];
+      if (asked.length) {
+        return { ...output, status: 'invalid', problems: asked, rejected: result.rejected, ...(time ? { timeQuestion: time.question } : {}) };
+      }
     }
     const markers = session.own?.markers ?? play?.markers;
     const written = markers ? withoutBorrowedIds(result.state.variables, markers.variable, session.own) : result.state.variables;
@@ -329,7 +337,7 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
       ? { text: reply.summary, through: pending.summaryThrough } : previous.memory;
     const turn: SavedTurn = {
       id: session.nextTurnId, playerText: pending.text, clientMessageId: pending.clientMessageId,
-      segments, changes, createdAt: now, revision: input.revision,
+      segments: limitVoices(segments), changes, createdAt: now, revision: input.revision,
       ...noticesOf(result.rules.notifications),
       checkpoint: makeCheckpoint(
         result.state,

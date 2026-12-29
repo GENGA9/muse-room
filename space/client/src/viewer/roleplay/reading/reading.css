@@ -812,6 +812,66 @@
   border-color: var(--rd-bad);
 }
 
+.rd-root .rd-thought[aria-expanded="true"] {
+  cursor: default;
+}
+
+.rd-thought[aria-expanded="true"] .rd-thought-words {
+  opacity: 0.85;
+}
+
+.rd-thought-words[data-shaking] {
+  animation: rd-ink-shake 0.5s ease;
+}
+
+.rd-thought-words[data-revealing] {
+  animation: rd-ink-reveal 0.8s ease-out forwards;
+}
+
+@keyframes rd-ink-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  15% {
+    transform: translateX(-3px);
+  }
+
+  30% {
+    transform: translateX(3px);
+  }
+
+  45% {
+    transform: translateX(-2.5px);
+  }
+
+  60% {
+    transform: translateX(2px);
+  }
+
+  75% {
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes rd-ink-reveal {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+  }
+
+  30% {
+    opacity: 0.35;
+    filter: blur(2.5px);
+  }
+
+  100% {
+    opacity: 0.85;
+    filter: blur(0);
+  }
+}
+
 .rd-flash {
   position: absolute;
   inset: 0;

@@ -4,6 +4,7 @@ import { PAPER, type Picture } from "./contract";
 import { clearPaper, paintPath, pictureOf } from "./paint";
 import { PEN_COLORS, PEN_WIDTHS, Sketch, type Pen, type SketchStroke } from "./sketch";
 import { pathLength, type Point } from "./strokes";
+import { KOREAN_TEXTS, type Texts } from "./texts";
 
 export interface SketchPadHost {
   onTouchStroke(active: boolean): void;
@@ -11,6 +12,7 @@ export interface SketchPadHost {
   onColorChange(): void;
   onMuchErased(): void;
   onSketch(): void;
+  texts?(): Texts;
 }
 
 const LEAST_STEP = 0.35;
@@ -24,7 +26,7 @@ function midpointPath(points: readonly Point[]): Point[] {
 }
 
 export class SketchPad {
-  readonly canvas = createElement("canvas", { className: "drawing-paper drawing-pad", ariaLabel: "그림판" });
+  readonly canvas = createElement("canvas", { className: "drawing-paper drawing-pad", ariaLabel: KOREAN_TEXTS.pad });
   readonly pen: Pen = { color: PEN_COLORS[0]!.color, width: PEN_WIDTHS[1]!.width, erasing: false };
   private readonly sketch = new Sketch();
   private readonly listeners = new AbortController();
@@ -87,7 +89,7 @@ export class SketchPad {
   }
 
   picture(): Picture {
-    return pictureOf((canvas) => this.paintOn(canvas));
+    return pictureOf((canvas) => this.paintOn(canvas), this.host.texts?.().pictureTooBig);
   }
 
   dispose(): void {

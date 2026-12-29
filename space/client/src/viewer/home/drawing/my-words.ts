@@ -14,6 +14,12 @@ export interface MyWord extends AnswerWord {
 
 export type OfferedWord = MyWord | NewWord;
 
+export interface WordPool {
+  phrases: readonly MyWord[];
+  words: readonly NewWord[];
+  kindOf(word: string): WordKind | null;
+}
+
 export const LEVEL_NAMES: Readonly<Record<WordLevel, string>> = { easy: "쉬움", normal: "보통", hard: "어려움" };
 
 export const MY_WORDS: readonly MyWord[] = [
@@ -146,14 +152,16 @@ export function planKinds(random: () => number): WordKind[] {
   return shuffled(kindList(mine), random).flatMap((kind, index) => [kind, museOrder[index]!]);
 }
 
-export function offerWords(recent: readonly string[], random: () => number, kind?: WordKind): [OfferedWord, OfferedWord] {
+export const KOREAN_WORDS: WordPool = { phrases: MY_WORDS, words: NEW_MY_WORDS, kindOf: previousMyKind };
+
+export function offerWords(recent: readonly string[], random: () => number, kind?: WordKind, pool: WordPool = KOREAN_WORDS): [OfferedWord, OfferedWord] {
   const chosen = kind ?? pickFrom(kindList(KIND_COUNTS), random);
-  const all = MY_WORDS.filter((entry) => entry.kind === chosen);
+  const all = pool.phrases.filter((entry) => entry.kind === chosen);
   const freshPhrases = all.filter(({ word }) => !recent.includes(word));
   const phrase = pickFrom(freshPhrases.length > 0 ? freshPhrases : all, random);
-  const freshWords = NEW_MY_WORDS.filter(({ word }) => !recent.includes(word));
+  const freshWords = pool.words.filter(({ word }) => !recent.includes(word));
   const sameLevel = freshWords.filter(({ level }) => level === phrase.level);
-  const words = [sameLevel, freshWords, NEW_MY_WORDS].find((pool) => pool.length > 0)!;
+  const words = [sameLevel, freshWords, pool.words].find((entries) => entries.length > 0)!;
   const word = pickFrom(words, random);
   return random() < 0.5 ? [phrase, word] : [word, phrase];
 }

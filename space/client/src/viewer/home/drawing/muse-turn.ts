@@ -14,6 +14,7 @@ import {
 } from "./contract";
 import type { MuseCall } from "./muse-call";
 import type { WordHint } from "./my-words";
+import { KOREAN_TEXTS } from "./texts";
 import { TurnClock } from "./turn-clock";
 
 export type MusePhase = "prepare" | "draw" | "judge" | "done";
@@ -133,7 +134,7 @@ export class MuseTurn {
     try {
       verdict = await this.port.answer(this.call.facts.taskId, given);
     } catch {
-      this.notice = `‘${given}’을(를) 확인하지 못했어요. 다시 적어 주세요.`;
+      this.notice = (this.host.texts ?? KOREAN_TEXTS).notChecked(given);
     } finally {
       this.checking -= 1;
     }

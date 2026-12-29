@@ -26,7 +26,7 @@ function listedValues({ options, id, type }: Variable, labels: WorldPresentation
   return values.filter(value => value.trim()).slice(0, MAX_LISTED_VALUES);
 }
 
-function howToWrite(variable: Variable, value: EngineValue | undefined, labels: WorldPresentation | undefined): string {
+export function howToWrite(variable: Variable, value: EngineValue | undefined, labels: WorldPresentation | undefined): string {
   const { id, type, min, max } = variable;
   switch (type) {
     case 'number': {

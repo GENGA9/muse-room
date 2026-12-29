@@ -11,6 +11,10 @@ export const MOTIONS = [
   'nod', 'tilt', 'breeze', 'jump', 'sway', 'shake', 'flinch', 'bounce', 'droop', 'nervous', 'wiggle', 'lookaround', 'cheer',
 ] as const;
 
+export const MAX_SEGMENTS = 24;
+export const MAX_VOICED_SEGMENTS = 8;
+export const MAX_SUMMARY = 6000;
+
 export interface ActorSegment {
   kind: 'narration' | 'speech';
   speaker: string | null;
@@ -38,7 +42,7 @@ function nullableText(value: unknown, max: number): value is string | null {
 }
 
 export function parseSegments(value: unknown): ActorSegment[] {
-  if (!Array.isArray(value) || value.length < 1 || value.length > 8) throw new Error('장면은 1~8개여야 합니다.');
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_SEGMENTS) throw new Error(`장면은 1~${MAX_SEGMENTS}개여야 합니다.`);
   return value.map((segment): ActorSegment => {
     if (!record(segment) || typeof segment['display'] !== 'string' ||
         (segment['kind'] !== 'narration' && segment['kind'] !== 'speech') ||
@@ -77,6 +81,15 @@ export function thoughtLine(value: unknown, maxLength = MAX_THOUGHT): string | n
   return isShort && /[가-힣]/u.test(line) && !UNSAFE_THOUGHT.test(line) ? line : null;
 }
 
+export function limitVoices(segments: readonly ActorSegment[]): ActorSegment[] {
+  let voiced = 0;
+  return segments.map(segment => {
+    if (segment.voice === null) return segment;
+    voiced += 1;
+    return voiced <= MAX_VOICED_SEGMENTS ? segment : { ...segment, voice: null };
+  });
+}
+
 function withThought(segment: ActorSegment, raw: unknown): ActorSegment {
   const thought = segment.kind === 'speech' && record(raw) ? thoughtLine(raw['thought']) : null;
   return thought === null ? segment : { ...segment, thought };
@@ -92,7 +105,7 @@ export function parseChoices(value: unknown): string[] {
 export function parseActorReply(value: unknown): ActorReply {
   if (!record(value) || !Array.isArray(value['directives']) ||
       value['directives'].length > 32 || !value['directives'].every(line => text(line, 2000)) ||
-      !nullableText(value['summary'], MAX_TEXT)) {
+      !nullableText(value['summary'], MAX_SUMMARY)) {
     throw new Error('뮤즈의 답 형식이 올바르지 않습니다.');
   }
   const rawLocation = value['location'];

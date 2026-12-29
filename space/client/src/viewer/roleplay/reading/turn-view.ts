@@ -21,7 +21,13 @@ export interface TurnActions {
   rewind(turnId: number): void;
 }
 
+export interface ThoughtOdds {
+  chance: number;
+  random(): number;
+}
+
 export interface TurnViewOptions {
+  thoughtOdds?: ThoughtOdds;
   art: RoleplayArt;
   voice: VoiceLine;
   actions: TurnActions;
@@ -34,6 +40,9 @@ export interface TurnView {
 }
 
 const THOUGHT_COVER = { min: 6, max: 28, letter: 0.9 };
+const THOUGHT_ODDS: ThoughtOdds = { chance: 0.3, random: () => Math.random() };
+const THOUGHT_SHAKE_MS = 500;
+const THOUGHT_REVEAL_MS = 800;
 const QUOTED = /^\s*["“「『‘']/;
 
 function toolButton(icon: LineIconName, label: string, disabled: boolean, onClick: () => void): HTMLButtonElement {
@@ -49,7 +58,7 @@ export function buildPlayerLine(playerName: string, words: string): HTMLElement 
   return line;
 }
 
-export function createTurnView({ art, voice, actions }: TurnViewOptions): TurnView {
+export function createTurnView({ art, voice, actions, thoughtOdds = THOUGHT_ODDS }: TurnViewOptions): TurnView {
   const openThoughts = new Set<string>();
   const speeches = new Map<string, { box: HTMLElement; button: HTMLButtonElement; label: HTMLElement; icon: HTMLElement }>();
 
@@ -72,13 +81,24 @@ export function createTurnView({ art, voice, actions }: TurnViewOptions): TurnVi
       const open = openThoughts.has(key);
       button.setAttribute("aria-expanded", String(open));
       button.setAttribute("aria-label", open ? `${name}의 속마음: ${words}` : `${name}의 속마음 보기`);
-      button.title = open ? "속마음 가리기" : "속마음 보기";
+      button.setAttribute("aria-disabled", String(open));
+      button.title = open ? "" : "속마음 보기";
       cover.textContent = open ? words : "";
       cover.style.width = open ? "" : coverWidth;
     };
+    const playBriefly = (effect: "shaking" | "revealing", duration: number) => {
+      cover.dataset[effect] = "true";
+      setTimeout(() => delete cover.dataset[effect], duration);
+    };
     button.addEventListener("click", () => {
-      if (!openThoughts.delete(key)) openThoughts.add(key);
-      paint();
+      if (openThoughts.has(key)) return;
+      if (thoughtOdds.random() < thoughtOdds.chance) {
+        openThoughts.add(key);
+        paint();
+        playBriefly("revealing", THOUGHT_REVEAL_MS);
+      } else {
+        playBriefly("shaking", THOUGHT_SHAKE_MS);
+      }
     });
     paint();
     return button;

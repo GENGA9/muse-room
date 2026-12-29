@@ -124,6 +124,21 @@
 }
 
 .drawing-lettering {
+  margin: 0;
+}
+
+.drawing-lettering-image {
+  display: block;
+  width: min(100%, 29rem, 68cqh);
+  height: auto;
+  margin-inline: auto;
+}
+
+.drawing-lettering-image:not([hidden]) + .drawing-lettering-text {
+  display: none;
+}
+
+.drawing-lettering-text {
   position: relative;
   display: inline-flex;
   flex-direction: column;
@@ -150,7 +165,7 @@
   background-clip: text;
 }
 
-.drawing-lettering::before {
+.drawing-lettering-text::before {
   content: "";
   position: absolute;
   inset: 0.04em -0.06em auto auto;
@@ -164,7 +179,7 @@
   background-repeat: no-repeat;
 }
 
-.drawing-lettering::after {
+.drawing-lettering-text::after {
   content: "";
   position: absolute;
   inset: auto 11% 0.02em;
@@ -174,16 +189,17 @@
 }
 
 @media (forced-colors: active) {
+  .drawing-lettering .drawing-lettering-image {
+    display: none;
+  }
+
+  .drawing-lettering-image:not([hidden]) + .drawing-lettering-text {
+    display: inline-flex;
+  }
+
   .drawing-lettering-large {
     color: CanvasText;
   }
-}
-
-.drawing-tagline {
-  margin-top: 0.65rem !important;
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-wrap: balance;
 }
 
 .drawing-bubble {
@@ -516,15 +532,12 @@
   margin-top: auto;
 }
 
-.drawing[data-narrow] .drawing-lettering {
-  font-size: min(3.6rem, 11.8cqw, 9cqh);
+.drawing[data-narrow] .drawing-lettering-image {
+  width: min(calc(100cqw - 2rem), 22rem, 57cqh);
 }
 
-.drawing[data-narrow] .drawing-tagline {
-  margin-top: 0.4rem !important;
-  font-size: 0.9rem;
-  text-align: center;
-  text-wrap: balance;
+.drawing[data-narrow] .drawing-lettering-text {
+  font-size: min(3.6rem, 11.8cqw, 9cqh);
 }
 
 .drawing[data-narrow] .drawing-stage .drawing-bust {
@@ -692,7 +705,7 @@
   padding-top: 3.2rem;
 }
 
-.drawing[data-short] :is(.drawing-title .drawing-tagline, .drawing-title .drawing-bubble) {
+.drawing[data-short] .drawing-title .drawing-bubble {
   display: none;
 }
 
@@ -732,10 +745,6 @@
 @container (max-width: 420px) and (max-height: 640px) {
   .drawing[data-narrow]:is([data-view="cut"], [data-view="rest"]) .drawing-stage:is([data-art], [data-art="scene"])::after {
     background: linear-gradient(to bottom, rgb(var(--stage-fade) / 0) 34%, rgb(var(--stage-fade) / 0.94) 54%);
-  }
-
-  .drawing[data-narrow] .drawing-tagline {
-    display: none;
   }
 
   .drawing-title:has(.drawing-resume:not([hidden])) .drawing-bubble {

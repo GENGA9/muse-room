@@ -45,7 +45,7 @@ async function withoutDisturbingPlay(work: () => Promise<void>): Promise<void> {
     try {
       await work();
     } catch (error) {
-      console.warn(`롤플레잉 진단 기록을 남기지 못했습니다: ${errorMessage(error).slice(0, 200)}`);
+      console.warn(`롤플레잉 진단 기록을 다루지 못했습니다: ${errorMessage(error).slice(0, 200)}`);
     }
   })();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -54,6 +54,35 @@ async function withoutDisturbingPlay(work: () => Promise<void>): Promise<void> {
   });
   await Promise.race([finished, isOver]);
   clearTimeout(timer);
+}
+
+const MAX_REMEMBERED = 200;
+const askedAboutTime = new Set<string>();
+
+function requestKey({ id, revision, updatedAt }: RoleplaySession): string {
+  return `${id}:${revision}:${updatedAt}`;
+}
+
+export function rememberTimeAsked(waiting: RoleplaySession): void {
+  askedAboutTime.add(requestKey(waiting));
+  for (const oldest of askedAboutTime) {
+    if (askedAboutTime.size <= MAX_REMEMBERED) break;
+    askedAboutTime.delete(oldest);
+  }
+}
+
+export async function isTimeAlreadyAsked(ctx: Ctx, waiting: RoleplaySession): Promise<boolean> {
+  if (askedAboutTime.has(requestKey(waiting))) return true;
+  let isRecorded = false;
+  await withoutDisturbingPlay(async () => {
+    const rows: { body: string }[] = await ctx
+      .db<typeof schema>()
+      .select({ body: table.body })
+      .from(table)
+      .where(and(eq(table.sessionId, waiting.id), eq(table.revision, waiting.revision), eq(table.kind, "answer")));
+    isRecorded = rows.some(({ body }) => Boolean((JSON.parse(body) as AnswerFacts).timeQuestion));
+  });
+  return isRecorded;
 }
 
 async function insertRecord(ctx: Ctx, row: { sessionId: string; revision: number; kind: RecordKind; body: string; createdAt: number }): Promise<void> {

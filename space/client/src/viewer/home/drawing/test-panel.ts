@@ -5,24 +5,22 @@ import { ConnectionTest, TEST_PLAN } from "./connection-test";
 import type { DrawingHost, DrawingRound, MusePicture, RoomDrawing } from "./contract";
 import { finishMusePicture } from "./muse-paint";
 import { paintStrokePicture, pictureOf } from "./paint";
+import { KOREAN, type LanguagePack } from "./language-pack";
 import { TEST_PICTURES } from "./test-pictures";
+import { KOREAN_TEXTS, type Texts } from "./texts";
+import { Wording } from "./wording";
+import { button } from "./dom-parts";
 
 const ROUNDS_REPORTED = 10;
 const THUMB_SIDE = 200;
 
-const button = (textContent: string, onPress: () => void, className = "secondary"): HTMLButtonElement => {
-  const element = createElement("button", { type: "button", className, textContent });
-  element.addEventListener("click", onPress);
-  return element;
-};
-
-export function reportedCalls(rounds: readonly DrawingRound[]): ReportedCall[] {
+export function reportedCalls(rounds: readonly DrawingRound[], texts: Texts = KOREAN_TEXTS): ReportedCall[] {
   return rounds.slice(0, ROUNDS_REPORTED).flatMap((round) =>
     round.calls.map((call) => {
       const guess = call.kind === "guess" ? round.guesses[call.sequence - 1] : undefined;
       return {
         ...call,
-        title: round.drawer === "user" ? `내 그림 ${call.sequence}번째 보내기` : "뮤즈 그림",
+        title: round.drawer === "user" ? texts.test.mySend(call.sequence) : texts.musePicture,
         matches: guess && call.status === "answered" ? guess.correct || guess.accepted : null,
       };
     }),
@@ -33,34 +31,36 @@ export class TestPanel {
   readonly element = createElement("div", { className: "drawing-test" });
   private readonly note = createElement("p", { className: "drawing-note" });
   private readonly copied = createElement("span", { className: "drawing-note" });
-  private readonly text = createElement("textarea", { readOnly: true, rows: 9, ariaLabel: "연결 시험 결과" });
+  private readonly text = createElement("textarea", { readOnly: true, rows: 9, });
   private readonly drawn = createElement("div", { className: "drawing-thumbs" });
-  private readonly startButton = button("시험 시작", () => void this.test.start(), "drawing-main-button");
-  private readonly stopButton = button("멈추기", () => this.test.stop());
-  private readonly copyButton = button("결과 복사", () => void this.copy());
+  private readonly startButton = button("", "drawing-main-button", () => void this.test.start());
+  private readonly stopButton = button("", "secondary", () => this.test.stop());
+  private readonly copyButton = button("", "secondary", () => void this.copy());
   private readonly test: ConnectionTest;
   private rounds: readonly DrawingRound[] = [];
   private readonly thumbnails = new WeakMap<MusePicture, HTMLElement>();
 
-  constructor(port: RoomDrawing, host: DrawingHost, onBack: () => void) {
+  constructor(port: RoomDrawing, host: DrawingHost, onBack: () => void, private readonly wording = new Wording(), pack: () => LanguagePack = () => KOREAN) {
     this.test = new ConnectionTest(port, {
       now: () => host.now(),
       sleep: (ms) => host.sleep(ms),
       random: () => host.random(),
       usage: () => host.usage(),
-      paint: ({ strokes }) => pictureOf((canvas) => paintStrokePicture(canvas, strokes)),
+      paint: ({ strokes }) => pictureOf((canvas) => paintStrokePicture(canvas, strokes), pack().texts.pictureTooBig),
+      pack,
       onChange: () => this.render(),
     });
     const controls = createElement("div", { className: "drawing-row" });
-    controls.append(this.startButton, this.stopButton, this.copyButton, button("돌아가기", onBack), this.copied);
+    controls.append(this.startButton, this.stopButton, this.copyButton, wording.button(({ goBack }) => goBack, "secondary", onBack), this.copied);
+    wording.text(this.stopButton, ({ test }) => test.stop);
+    wording.text(this.copyButton, ({ test }) => test.copy);
+    wording.name(this.text, ({ test }) => test.result);
     this.note.setAttribute("role", "status");
     this.copied.setAttribute("role", "status");
     this.element.append(
-      createElement("h3", { textContent: "연결 시험" }),
-      createElement("p", {
-        textContent: `뮤즈를 모두 ${TEST_PLAN.total}번 부릅니다. ${TEST_PLAN.wakes}번은 깨워서 부탁하고, ${TEST_PLAN.direct}번은 바로 추론에 부탁합니다. 추측과 그림을 두 방식으로 각각 한 번씩 요청해요. 깨워서 맞히는 ${TEST_PICTURES.length}번은 뮤즈가 그림을 여는 데 한 번씩 더 씁니다. 사용량이 줄어드니 필요할 때만 시작해 주세요.`,
-      }),
-      createElement("p", { className: "drawing-note", textContent: `정해 둔 선 그림 ${TEST_PICTURES.length}장을 두 가지 방법으로 맞히게 하고, 뮤즈에게 그림을 한 장, 두 장, 석 장씩 맡깁니다. 하나씩 차례로 해서 몇 분 넘게 걸릴 수 있습니다.` }),
+      wording.text(createElement("h3"), ({ connectionTest }) => connectionTest),
+      wording.text(createElement("p"), ({ test }) => test.explain(TEST_PLAN.total, TEST_PLAN.wakes, TEST_PLAN.direct, TEST_PICTURES.length)),
+      wording.text(createElement("p", { className: "drawing-note" }), ({ test }) => test.explainMore(TEST_PICTURES.length)),
       controls,
       this.note,
       this.drawn,
@@ -85,22 +85,23 @@ export class TestPanel {
 
   private render(): void {
     const { test } = this;
+    const { texts } = this.wording;
     this.startButton.hidden = test.running;
-    this.startButton.textContent = test.finished ? "다시 시험" : "시험 시작";
+    this.startButton.textContent = test.finished ? texts.test.again : texts.test.start;
     this.stopButton.hidden = !test.running;
-    this.note.textContent = test.running ? (test.stopped ? "멈추는 중입니다." : `시험 중 ${test.now}`) : test.finished ? (test.stopped ? "멈췄습니다. 여기까지의 결과입니다." : "시험을 마쳤습니다.") : "";
-    const played = reportedCalls(this.rounds);
-    const texts = [
+    this.note.textContent = test.running ? (test.stopped ? texts.test.stopping : texts.test.running(test.now)) : test.finished ? (test.stopped ? texts.test.stopped : texts.test.finished) : "";
+    const played = reportedCalls(this.rounds, texts);
+    const reports = [
       ...(test.calls.length ? [test.report()] : []),
       ...(played.length
-        ? [describeReport("게임 중에 잰 시간(최근 차례부터)", [
-            { name: "추측", calls: played.filter(({ kind }) => kind === "guess") },
-            { name: "뮤즈 그림", calls: played.filter(({ kind }) => kind === "pictures") },
-          ])]
+        ? [describeReport(texts.test.played, [
+            { name: texts.test.guess, calls: played.filter(({ kind }) => kind === "guess") },
+            { name: texts.musePicture, calls: played.filter(({ kind }) => kind === "pictures") },
+          ], texts)]
         : []),
     ];
-    this.text.value = texts.join("\n\n");
-    this.text.hidden = this.copyButton.hidden = texts.length === 0;
+    this.text.value = reports.join("\n\n");
+    this.text.hidden = this.copyButton.hidden = reports.length === 0;
     this.drawn.replaceChildren(
       ...test.drawn.map((picture) => {
         const known = this.thumbnails.get(picture);
@@ -119,11 +120,11 @@ export class TestPanel {
   private async copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.text.value);
-      this.copied.textContent = "복사했습니다.";
+      this.copied.textContent = this.wording.texts.test.copied;
     } catch {
       this.text.focus();
       this.text.select();
-      this.copied.textContent = "선택한 글을 복사해 주세요.";
+      this.copied.textContent = this.wording.texts.test.copyByHand;
     }
   }
 }

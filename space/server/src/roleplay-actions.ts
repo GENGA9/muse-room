@@ -16,6 +16,8 @@ import {
   importWorld,
   lastTurn,
   loadSession,
+  MAX_SEGMENTS,
+  MAX_SUMMARY,
   matchShipped,
   namesakeOf,
   preferredStartWorld,
@@ -48,7 +50,7 @@ import {
   type WorldSummary,
 } from "./roleplay-core";
 import { ROLEPLAY_CARD_PACK } from "./roleplay-card-pack";
-import { readDiagnostics, recordAnswer, recordSentPrompt, removeStoryRecords } from "./roleplay-diagnostics";
+import { isTimeAlreadyAsked, readDiagnostics, recordAnswer, recordSentPrompt, rememberTimeAsked, removeStoryRecords } from "./roleplay-diagnostics";
 import * as schema from "./schema";
 
 export const ROLEPLAY_REPLY_TIMEOUT_MS = 60_000;
@@ -58,7 +60,6 @@ const NAMES_PROMPT_LENGTH = /too (long|large|big)|too many tokens|length|charact
 const UNRELATED_TO_PROMPT_LENGTH =
   /usage limit|quota|rate.?limit|too many requests|billing|credits?\b|unauthori[sz]ed|unauthenticated|authenticat|authori[sz]ation|forbidden|permission denied|log ?in required|\b(401|403|429)\b|time[ds]? ?out|deadline|ETIMEDOUT|사용량|인증|로그인|권한|시간 ?초과/iu;
 
-const MAX_SEGMENTS = 8;
 const MAX_TEXT = 4000;
 const MAX_VOICE_TEXT = 300;
 const MAX_DIRECTIVES = 32;
@@ -416,7 +417,7 @@ function replyProblems(reply: ReturnType<typeof completeReply>): string[] {
   });
   problems.push(...lineProblems("directives", reply.directives, MAX_DIRECTIVES, MAX_DIRECTIVE_TEXT));
   problems.push(...lineProblems("choices", reply.choices, MAX_CHOICES, 240));
-  if ((reply.summary?.length ?? 0) > MAX_TEXT) problems.push(`summary는 ${MAX_TEXT}자 이하여야 합니다.`);
+  if ((reply.summary?.length ?? 0) > MAX_SUMMARY) problems.push(`summary는 ${MAX_SUMMARY}자 이하여야 합니다.`);
   return problems;
 }
 
@@ -487,11 +488,19 @@ async function judgeAnswer(ctx: Ctx, args: SubmittedAnswer): Promise<JudgedSubmi
   if (session.problem !== null) return stale("already-failed");
   const reply = completeReply(args);
   const unreadable = parseProblems(reply);
-  const result = applyActorReply(session, {
-    revision: args.revision, reply: unreadable.length ? readableParts(reply) : reply, now: Date.now(), random: Math.random,
+  const readable = unreadable.length ? readableParts(reply) : reply;
+  const judge = (isTimeSettled: boolean) => applyActorReply(session, {
+    revision: args.revision, reply: readable, now: Date.now(), random: Math.random,
     narrateDeadSpeakers: args.narrateDeadSpeakers, deathsChecked: args.deathsChecked, directivesChecked: args.directivesChecked,
-    latestWorlds: latestWorlds(), cardHistory: CARD_HISTORY,
+    isTimeSettled, latestWorlds: latestWorlds(), cardHistory: CARD_HISTORY,
   });
+  let result = judge(false);
+  const { timeQuestion } = result;
+  if (timeQuestion) {
+    const isLeftOut = reply.directives.some((line) => !readable.directives.includes(line) && line.includes(timeQuestion.variable));
+    if (isLeftOut || (await isTimeAlreadyAsked(ctx, session))) result = judge(true);
+    else rememberTimeAsked(session);
+  }
   if (unreadable.length) {
     return { session, result, response: submitResult("invalid", { problems: [...unreadable, ...(result.problems ?? [])] }) };
   }
@@ -746,7 +755,7 @@ export const roleplayActions = {
 
   roleplaySubmit: defineAction({
     description:
-      "뮤즈 에이전트 전용: 롤플레잉의 한 턴 답을 저장합니다. segments는 kind(narration/speech), speaker, display(한국어), voice(일본어 대사 또는 null), expression, motion을 가지고, 지시문이 속마음을 허락한 이야기에서만 speech에 thought(화면에 가려 두는 한 줄)를 더합니다. status가 invalid이면 저장하지 않았으니 problems를 고쳐 다시 부릅니다. narrateDeadSpeakers로 사망자 대사를 무음의 회상으로 바꿀 수 있습니다. deathsChecked는 처음 제출에는 넣지 않고, problems가 사망자를 확인하라고 한 뒤 다시 제출할 때만 true로 넣습니다. 적용할 수 없는 지시문(directives)이 있으면 처음에는 저장하지 않고 problems에 이유와 고치는 법을 돌려줍니다. directivesChecked도 처음 제출에는 넣지 않고, invalid 뒤에 다시 제출할 때 true로 넣습니다. 그러면 다시 묻지 않고 저장하며, 그래도 적용할 수 없는 지시문만 빠져 rejected에 나옵니다.",
+      "뮤즈 에이전트 전용: 롤플레잉의 한 턴 답을 저장합니다. segments는 kind(narration/speech), speaker, display(한국어), voice(일본어 대사 또는 null), expression, motion을 가지고, 지시문이 속마음을 허락한 이야기에서만 speech에 thought(화면에 가려 두는 한 줄)를 더합니다. status가 invalid이면 저장하지 않았으니 problems를 고쳐 다시 부릅니다. narrateDeadSpeakers로 사망자 대사를 무음의 회상으로 바꿀 수 있습니다. deathsChecked는 처음 제출에는 넣지 않고, problems가 사망자를 확인하라고 한 뒤 다시 제출할 때만 true로 넣습니다. 적용할 수 없는 지시문(directives)이 있으면 처음에는 저장하지 않고 problems에 이유와 고치는 법을 돌려줍니다. 시간대가 카드의 규칙에 적힌 행동 수보다 오래 그대로여도 처음 한 번은 저장하지 않고 problems로 묻습니다. 규칙과 견주어 정하고, 아직이면 그대로 다시 제출해도 됩니다. directivesChecked도 처음 제출에는 넣지 않고, invalid 뒤에 다시 제출할 때 true로 넣습니다. 그러면 다시 묻지 않고 저장하며, 그래도 적용할 수 없는 지시문만 빠져 rejected에 나옵니다.",
     request: z.object({
       sessionId: z.string().min(1).max(64),
       revision: z.number().int().min(0),
