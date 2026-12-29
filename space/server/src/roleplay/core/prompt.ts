@@ -1,5 +1,6 @@
 import { LorebookMatcher, PromptBuilder, GameStateManager, filterEntriesByActiveWorldbooks, isAiReadable } from '../vendor/yumina-engine/engine.js';
 import type { Entry, EngineValue, PromptMessage, PromptRole, VariableChange, WorldDefinition } from '../vendor/yumina-engine/engine.js';
+import { tellsBackgroundDeaths } from './background-deaths';
 import { withWorldbookSwitches } from './engine';
 import type { CardHistory } from './fingerprint';
 import { buildLocationPromptLine } from './presentation';
@@ -9,6 +10,7 @@ import { rawVariables } from './raw-values';
 import { expandMacros, type MacroContext } from './sanitize';
 import { engineState, labelsOf, lastTurn, screenOf } from './session';
 import type { RoleplaySession, SavedTurn } from './session';
+import { storyClock, tellsTime, timeFacts } from './story-time';
 import { survivalState } from './survival';
 import type { RoleplayWorld } from './world';
 
@@ -22,7 +24,7 @@ const RECENT_SCENES = 4;
 const EXCERPT_LIMITS = [600, 300, 150, 60, 24];
 const LAST_SCENE_LIMITS = [12_000, 6_000, 3_000];
 const VALUE_LIMITS = [2_000, 400, 100];
-const STORY_TAGS = ['이야기', '규칙', '예시', '주인공', '플레이어', '장면', '줄거리', '현재 상태', '사망 기록', '그림의 생김새'];
+const STORY_TAGS = ['이야기', '규칙', '예시', '주인공', '플레이어', '장면', '줄거리', '현재 상태', '사망 기록', '시간 기록', '그림의 생김새'];
 const ACTIVE_TAGS = ['script', 'iframe', 'object', 'embed'];
 
 const RESERVED_TAG = new RegExp(`<(?=\\s*/?\\s*(?:${[...STORY_TAGS.map(tag => tag.replace(' ', '\\s*')), ...ACTIVE_TAGS].join('|')}))`, 'giu');
@@ -35,6 +37,32 @@ export interface PromptOptions {
   submitInstruction?: string;
   latestWorlds?: readonly RoleplayWorld[] | undefined;
   cardHistory?: CardHistory | undefined;
+}
+
+export interface PromptGuide {
+  kind: 'context' | 'directive';
+  source: string;
+  text: string;
+  isIncluded: boolean;
+}
+
+export interface PromptReport {
+  maxChars: number;
+  chars: number;
+  omitted: { id: string; name: string }[];
+  storyRules: { id: string; name: string; tells: ('time' | 'deaths' | 'roster')[]; isIncluded: boolean }[];
+  guides: PromptGuide[];
+  scenes: { whole: number; excerpted: number };
+  hasTimeCheck: boolean;
+  hasDeathCheck: boolean;
+  hasCutValues: boolean;
+  hasOmittedAppearances: boolean;
+  asksForSummary: boolean;
+}
+
+export interface ActorPrompt {
+  prompt: string;
+  report(): PromptReport;
 }
 
 interface StoryMessage extends PromptMessage {
@@ -127,6 +155,7 @@ function storyMaterial(session: RoleplaySession, options: PromptOptions) {
   const state = manager.getSnapshot();
   const toggled = state.ruleState?.toggledEntries ?? {};
   const { memory, context } = lastTurn(session).checkpoint;
+  const clock = storyClock(definition, presentation, labels, state);
   const scenes = session.turns.filter(turn => turn.id > (memory?.through ?? -1));
   const changes = lastTurnChanges(session, labels);
 
@@ -141,6 +170,11 @@ function storyMaterial(session: RoleplaySession, options: PromptOptions) {
     lorebookRecursionDepth: settings.lorebookRecursionDepth ?? 0,
   });
   const allMatched = [...matched.alwaysSend, ...matched.triggered];
+  const backgroundRules = survival ? allMatched.filter(entry => entry.alwaysSend && tellsBackgroundDeaths(entry)) : [];
+  const hasBackgroundDeaths = backgroundRules.length > 0;
+  const isRoster = (entry: Entry) => hasBackgroundDeaths && entry.id === survival?.rosterEntryId;
+  const isStoryRule = (entry: Entry) => backgroundRules.some(rule => rule.id === entry.id) || (clock !== null && tellsTime(entry, clock));
+  const isKeptLongest = (entry: Entry) => isRoster(entry) || isStoryRule(entry);
   const macros: MacroContext = {
     playerName: session.playerName,
     characterName: definition.entries.find(entry => entry.role === 'character' && entry.enabled)?.name ?? definition.name,
@@ -155,11 +189,12 @@ function storyMaterial(session: RoleplaySession, options: PromptOptions) {
   const fact = (tag: string, data: unknown): StoryMessage => ({ kind: 'fact', role: 'system', tag, content: quote(data) });
   const appearances = appearanceHints(session, options.latestWorlds ?? [], options.cardHistory, survival);
   const staticFormat = builder.buildStaticFormatBlock(withAllowedValues(definition));
-  const deaths = survival ? deathFacts(survival, definition, state, memory?.text ?? null) : null;
+  const deaths = survival ? deathFacts(survival, definition, state, memory?.text ?? null, hasBackgroundDeaths) : null;
   const guide: GuideInput = {
     play: screen?.play, location: buildLocationPromptLine(definition, state, presentation),
     submit: options.submitInstruction, summaryThrough: pending.summaryThrough, hasMemory: memory !== null,
-    hasSurvival: survival !== undefined, hasDeaths: Boolean(survival?.deceased.length),
+    hasSurvival: survival !== undefined, hasDeaths: Boolean(survival?.deceased.length), hasClock: clock !== null,
+    hasBackgroundDeaths,
     hasAppearances: appearances.length > 0, omitted: [],
   };
 
@@ -204,15 +239,50 @@ function storyMaterial(session: RoleplaySession, options: PromptOptions) {
       ...(format ? [{ kind: 'state' as const, role: 'system' as const, content: format }] : []),
       ...(deaths ? [fact('사망 기록', deaths)] : []),
       ...builder.buildPostHistoryEntries(world, state, matchedEntries).map(({ apiRole, content }) => card({ role: apiRole, content })),
+      ...(clock ? [fact('시간 기록', timeFacts(clock, session.turns, state.variables[clock.variable.id]))] : []),
     ];
     return { prefix, middle, suffix };
   }
 
+  const triggeredFromLast = [...matched.triggered].reverse();
+  const alwaysSentFromLast = entries.filter(entry => entry.alwaysSend && entry.role !== 'greeting')
+    .sort((left, right) => Number(right.role === 'example') - Number(left.role === 'example') || right.position - left.position);
+
   return {
     scenes, summaryThrough: pending.summaryThrough,
-    droppable: [...matched.triggered].reverse(),
-    lastDroppable: entries.filter(entry => entry.alwaysSend && entry.role !== 'greeting')
-      .sort((left, right) => Number(right.role === 'example') - Number(left.role === 'example') || right.position - left.position),
+    droppable: triggeredFromLast.filter(entry => !isKeptLongest(entry)),
+    lastDroppable: alwaysSentFromLast.filter(entry => !isKeptLongest(entry)),
+    keptLongest: [...entries.filter(isRoster), ...[...triggeredFromLast, ...alwaysSentFromLast].filter(entry => isStoryRule(entry) && !isRoster(entry))],
+    report(cut: Cut, prompt: string, maxChars: number): PromptReport {
+      const directives = state.ruleState?.activeDirectives ?? [];
+      const isWritten = (text: string) => prompt.includes(cardText(text).trim());
+      const guide = (kind: PromptGuide['kind'], source: string, text: string): PromptGuide =>
+        ({ kind, source, text, isIncluded: isWritten(text) });
+      const excerpted = scenes.filter(turn => [turn.playerText ?? '', sceneText(turn)]
+        .some(text => excerpt(text, cut.excerpts.get(turn.id)) !== text)).length;
+      return {
+        maxChars, chars: prompt.length,
+        omitted: entries.filter(entry => cut.dropped.has(entry.id)).map(({ id, name }) => ({ id, name })),
+        storyRules: allMatched.filter(isKeptLongest).map(entry => ({
+          id: entry.id, name: entry.name,
+          tells: [
+            ...(clock !== null && tellsTime(entry, clock) ? ['time' as const] : []),
+            ...(backgroundRules.some(rule => rule.id === entry.id) ? ['deaths' as const] : []),
+            ...(isRoster(entry) ? ['roster' as const] : []),
+          ],
+          isIncluded: isWritten(entry.content),
+        })),
+        guides: [
+          ...context.map(text => guide('context', '', text)),
+          ...directives.map(({ id, content }) => guide('directive', id, content)),
+        ],
+        scenes: { whole: scenes.length - excerpted, excerpted },
+        hasTimeCheck: clock !== null, hasDeathCheck: hasBackgroundDeaths,
+        hasCutValues: cut.valueChars !== Infinity,
+        hasOmittedAppearances: appearances.length > 0 && !cut.hasAppearances,
+        asksForSummary: pending.summaryThrough !== null,
+      };
+    },
     trimmedByEngine(): Set<number> {
       const { prefix, middle, suffix } = assemble(WHOLE);
       const kept = new Set(builder.buildMessageHistory([...prefix, ...middle, ...suffix], maxContext, prefix.length, suffix.length));
@@ -278,9 +348,18 @@ export function wholePromptSize(session: RoleplaySession, options: PromptOptions
 }
 
 export function buildActorPrompt(session: RoleplaySession, options: PromptOptions = {}): string {
+  return writeActorPrompt(session, options).prompt;
+}
+
+export function writeActorPrompt(session: RoleplaySession, options: PromptOptions = {}): ActorPrompt {
   const max = options.maxChars ?? DEFAULT_PROMPT_MAX_CHARS;
   if (!Number.isSafeInteger(max) || max <= 0) throw new Error('지시문 길이 상한이 올바르지 않습니다.');
   const material = storyMaterial(session, options);
+  const { prompt, cut } = fittedPrompt(material, max);
+  return { prompt, report: () => material.report(cut, prompt, max) };
+}
+
+function fittedPrompt(material: ReturnType<typeof storyMaterial>, max: number): { prompt: string; cut: Cut } {
   const excerpts = new Map([...material.trimmedByEngine()].map(id => [id, EXCERPT_LIMITS[0]!]));
   const dropped = new Set<string>();
   const cut = { ...WHOLE, excerpts, dropped };
@@ -289,7 +368,7 @@ export function buildActorPrompt(session: RoleplaySession, options: PromptOption
     prompt = material.render(cut);
     return prompt.length <= max;
   };
-  if (prompt.length <= max) return prompt;
+  if (prompt.length <= max) return { prompt, cut };
 
   const recent = recentSceneIds(material.scenes);
   const ids = material.scenes.map(turn => turn.id);
@@ -309,23 +388,23 @@ export function buildActorPrompt(session: RoleplaySession, options: PromptOption
     }
     return isFitting();
   });
-  if (shorten(middle) || shorten(source)) return prompt;
+  if (shorten(middle) || shorten(source)) return { prompt, cut };
   const tail = ids.filter(id => !source.includes(id) && !middle.includes(id));
-  if (tail.slice(0, -1).some(id => shorten([id])) || shorten(tail.slice(-1), LAST_SCENE_LIMITS)) return prompt;
+  if (tail.slice(0, -1).some(id => shorten([id])) || shorten(tail.slice(-1), LAST_SCENE_LIMITS)) return { prompt, cut };
   const drop = (entries: readonly Entry[]) => entries.some(entry => {
     if (dropped.has(entry.id)) return false;
     dropped.add(entry.id);
     return isFitting();
   });
-  const oversized = [...material.droppable, ...material.lastDroppable]
+  const oversized = [...material.droppable, ...material.lastDroppable, ...material.keptLongest]
     .filter(entry => entry.content.length > max / 3).sort((left, right) => right.content.length - left.content.length);
-  if (drop(oversized) || drop(material.droppable)) return prompt;
+  if (drop(oversized) || drop(material.droppable)) return { prompt, cut };
   for (const limit of VALUE_LIMITS) {
     cut.valueChars = limit;
-    if (isFitting()) return prompt;
+    if (isFitting()) return { prompt, cut };
   }
-  if (drop(material.lastDroppable)) return prompt;
+  if (drop(material.lastDroppable)) return { prompt, cut };
   cut.hasAppearances = false;
-  if (isFitting() || shorten(tail.slice(-1))) return prompt;
+  if (isFitting() || drop(material.keptLongest) || shorten(tail.slice(-1))) return { prompt, cut };
   throw new Error('지시문 길이 상한이 답 형식과 필수 자료를 담기에 너무 작습니다.');
 }

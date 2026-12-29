@@ -1,5 +1,6 @@
 import type { Entry, GameState, WorldDefinition } from '../vendor/yumina-engine/engine.js';
 import { isAiReadable } from '../vendor/yumina-engine/engine.js';
+import { newDeathFacts } from './background-deaths';
 import { latestPictures } from './catalog';
 import type { CardHistory } from './fingerprint';
 import { resolvePresentationSpeaker, resolveSessionLocation } from './presentation';
@@ -76,7 +77,9 @@ function namesIn(text: string, characters: SurvivalState['deceased']): string[] 
   return text ? characters.filter(character => mentionsCharacter(text, character)).map(character => character.name) : [];
 }
 
-export function deathFacts(survival: SurvivalState, definition: WorldDefinition, state: GameState, memory: string | null) {
+export function deathFacts(
+  survival: SurvivalState, definition: WorldDefinition, state: GameState, memory: string | null, hasBackgroundDeaths: boolean,
+) {
   const { deceased, deathRecords, living, unmatchedDeaths } = survival;
   const survivors = state.variables[survival.countId];
   const unnamedDeaths = typeof survivors === 'number' ? survival.unnamedDeaths(survivors) : 0;
@@ -94,7 +97,8 @@ export function deathFacts(survival: SurvivalState, definition: WorldDefinition,
         return `${character.name}: ${known.join(', ') || '사망'}`;
       }),
     } : {}),
-    ...(deceased.length || unnamedDeaths ? { living: living.map(character => character.name) } : {}),
+    ...(hasBackgroundDeaths ? { newDeaths: newDeathFacts(survival.deathCounts, survival.deathsBeforeStory) } : {}),
+    ...(deceased.length || unnamedDeaths || hasBackgroundDeaths ? { living: living.map(character => character.name) } : {}),
     ...(unnamedDeaths ? { unnamedDeaths } : {}),
     ...(unmatchedDeaths.length ? { unmatchedDeaths: unmatchedDeaths.slice(-maxUnmatchedDeaths) } : {}),
     ...(deceasedInMemory.length ? { deceasedInMemory } : {}),

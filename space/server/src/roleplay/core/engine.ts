@@ -11,6 +11,7 @@ import type { BoundedVariable } from './world';
 export interface RejectedDirective {
   text: string;
   reason: 'syntax' | 'unknown-variable' | 'read-only' | 'invalid-value' | 'once-true';
+  variableId?: string;
 }
 
 export interface SurvivalLedger {
@@ -86,11 +87,12 @@ function applyDirectives(
     const { effects, unapplied } = parser.parse(text);
     if (!effects.length || unapplied?.length) rejected.push({ text, reason: 'syntax' });
     for (const effect of effects) {
-      const variable = world.variables.find(item => item.id === pathOf(effect)[0]);
+      const variableId = pathOf(effect)[0] ?? '';
+      const variable = world.variables.find(item => item.id === variableId);
       const reason = !variable ? 'unknown-variable'
         : !isAiWritable(variable, manager.getSnapshot(), world.worldbooks) ? 'read-only'
           : applyEffect(world, manager, variable, withRawValue(variable, effect, manager.get(variable.id), rawValue));
-      if (reason) rejected.push({ text, reason });
+      if (reason) rejected.push({ text, reason, variableId });
     }
   }
   return rejected;

@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "cd56f97",
- "builtAt": "2026-12-28T14:10:35.366Z",
+ "source": "eec538d",
+ "builtAt": "2026-12-29T01:48:34.738Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -974,6 +974,7 @@
   "drizzle/0004_muse_attachments.sql",
   "drizzle/0005_muse_routines.sql",
   "drizzle/0006_muse_drawing.sql",
+  "drizzle/0007_muse_roleplay_diagnostics.sql",
   "GAME-DATA.md",
   "INSTALL-CHECKS.md",
   "INSTALL-PROMPT.txt",
@@ -1027,11 +1028,16 @@
   "server/src/privileged.ts",
   "server/src/prompt.ts",
   "server/src/roleplay/contract.ts",
+  "server/src/roleplay/core/background-deaths.ts",
   "server/src/roleplay/core/broadcast.ts",
   "server/src/roleplay/core/catalog.ts",
   "server/src/roleplay/core/checkpoint-changes.ts",
   "server/src/roleplay/core/data.ts",
   "server/src/roleplay/core/dead-actors.ts",
+  "server/src/roleplay/core/diagnostics-records.ts",
+  "server/src/roleplay/core/diagnostics-report.ts",
+  "server/src/roleplay/core/diagnostics.ts",
+  "server/src/roleplay/core/directive-problems.ts",
   "server/src/roleplay/core/edit.ts",
   "server/src/roleplay/core/engine.ts",
   "server/src/roleplay/core/fingerprint.ts",
@@ -1053,6 +1059,7 @@
   "server/src/roleplay/core/speaker.ts",
   "server/src/roleplay/core/start-form.ts",
   "server/src/roleplay/core/store.ts",
+  "server/src/roleplay/core/story-time.ts",
   "server/src/roleplay/core/survival.ts",
   "server/src/roleplay/core/turn.ts",
   "server/src/roleplay/core/world.ts",
@@ -1069,6 +1076,7 @@
   "server/src/roleplay-added-cards.ts",
   "server/src/roleplay-card-pack.ts",
   "server/src/roleplay-core.ts",
+  "server/src/roleplay-diagnostics.ts",
   "server/src/routines.ts",
   "server/src/schema.ts",
   "SKILL.md",
@@ -5929,6 +5937,11 @@
    "sha256": "0c9c182242522f9fa800e1f42b67badf172852f698cf8d67bf31c658d328f7ae"
   },
   {
+   "path": "drizzle/0007_muse_roleplay_diagnostics.sql",
+   "size": 378,
+   "sha256": "4854e44faa45c535776b08735c2247a4e18498b1a268d0a2f027531ca7d5e3f9"
+  },
+  {
    "path": "INSTALL-PROMPT.txt",
    "size": 5334,
    "sha256": "65bc3403e359d7e46be3f5ac9848324ed81851f1a660f90f64f05c2a67810ebe"
@@ -6150,13 +6163,18 @@
   },
   {
    "path": "server/src/prompt.ts",
-   "size": 14072,
-   "sha256": "322125a4bc59bc9a2e9887474643788b9051cd344cc82b5ff50220515d8f4522"
+   "size": 14378,
+   "sha256": "6b310bf0cfa70cb686594b465b3f3cc7ff3f584aa0646dcfc06c8ddc82c76886"
   },
   {
    "path": "server/src/roleplay/contract.ts",
    "size": 8655,
    "sha256": "c7192ae06fa7caa0af3056d405c5113478d02ffa638cd23ecae599e39f09b6be"
+  },
+  {
+   "path": "server/src/roleplay/core/background-deaths.ts",
+   "size": 2675,
+   "sha256": "2cbb4d1b7eb73e33fa788a56d5e60068dcc57aa802f448730143ecef5f5acd42"
   },
   {
    "path": "server/src/roleplay/core/broadcast.ts",
@@ -6184,14 +6202,34 @@
    "sha256": "89b7e382a4839986a3e31f6becad2a6cf63fc075e2096104f8e2bfcfc1c232e0"
   },
   {
+   "path": "server/src/roleplay/core/diagnostics-records.ts",
+   "size": 6694,
+   "sha256": "36fd36b9ce42e23746705deeff15372a5ae0bc850c17b484e6e9cb3990c9ccce"
+  },
+  {
+   "path": "server/src/roleplay/core/diagnostics-report.ts",
+   "size": 19079,
+   "sha256": "0368b6b20d86440a5b99d9f4eeadaa1dac6320bd7318af2c426e0e846bb8cd63"
+  },
+  {
+   "path": "server/src/roleplay/core/diagnostics.ts",
+   "size": 11543,
+   "sha256": "44056f3559ba28569f76572f5b052c30f60952573b3fee043c36c6f615401b3a"
+  },
+  {
+   "path": "server/src/roleplay/core/directive-problems.ts",
+   "size": 4683,
+   "sha256": "59deb11a074525e2c5cd090bfcdd722cc39af688e2bd57523d4a44b1492d7906"
+  },
+  {
    "path": "server/src/roleplay/core/edit.ts",
    "size": 10890,
    "sha256": "20d60d086756b007658876df1381962b13ac7dba26d44fee9cd27cc499d498d3"
   },
   {
    "path": "server/src/roleplay/core/engine.ts",
-   "size": 7410,
-   "sha256": "f609716cba707caedf97be78e4f7ef92c00e6ddb52b0a20c58692c90865051f5"
+   "size": 7488,
+   "sha256": "362460f51343104958df7a566cbc46d4c5f7974c73153c01d2b0b7a92c0f2d86"
   },
   {
    "path": "server/src/roleplay/core/fingerprint.ts",
@@ -6205,8 +6243,8 @@
   },
   {
    "path": "server/src/roleplay/core/index.ts",
-   "size": 393,
-   "sha256": "7d7eb572d3a5120508117760df3a2e86b70044e328375974e7f1ced787c71c42"
+   "size": 520,
+   "sha256": "8791efeb75694dbfb6699caebca65274300ce049ebf49398ba4ae6788c93dc3b"
   },
   {
    "path": "server/src/roleplay/core/layout.ts",
@@ -6240,23 +6278,23 @@
   },
   {
    "path": "server/src/roleplay/core/prompt-facts.ts",
-   "size": 6081,
-   "sha256": "232e60bddbc064759f991642d39be9517649ecba17352f828e886241333129f5"
+   "size": 6308,
+   "sha256": "c10a4ceeb3873786e3f8e3cbf7aa4e9b371796867cdd5bf19244b4bc654f7c7b"
   },
   {
    "path": "server/src/roleplay/core/prompt-guide.ts",
-   "size": 7609,
-   "sha256": "a39b9f1cc69310ca3a88b6e613c3c4f672bdc4d9954333dfd9006e602105aeeb"
+   "size": 9173,
+   "sha256": "c31e9425357fc593df41d9f47e329ef6dc1ef2bb60bf9ebcb48ae4c1dc960f66"
   },
   {
    "path": "server/src/roleplay/core/prompt.ts",
-   "size": 16788,
-   "sha256": "8e22c0eda19355500c20e695abed6712a4d1bbe371abd76b00ec9815ecedeae7"
+   "size": 20831,
+   "sha256": "f192c700747f2d42d13a667bb11ee36ba27c9f527b2d1b4ba985626a4eb33e52"
   },
   {
    "path": "server/src/roleplay/core/raw-values.ts",
-   "size": 2368,
-   "sha256": "d00aef4f57045c50a875385d1665b40a3b39cd4dc8a2edf6383eb1b62e22dde6"
+   "size": 2420,
+   "sha256": "c53a847a86fe782ad17daca405fc7faf6c4a9c5895c6840009d89489f423d01b"
   },
   {
    "path": "server/src/roleplay/core/reply.ts",
@@ -6270,8 +6308,8 @@
   },
   {
    "path": "server/src/roleplay/core/session.ts",
-   "size": 29340,
-   "sha256": "54a70c67af2db88dcc9bfe3e57c397f28330b93dce8566efa476eb504ed19c72"
+   "size": 30508,
+   "sha256": "1b7e8adb08accdbd744ec647afee28cf73642db7004c6855251ced5de03c87e9"
   },
   {
    "path": "server/src/roleplay/core/speaker.ts",
@@ -6289,9 +6327,14 @@
    "sha256": "1cd4159fdb252cc8b1023d52130e9f60e961c8e7c232bee25eede56c81f46a35"
   },
   {
+   "path": "server/src/roleplay/core/story-time.ts",
+   "size": 3450,
+   "sha256": "aa0146dafa1d57e568273ba6f5ab1c7f1b1efb44d8d0b93e8368deaf6743ff47"
+  },
+  {
    "path": "server/src/roleplay/core/survival.ts",
-   "size": 16286,
-   "sha256": "38207b41ca3a779879a87836a9524079faedda8432824ffbe24c092238898613"
+   "size": 16750,
+   "sha256": "b5363a299124278bc4271f21b2e18e73e0013e5ce5f6e577e5d6c49b575dc51a"
   },
   {
    "path": "server/src/roleplay/core/turn.ts",
@@ -6350,8 +6393,8 @@
   },
   {
    "path": "server/src/roleplay-actions.ts",
-   "size": 27189,
-   "sha256": "4a50902fa6a10490a34b57e732f4035872a5adedc6c1b98107cb2ab1100e61e5"
+   "size": 31893,
+   "sha256": "5ba18664c6dc47f3e6dac72d860484e58a29c47ab31c945e3592a2c92c2b4bec"
   },
   {
    "path": "server/src/roleplay-added-cards.ts",
@@ -6369,14 +6412,19 @@
    "sha256": "a1379fe406272e5e5aa516324659d0718a2bb92ba09cde2cc46ff45dde9c81e8"
   },
   {
+   "path": "server/src/roleplay-diagnostics.ts",
+   "size": 10978,
+   "sha256": "37585e3fcbf26d3e25fbc7a816c31dd561d69e418646ce6d1be108c132710efb"
+  },
+  {
    "path": "server/src/routines.ts",
    "size": 18286,
    "sha256": "6d65c2d157df57ac84a0cdcc06fb508de870b1411ccab9f4e1d0e7de0d111fd0"
   },
   {
    "path": "server/src/schema.ts",
-   "size": 5651,
-   "sha256": "17c680b410f83946e4fc248e7939708b67f4625a3f3bc31467ea91a90b1378f0"
+   "size": 6138,
+   "sha256": "95ddcc8ddeb2a3c60b4e78d017e4b8775ed941d045a58b645ac7e86e0eac3a5b"
   },
   {
    "path": "stills/index.json",

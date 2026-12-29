@@ -1,4 +1,5 @@
 import type { Effect, EngineValue } from '../vendor/yumina-engine/engine.js';
+import type { DeathCount } from './background-deaths';
 import { readBroadcasts, type MarkedKill } from './broadcast';
 import { record } from './data';
 import { deadActionFinder } from './dead-actors';
@@ -14,6 +15,7 @@ const variableIds = {
 } as const;
 const rosterEntryId = 'br-student-names';
 export const playerNameVariableId = variableIds.player;
+export const dayVariableId = variableIds.day;
 export const survivalLedgerIds = { names: variableIds.names, log: variableIds.log } as const;
 
 const MAX_CAUSE = 160;
@@ -203,6 +205,7 @@ export function survivalState(session: RoleplaySession) {
   const kills = new Map<string, Kill>();
   const broadcasts = new Map<number, Broadcast[]>();
   const spokenTexts = new Map<number, string[]>();
+  const deathCounts: DeathCount[] = [];
   let player: PresentationCharacter = { id: '', name: session.playerName, portrait: null };
   let characterFor = speakerLookup(students, player);
   let survivorsSoFar: number | null = null;
@@ -223,12 +226,18 @@ export function survivalState(session: RoleplaySession) {
     addDeaths(deaths, values, characterFor);
     for (const { victim } of marked.values()) deaths.set(victim.id, victim);
     if (turn === opening) for (const id of deaths.keys()) openingDeaths.add(id);
-    for (const id of deaths.keys()) if (!firstDays.has(id)) firstDays.set(id, turn === opening ? null : currentDay(values));
+    const day = currentDay(values);
+    const newlyNamed = Array.from(deaths.keys()).filter(id => !firstDays.has(id));
+    for (const id of newlyNamed) firstDays.set(id, turn === opening ? null : day);
 
     const announced = new Set([...(turn === opening ? [] : logged.keys()), ...marked.keys()].filter(id => !kills.has(id)));
     for (const [id, kill] of [...marked, ...logged]) kills.set(id, completed(kill, kills.get(id)));
     const reported = values[count.id];
     const survivors = survivorsWith(typeof reported === 'number' ? reported : startingCount, deaths);
+    deathCounts.push({
+      total: startingCount - survivors, day,
+      namedFromEarlierDays: newlyNamed.filter(id => (kills.get(id)?.day ?? Infinity) < (day ?? 0)).length,
+    });
     if (announced.size) {
       const counts = survivorCounts(survivorsSoFar, survivors, announced.size);
       broadcasts.set(turn.id, Array.from(announced, (id, index): Broadcast => {
@@ -313,6 +322,8 @@ export function survivalState(session: RoleplaySession) {
     unnamedDeaths: (survivors: number) => Math.max(0, total - survivors - deaths.size),
     members: [...members, ...students.filter(character => deaths.has(character.id) && !members.includes(character))],
     total,
+    deathCounts,
+    deathsBeforeStory: total - startingCount,
     kills: Array.from(kills.values(), kill => ({ ...kill, victim: named(kill.victim), killer: kill.killer && named(kill.killer) })),
     broadcastsOf: (turnId: number) => broadcasts.get(turnId) ?? [],
     textsWithoutBroadcasts: (turnId: number) => spokenTexts.get(turnId),

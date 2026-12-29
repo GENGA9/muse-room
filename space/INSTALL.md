@@ -78,6 +78,7 @@ ls "$HOME/workspace/muse-room/space"
 | `client/src/drawing-art.ts` | `client/src/` | `뮤즈와 스케치 퀴즈`의 장면 그림 목록. 그림이 든 묶음이면 파일은 `art/drawing/`에 있고, 없으면 빈 표라서 바스트업만 나온다. `App.tsx`가 불러오므로 함께 복사한다 |
 | `server/src/actions.ts`, `attachments.ts`, `routines.ts`, `privileged.ts`, `prompt.ts`, `schema.ts` | `server/src/` | 서버 액션과 DB 스키마. `attachments.ts`는 대화 첨부, `routines.ts`는 할 일 창의 루틴 요청을 처리한다 |
 | `server/src/roleplay-actions.ts`, `roleplay-core.ts`, `roleplay-card-pack.ts` | `server/src/` | 롤플레잉 액션과 시나리오 카드 데이터. `roleplay-card-pack.ts`가 빠지면 빌드가 `Cannot find module './roleplay-card-pack'`으로 실패한다 |
+| `server/src/roleplay-diagnostics.ts` | `server/src/` | 롤플레잉 턴별 진단 기록. `roleplay-actions.ts`가 불러오므로 함께 복사한다 |
 | `server/src/roleplay-added-cards.ts` | `server/src/` | 사용자가 추가한 시나리오 카드와 그 그림을 다루는 액션 |
 | `server/src/drawing-actions.ts`, `drawing-words.ts`, `drawing-initials.ts`, `drawing-prompt.ts`, `drawing-picture.ts` | `server/src/` | `뮤즈와 스케치 퀴즈`(그림 맞히기) 직접 추론과 에이전트 호출, 초성, 선 그림 검사. `actions.ts`가 불러오므로 함께 복사한다 |
 | `server/src/drawing-word-list.ts`, `drawing-word-hints.ts`, `drawing-judge.ts` | `server/src/` | 뮤즈가 그리는 새 제시어, 종류와 초성 힌트, 정확 판정 규칙. 그림 게임 서버 파일과 함께 복사한다 |
@@ -88,6 +89,7 @@ ls "$HOME/workspace/muse-room/space"
 | `drizzle/0004_muse_attachments.sql` | `drizzle/` | 대화 첨부 표(`room_attachments`, `room_turn_attachments`) |
 | `drizzle/0005_muse_routines.sql` | `drizzle/` | 루틴 사본과 확인 시각, 부탁 상태를 저장하는 표·인덱스·트리거 |
 | `drizzle/0006_muse_drawing.sql` | `drizzle/` | `뮤즈와 스케치 퀴즈` 표(`drawing_tasks`, `drawing_rounds`)와 인덱스 |
+| `drizzle/0007_muse_roleplay_diagnostics.sql` | `drizzle/` | 롤플레잉 진단 기록 표(`roleplay_diagnostics`)와 인덱스 |
 
 **덮어쓰지 말 것(틀 유지):** `client/src/main.tsx`, `client/src/api.ts`, `client/src/spaceTarget.ts`, `package.json`(`<REPO>/package.json`은 스크립트용이라 복사하지 않는다), 빌드 설정, `drizzle/0001_*.sql`, `space.json`의 `slug`/`platformVersion`/`entry`/`runtime`.
 

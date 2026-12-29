@@ -6,7 +6,7 @@ import { validValue } from './world';
 type Variables = Record<string, EngineValue>;
 
 function plain(text: string): string {
-  return text.normalize('NFC').replace(/\s+/gu, ' ').trim().toLowerCase();
+  return text.normalize('NFC').replace(/\s+/gu, ' ').trim().replace(/^(['‘“])(.*)['’”]$/u, '$2').trim().toLowerCase();
 }
 
 function spokenForms(text: string): string[] {

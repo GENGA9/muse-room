@@ -6,6 +6,7 @@ import { readableBroadcasts } from './broadcast';
 import type { CardHistory } from './fingerprint';
 import { withCheckpointChanges, withWholeCheckpoints } from './checkpoint-changes';
 import { copy, MAX_TEXT, parseJson, record } from './data';
+import { directiveProblems } from './directive-problems';
 import { runEngine } from './engine';
 import type { RejectedDirective } from './engine';
 import type { LayoutPanel } from './layout';
@@ -21,6 +22,7 @@ import { parseActorReply, parseChoices, parseSegments, thoughtLine } from './rep
 import type { ActorSegment } from './reply';
 import { cleanDialogueText, expandMacros } from './sanitize';
 import { startFormValues, type StartFormDeclaration } from './start-form';
+import { storyClock, unlistedPeriodProblem } from './story-time';
 import { playerNameVariableId, survivalState, type Death, type SurvivalState } from './survival';
 import { summarizeWorld, validValue, validateWorld } from './world';
 import type { RoleplayWorld } from './world';
@@ -31,6 +33,7 @@ const MAX_NOTICE = 240;
 const BROADCAST_ONLY_TEXT = '킬 방송이 울렸다.';
 const MAX_DEAD_ACTIONS = 6;
 const CONFIRM_DEATHS = '위 항목은 이미 사망한 인물이 지금 행동하거나 말하면 고치세요. 시신·유품·회상·환각·소문이거나 이름을 정하지 않은 사망이라 맞으면 그대로 두세요. 고쳤든 그대로 두었든 다시 제출할 때는 deathsChecked: true를 반드시 함께 넣으세요. 넣으면 사망 검사는 되풀이하지 않습니다.';
+const CONFIRM_DIRECTIVES = '바꾸려던 값이 사라지지 않게 위 지시문을 고치고, 필요 없으면 빼세요. 고쳤든 그대로 두었든 다시 제출할 때는 directivesChecked: true를 반드시 함께 넣으세요. 넣으면 다시 묻지 않고 저장하며, 그래도 적용할 수 없는 지시문만 빠집니다.';
 
 export interface TurnInputs {
   now: number;
@@ -257,6 +260,7 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
   reply: unknown;
   narrateDeadSpeakers?: boolean | undefined;
   deathsChecked?: boolean | undefined;
+  directivesChecked?: boolean | undefined;
   latestWorlds?: readonly RoleplayWorld[] | undefined;
   cardHistory?: CardHistory | undefined;
 }): ApplyResult {
@@ -270,7 +274,7 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
     const world = session.world.definition;
     const survival = survivalState(session);
     const problems: string[] = [];
-    const isConfirmed = Boolean(input.narrateDeadSpeakers || input.deathsChecked);
+    const isConfirmed = Boolean(input.narrateDeadSpeakers || input.deathsChecked || input.directivesChecked);
     const screen = screenOf(session, input.latestWorlds, input.cardHistory);
     const play = screen?.play;
     const labels = labelsOf(session, screen);
@@ -298,9 +302,13 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
         actorText: segments.map(segment => segment.display).join('\n'),
       },
     });
-    if (survival && !isConfirmed) {
-      problems.push(...deadActionProblems(survival, segments), ...unnamedDeathProblems(survival, original.variables, result.state.variables));
-      if (problems.length) return { ...output, status: 'invalid', problems: [...problems.slice(0, -1), `${problems.at(-1)} ${CONFIRM_DEATHS}`] };
+    if (!isConfirmed) {
+      if (survival) problems.push(...deadActionProblems(survival, segments), ...unnamedDeathProblems(survival, original.variables, result.state.variables));
+      const clock = storyClock(world, session.world.presentation, labels, original);
+      const unlisted = clock && unlistedPeriodProblem(clock, original.variables[clock.variable.id], result.state.variables[clock.variable.id]);
+      const unapplied = [...directiveProblems(result.rejected, { definition: world, state: original, labels }), ...(unlisted ? [unlisted] : [])];
+      const asked = [...endingWith(problems, CONFIRM_DEATHS), ...endingWith(unapplied, CONFIRM_DIRECTIVES)];
+      if (asked.length) return { ...output, status: 'invalid', problems: asked, rejected: result.rejected };
     }
     const markers = session.own?.markers ?? play?.markers;
     const written = markers ? withoutBorrowedIds(result.state.variables, markers.variable, session.own) : result.state.variables;
@@ -345,6 +353,10 @@ export function applyActorReply(session: RoleplaySession, input: TurnInputs & {
         error instanceof Error ? error.message : '뮤즈의 답을 처리하지 못했습니다.', input.now),
     };
   }
+}
+
+function endingWith(problems: readonly string[], confirmation: string): string[] {
+  return problems.length ? [...problems.slice(0, -1), `${problems.at(-1)} ${confirmation}`] : [];
 }
 
 function deathNote({ day, cause }: Pick<Death, 'day' | 'cause'>): string {

@@ -52,6 +52,19 @@ export const roleplayWorlds = sqliteTable("roleplay_worlds", {
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+export const roleplayDiagnostics = sqliteTable(
+  "roleplay_diagnostics",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    sessionId: text("session_id").notNull(),
+    revision: integer("revision").notNull(),
+    kind: text("kind", { enum: ["sent", "answer", "prompt", "missing"] }).notNull(),
+    body: text("body").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("roleplay_diagnostics_session").on(table.sessionId, table.id)],
+);
+
 export const roomAttachments = sqliteTable("room_attachments", {
   id: text("id").primaryKey(),
   kind: text("kind", { enum: ["image", "text"] }).notNull(),

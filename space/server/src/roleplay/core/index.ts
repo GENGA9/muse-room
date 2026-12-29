@@ -1,5 +1,8 @@
 export { readableBroadcasts } from './broadcast';
 export * from './catalog';
+export type { CardSources } from './diagnostics';
+export * from './diagnostics-records';
+export * from './diagnostics-report';
 export * from './edit';
 export * from './fingerprint';
 export * from './import';
