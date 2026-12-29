@@ -52,7 +52,10 @@ interface Chain {
 
 function decodeDataUrl(url: string): ArrayBuffer {
   const binary = atob(url.slice(url.indexOf(",") + 1));
-  return Uint8Array.from(binary, (letter) => letter.charCodeAt(0)).buffer;
+  const buffer = new ArrayBuffer(binary.length);
+  const bytes = new Uint8Array(buffer);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return buffer;
 }
 
 export async function loadMusicBytes(url: string, signal: AbortSignal): Promise<ArrayBuffer> {

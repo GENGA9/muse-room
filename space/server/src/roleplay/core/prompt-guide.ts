@@ -96,6 +96,7 @@ export interface GuideInput {
   hasDeaths: boolean;
   hasClock: boolean;
   countRules: readonly CountRuleText[];
+  tallyRules: readonly string[];
   hasBackgroundDeaths: boolean;
   hasAppearances: boolean;
   omitted: readonly string[];
@@ -109,6 +110,7 @@ export function openingGuide(input: GuideInput): string {
     input.hasSurvival ? deathGuide : null,
     input.hasBackgroundDeaths ? newDeathGuide : null,
     input.countRules.length ? countGuide(input.countRules) : null,
+    ...input.tallyRules,
     input.location,
     play?.notes || play?.markers ? notebookGuide : null,
     play?.thoughts ? thoughtGuide(play.thoughts.maxLength) : null,

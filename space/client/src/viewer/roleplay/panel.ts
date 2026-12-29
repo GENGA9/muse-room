@@ -738,7 +738,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   }
 
   function portraitUrls(page: ScenePage): string[] {
-    return [page.portrait, ...page.portraitFallbacks].map((id) => art.portrait(id)).filter((url) => url !== null);
+    return [page.portrait, ...page.portraitFallbacks].map((id) => art.portrait(id)).filter((url): url is string => url !== null);
   }
 
   function clearFigure(): void {
@@ -757,7 +757,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
     const pageKey = JSON.stringify([replyKey, reader.index, page?.portraitSpeaker, page?.kind, candidates]);
     if (pageKey === figurePageKey) return;
     const preload = replyKey !== figureReplyKey
-      ? firstUrls.slice(reader.index + 1).filter((url) => url !== null)
+      ? firstUrls.slice(reader.index + 1).filter((url): url is string => url !== null)
       : undefined;
     figureReplyKey = replyKey;
     figurePageKey = pageKey;

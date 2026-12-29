@@ -81,7 +81,10 @@ export function createBagControls(player: PlayerTools, redraw: () => void): BagC
   return {
     key: () => [asking, working, problem],
     rows({ weapon, items, actions = [] }, busy, weaponSide) {
-      const things = actions.flatMap((action, at) => (items[at] === undefined ? [] : [itemRow(action, items[at], busy)]));
+      const things = actions.flatMap((action, at) => {
+        const item = items[at];
+        return item === undefined ? [] : [itemRow(action, item, busy)];
+      });
       const failed = problem === null ? [] : [text("pt-editor-problem", problem, "p")];
       failed.forEach((line) => line.setAttribute("role", "alert"));
       return [

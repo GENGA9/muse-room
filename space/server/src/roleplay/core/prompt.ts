@@ -13,6 +13,7 @@ import { engineState, labelsOf, lastTurn, screenOf } from './session';
 import type { RoleplaySession, SavedTurn } from './session';
 import { storyClock, tellsTime, timeFacts } from './story-time';
 import { survivalState } from './survival';
+import { tallyRulesToTell } from './tally-rules';
 import type { RoleplayWorld } from './world';
 
 export const DEFAULT_PROMPT_MAX_CHARS = 60_000;
@@ -196,6 +197,7 @@ function storyMaterial(session: RoleplaySession, options: PromptOptions) {
     submit: options.submitInstruction, summaryThrough: pending.summaryThrough, hasMemory: memory !== null,
     hasSurvival: survival !== undefined, hasDeaths: Boolean(survival?.deceased.length), hasClock: clock !== null,
     countRules: countRulesToTell(definition, state, labels),
+    tallyRules: tallyRulesToTell(definition, state),
     hasBackgroundDeaths,
     hasAppearances: appearances.length > 0, omitted: [],
   };

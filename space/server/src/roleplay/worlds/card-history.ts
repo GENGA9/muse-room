@@ -31,6 +31,7 @@ export const CARD_HISTORY: CardHistory = {
     ['e438a4a251817e61ff84d72731e54a6a', '0ad216261313a679d9f77933f7001fcf'],
     ['e438a4a251817e61ff84d72731e54a6a', 'ddc2302aa82170942f0dbe3534ab225f'],
     ['b2cd610424c1839dd1245a916baf21c0', 'ddc2302aa82170942f0dbe3534ab225f'],
+    ['7c58ebe017d85f061d50d4ee4a21a8ae', 'ddc2302aa82170942f0dbe3534ab225f'],
   ],
   "rainy-manor": [
     ['a41d639b3b816b4fe1c924563524a85b', 'ff74642e0fbf4926bdaccc07defeb2b8'],

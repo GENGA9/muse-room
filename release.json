@@ -1,7 +1,7 @@
 {
  "name": "muse-room-publish",
- "source": "aa4c1d6",
- "builtAt": "2026-12-29T04:44:08.111Z",
+ "source": "d9eb219",
+ "builtAt": "2026-12-29T07:02:05.205Z",
  "generated": [
   ".gitattributes",
   "docs/images/chat-mobile.webp",
@@ -1058,6 +1058,7 @@
   "space/server/src/roleplay/core/auto-values.ts",
   "space/server/src/roleplay/core/background-deaths.ts",
   "space/server/src/roleplay/core/broadcast.ts",
+  "space/server/src/roleplay/core/card-rules.ts",
   "space/server/src/roleplay/core/catalog.ts",
   "space/server/src/roleplay/core/checkpoint-changes.ts",
   "space/server/src/roleplay/core/data.ts",
@@ -1090,6 +1091,7 @@
   "space/server/src/roleplay/core/store.ts",
   "space/server/src/roleplay/core/story-time.ts",
   "space/server/src/roleplay/core/survival.ts",
+  "space/server/src/roleplay/core/tally-rules.ts",
   "space/server/src/roleplay/core/time-question.ts",
   "space/server/src/roleplay/core/time-rule.ts",
   "space/server/src/roleplay/core/turn.ts",

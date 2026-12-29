@@ -5,6 +5,7 @@ import {
 } from '../vendor/yumina-engine/engine.js';
 import type { Effect, EngineValue, GameState, Variable, WorldDefinition } from '../vendor/yumina-engine/engine.js';
 import { record, safeJson, safeKey } from './data';
+import { withTalliedSums } from './tally-rules';
 import { validValue } from './world';
 import type { BoundedVariable } from './world';
 
@@ -176,7 +177,8 @@ export function runEngine(world: WorldDefinition, state: GameState, input: Engin
     if (!(value >= 0 && value < 1)) throw new Error('난수는 0 이상 1 미만이어야 합니다.');
     return value;
   });
-  const rules = runReactionChain(evaluator, manager, events, world.reactions ?? [], world.rules,
+  const tallied = withTalliedSums(world, manager.getSnapshot().variables);
+  const rules = runReactionChain(evaluator, manager, events, tallied.reactions ?? [], tallied.rules,
     world.worldbooks ? { worldbooks: world.worldbooks } : undefined);
   const next = manager.getSnapshot();
   if (survival) next.variables = survival.reconcile(next.variables);

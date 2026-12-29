@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "aa4c1d6",
- "builtAt": "2026-12-29T04:43:49.519Z",
+ "source": "d9eb219",
+ "builtAt": "2026-12-29T07:01:56.411Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -1048,6 +1048,7 @@
   "server/src/roleplay/core/auto-values.ts",
   "server/src/roleplay/core/background-deaths.ts",
   "server/src/roleplay/core/broadcast.ts",
+  "server/src/roleplay/core/card-rules.ts",
   "server/src/roleplay/core/catalog.ts",
   "server/src/roleplay/core/checkpoint-changes.ts",
   "server/src/roleplay/core/data.ts",
@@ -1080,6 +1081,7 @@
   "server/src/roleplay/core/store.ts",
   "server/src/roleplay/core/story-time.ts",
   "server/src/roleplay/core/survival.ts",
+  "server/src/roleplay/core/tally-rules.ts",
   "server/src/roleplay/core/time-question.ts",
   "server/src/roleplay/core/time-rule.ts",
   "server/src/roleplay/core/turn.ts",
@@ -5794,8 +5796,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/music.ts",
-   "size": 10580,
-   "sha256": "7214c8ee505e037987d0bee6f68d5540db04e08ae40b3ae4029a745e493b5879"
+   "size": 10709,
+   "sha256": "2fc42985755e44c932ecd106bc601a3d2170a40f95513d997eb268f78e1e14de"
   },
   {
    "path": "client/src/viewer/roleplay/page-ruler.ts",
@@ -5804,13 +5806,13 @@
   },
   {
    "path": "client/src/viewer/roleplay/panel.ts",
-   "size": 47466,
-   "sha256": "e28658414ef256c17cd9a7b0e5f9d2739840ed60a4cc5c7534bea2df46194dcc"
+   "size": 47496,
+   "sha256": "5b900bd8d52ae4679a253e54bfa1943a4656e01ffcc5833585fe0acc915e5df4"
   },
   {
    "path": "client/src/viewer/roleplay/parts/bag.ts",
-   "size": 4280,
-   "sha256": "a063ce0438b59ec99f580f6a999ac109fabfbf4d1019f510f383638a788eb82a"
+   "size": 4326,
+   "sha256": "3077a829fcc5ebfeb5016cfacecc3e221195a869854a56c7512cd649ef9ee5f8"
   },
   {
    "path": "client/src/viewer/roleplay/parts/editor.ts",
@@ -6279,8 +6281,8 @@
   },
   {
    "path": "server/src/roleplay/core/auto-values.ts",
-   "size": 13726,
-   "sha256": "76b369ff7f80fb8a51a1d73b8483acd4f3ccd36e19c07d21e68f601efa1532db"
+   "size": 12835,
+   "sha256": "b883340cffa809be8e71aa5cebea34cda58ee69f2daf6785e0f5c199c5f88ff5"
   },
   {
    "path": "server/src/roleplay/core/background-deaths.ts",
@@ -6291,6 +6293,11 @@
    "path": "server/src/roleplay/core/broadcast.ts",
    "size": 7892,
    "sha256": "d7762771d4d957828b6129372eaa7bb7a1d5c299213134598287472105ed7755"
+  },
+  {
+   "path": "server/src/roleplay/core/card-rules.ts",
+   "size": 1683,
+   "sha256": "4f84b36ed1bd60534b7200556f682432c97c76c0919d513bbd85f9cd3310955e"
   },
   {
    "path": "server/src/roleplay/core/catalog.ts",
@@ -6339,8 +6346,8 @@
   },
   {
    "path": "server/src/roleplay/core/engine.ts",
-   "size": 8814,
-   "sha256": "c021191bec9ad852140b9cde28ce214914f1c992a6667103044e03743f3eae8f"
+   "size": 8942,
+   "sha256": "6353a5459aa8ae15714e248edb07c9b9035ec2b431d48e3f69e66ea60398ae80"
   },
   {
    "path": "server/src/roleplay/core/fingerprint.ts",
@@ -6399,13 +6406,13 @@
   },
   {
    "path": "server/src/roleplay/core/prompt-guide.ts",
-   "size": 9844,
-   "sha256": "9e502530f86adc03052506773e318eb4df7663952acb49fb38d674864a2c5e70"
+   "size": 9902,
+   "sha256": "a117f88096c304facb8285831f31fd3d830fe7a240c374a9288b475e546d9fa2"
   },
   {
    "path": "server/src/roleplay/core/prompt.ts",
-   "size": 20942,
-   "sha256": "d48e31f5db771f7d81949778d9ffb0db6a23968cceb7ca4630ad42573d65b47a"
+   "size": 21045,
+   "sha256": "5e6376febc1480bc983ebd2a1d0a4fe06263f0c2ed098a6222169eaf45763a68"
   },
   {
    "path": "server/src/roleplay/core/raw-values.ts",
@@ -6451,6 +6458,11 @@
    "path": "server/src/roleplay/core/survival.ts",
    "size": 17271,
    "sha256": "44eff7fbecdd611d774ddeb42bf27e05622b633ef0a312891878313cd869935c"
+  },
+  {
+   "path": "server/src/roleplay/core/tally-rules.ts",
+   "size": 4668,
+   "sha256": "217854dedd18f675a12df2cb59633d845ff4ed61eca125ae6a7f6a680ab00e3c"
   },
   {
    "path": "server/src/roleplay/core/time-question.ts",
@@ -6499,8 +6511,8 @@
   },
   {
    "path": "server/src/roleplay/worlds/card-history.ts",
-   "size": 2555,
-   "sha256": "0849f0715ee2b971527aa0a88cd57c827e883cc06d024520611fe7489a7d21d6"
+   "size": 2633,
+   "sha256": "5a72494187f9c1c323801f6c8d1f82e7b3f070a92fbc82ed7b3bb36ac588037b"
   },
   {
    "path": "server/src/roleplay/worlds/fog-harbor.ts",
@@ -6519,8 +6531,8 @@
   },
   {
    "path": "server/src/roleplay-actions.ts",
-   "size": 32666,
-   "sha256": "b87611ca291a8f9cc85ccad8381072eac220c8473e50dabcf55c0a2c1ad6a605"
+   "size": 32680,
+   "sha256": "e5358e805a2582e08ae71ce3166ab7810b4b8f822a8e49e154193525680595ba"
   },
   {
    "path": "server/src/roleplay-added-cards.ts",
@@ -6529,8 +6541,8 @@
   },
   {
    "path": "server/src/roleplay-card-pack.ts",
-   "size": 1078338,
-   "sha256": "b6ef8a2b27b4b760544ab13574a3ce54fc2aa20dff9d58d6e4a5aa460ce5db16"
+   "size": 1078330,
+   "sha256": "b0004006efc4af1d8ee9fd7f18b2132f2c9769d95245378c6109a6f12891d0a7"
   },
   {
    "path": "server/src/roleplay-core.ts",

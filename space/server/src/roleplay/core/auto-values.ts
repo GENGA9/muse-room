@@ -1,5 +1,6 @@
 import type { EngineValue, GameState, Reaction, Rule, Variable, WorldDefinition } from '../vendor/yumina-engine/engine.js';
 import { isAiReadable, isAiWritable } from '../vendor/yumina-engine/engine.js';
+import { allRules, changeRules, isCertain, variableEffects, watchedVariable, type CardRule } from './card-rules';
 import { runEngine, valuesAfterEachDirective, type EngineInput, type EngineTurn } from './engine';
 import type { WorldPresentation } from './presentation';
 import { rawValue } from './raw-values';
@@ -7,7 +8,6 @@ import type { Checkpoint } from './session';
 import { shownPeriod, type StoryClock } from './story-time';
 
 type Variables = Record<string, EngineValue>;
-type CardRule = Reaction | Rule;
 
 const CONFIRM = '고쳤든 그대로 두었든 다시 제출할 때는 directivesChecked: true를 반드시 함께 넣으세요. 넣으면 다시 묻지 않고 저장합니다.';
 
@@ -41,29 +41,14 @@ interface Sum {
   isRising: boolean;
 }
 
-function isCertain(rule: CardRule): boolean {
-  const { enabled = true, chance = 100 } = rule as Partial<Reaction>;
-  return enabled && chance >= 100;
-}
-
 function sumsOf(rule: CardRule): Sum[] {
-  const effects = 'then' in rule
-    ? rule.then.flatMap(effect => (effect.type === 'set' ? [{ ...effect, variableId: effect.path }] : []))
-    : rule.actions.flatMap(action => (action.type === 'modify-variable' ? [action] : []));
-  return effects.flatMap(({ variableId, operation, value }) =>
+  return variableEffects(rule).flatMap(({ variableId, operation, value }) =>
     (operation === 'add' || operation === 'subtract') && typeof value === 'number' && value !== 0
       ? [{ variableId, isRising: (operation === 'add') === (value > 0) }] : []);
 }
 
-function watchedVariable(rule: CardRule): EngineValue | undefined {
-  if (!('then' in rule)) return rule.trigger.type === 'state-change' ? rule.trigger.variableId : undefined;
-  const { eventType, match } = rule.when;
-  const watched = match?.['variableId'];
-  return eventType === 'state:changed' && watched?.operator === 'eq' ? watched.value : undefined;
-}
-
-function rulesOf({ reactions = [], rules }: WorldDefinition): CardRule[] {
-  return [...reactions, ...rules].filter(isCertain);
+function rulesOf(definition: WorldDefinition): CardRule[] {
+  return allRules(definition).filter(isCertain);
 }
 
 export function cycleCounts(definition: WorldDefinition, labels: WorldPresentation | undefined): CycleCount[] {
@@ -104,12 +89,7 @@ function sumAtTurnEnd(rule: CardRule, { clock, count }: CycleCount): Reaction {
 }
 
 function withRule(definition: WorldDefinition, id: string, change: (rule: CardRule) => CardRule): WorldDefinition {
-  const changed = [...definition.reactions ?? [], ...definition.rules].map(rule => (rule.id === id ? change(rule) : rule));
-  return {
-    ...definition,
-    reactions: changed.filter((rule): rule is Reaction => 'then' in rule),
-    rules: changed.filter((rule): rule is Rule => !('then' in rule)),
-  };
+  return changeRules(definition, rule => (rule.id === id ? change(rule) : rule));
 }
 
 function numberIn(variables: Variables | undefined, id: string): number {
