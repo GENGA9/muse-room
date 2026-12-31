@@ -18,4 +18,13 @@ The Space architecture and installation conventions were informed by publicly do
 - `nyosegawa/muse-talk` (Apache License 2.0): referenced for Meta Muse Space `defineAction` / `definePrivilegedContracts` / `spawnTask` patterns and read-only `shared/voice` handoff architecture.
 - `Naruto-Takahashi/muse-timeline-todo` (MIT License): referenced for Meta Muse Space overlay conventions, scaffold preservation rules, and installation prompt structure.
 
+## Title Lettering Fonts
+The title lettering of the sketch quiz (`client/src/viewer/home/drawing/title-lettering-paths.ts`) is SVG artwork made from the glyph outlines of the fonts below, with adjusted size, spacing, angle and height, and an added crayon texture. The font files themselves are not included. All three fonts are published under the [SIL Open Font License 1.1](https://openfontlicense.org).
+
+| Title language | Font | Copyright | License text |
+| --- | --- | --- | --- |
+| Korean | Gaegu Bold | Copyright 2018 The Gaegu Project Authors | [OFL 1.1](https://github.com/google/fonts/blob/main/ofl/gaegu/OFL.txt) |
+| English | Shantell Sans | Copyright 2022 The Shantell Sans Project Authors (https://github.com/arrowtype/shantell-sans) | [OFL 1.1](https://github.com/google/fonts/blob/main/ofl/shantellsans/OFL.txt) |
+| Japanese | Yomogi Regular | Copyright 2020 The Yomogi Project Authors (https://github.com/satsuyako/YomogiFont), all rights reserved. | [OFL 1.1](https://github.com/google/fonts/blob/main/ofl/yomogi/OFL.txt) |
+
 All source files in `space/muse-room/` were authored specifically for Muse Room.

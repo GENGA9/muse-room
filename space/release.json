@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "d9eb219",
- "builtAt": "2026-12-29T07:01:56.411Z",
+ "source": "432846f",
+ "builtAt": "2026-12-31T05:41:35.808Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -5231,8 +5231,8 @@
   },
   {
    "path": "client/src/viewer/home/home.css",
-   "size": 40121,
-   "sha256": "e9bd21179faf84cf541bfce3c6cafa4486635fc721cc82338fd05c0917f7490c"
+   "size": 39664,
+   "sha256": "6412f32b06c6bc0d4817baeae04bb17b0c5c2182f8d2206795158c99c4e4267a"
   },
   {
    "path": "client/src/viewer/home/icons.ts",
@@ -5341,8 +5341,8 @@
   },
   {
    "path": "client/src/viewer/home/phone-screen.ts",
-   "size": 1125,
-   "sha256": "4226bfa2502ff77349ce33f9d64927989df987293f331c8e577b2ca38b06f730"
+   "size": 5368,
+   "sha256": "0b239a765eaa5d554d7667eaeec641b111ad08c0a1c64345733b9f85758c209d"
   },
   {
    "path": "client/src/viewer/home/pose-bridge.ts",
@@ -5806,8 +5806,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/panel.ts",
-   "size": 47496,
-   "sha256": "5b900bd8d52ae4679a253e54bfa1943a4656e01ffcc5833585fe0acc915e5df4"
+   "size": 47519,
+   "sha256": "4548172e627ad1263a10cbf967ca63853db7b221f19b89bd3d4732b25ed9237c"
   },
   {
    "path": "client/src/viewer/roleplay/parts/bag.ts",
@@ -5861,13 +5861,13 @@
   },
   {
    "path": "client/src/viewer/roleplay/reading/reading-view.ts",
-   "size": 29137,
-   "sha256": "414df28b91f701296128db5e86226abcaa8bd3cf9dc1f311d962d88239cfdd51"
+   "size": 29197,
+   "sha256": "f6a8fd120e996bc997de9e59fba29882531cd060f67ed700695e87ef9674a262"
   },
   {
    "path": "client/src/viewer/roleplay/reading/reading.css",
-   "size": 21385,
-   "sha256": "866a8a9e3ccc96110a9a68b3f7793573ce28d5fae0209d65a563a14d3a8c3061"
+   "size": 21453,
+   "sha256": "f27a38d618fae34f3da702294b9eb19fa28c15dd01de83be97fdbf2d7c98b99c"
   },
   {
    "path": "client/src/viewer/roleplay/reading/turn-view.ts",
@@ -5891,8 +5891,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/roleplay.css",
-   "size": 43926,
-   "sha256": "8ea36885593c382ae05aa97b3a2420d566257e9f0ef1ed551b927ca5805a633b"
+   "size": 44227,
+   "sha256": "53fd87c85953a3f0d6b600c5f549710411d1e2b7c72e95a3b54f30209f526da2"
   },
   {
    "path": "client/src/viewer/roleplay/security.ts",
@@ -6587,7 +6587,7 @@
   {
    "path": "UPDATE-PROMPT.txt",
    "size": 4954,
-   "sha256": "c7eca9453999e9bf8d018b6dd5f6d786df3b2c799d9af9ea89cdb54c6ee73043"
+   "sha256": "d9afbd29402072b3a3f1a28741f1aaf69acf1d2c4fe60a1607be13283c04aebc"
   }
  ]
 }

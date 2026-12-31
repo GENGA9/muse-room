@@ -1510,11 +1510,17 @@ button {
   width: 100%;
   height: var(--view-height, 100dvh);
   padding: 0;
+  overflow: hidden;
+  overflow: clip;
   background: var(--muse-ui-backdrop);
   border: 0;
   border-radius: 0;
   box-shadow: none;
   backdrop-filter: none;
+}
+
+:root[data-keyboard-open] .window[data-fill]:not([hidden], [inert]) {
+  box-shadow: 0 100vmax 0 100vmax var(--window-keyboard-color, var(--muse-ui-backdrop));
 }
 
 .window[data-fill] .window-bar {
@@ -1525,7 +1531,7 @@ button {
   max-height: none;
 }
 
-.window[data-window="settings"][data-fill] .window-bar {
+.window:is([data-window="settings"], [data-window="todo"], [data-window="notice"])[data-fill] .window-bar {
   display: flex;
   height: auto;
   min-height: 3rem;
@@ -1571,7 +1577,7 @@ button {
 }
 
 .window[data-fill] .chat .entry-form {
-  padding-bottom: calc(0.6rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(0.6rem + var(--view-safe-bottom, env(safe-area-inset-bottom)));
   border-radius: 0;
 }
 
@@ -2003,35 +2009,9 @@ button {
 }
 
 @media (max-width: 640px) and (max-aspect-ratio: 1) {
-  .window:is([data-window="todo"], [data-window="notice"]) {
-    position: fixed;
-    top: var(--view-top, 0px) !important;
-    left: 0 !important;
-    width: 100% !important;
-    height: var(--view-height, 100dvh) !important;
-    max-height: none;
-    background: var(--muse-ui-backdrop);
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    backdrop-filter: none;
-  }
-
-  .window:is([data-window="todo"], [data-window="notice"]) .window-bar {
-    display: flex;
-    height: auto;
-    min-height: 3rem;
-    padding: env(safe-area-inset-top) max(0.6rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
-    cursor: default;
-  }
-
-  .window:is([data-window="todo"], [data-window="notice"]) .window-body {
-    border-radius: 0;
-  }
-
   .window:is([data-window="todo"], [data-window="notice"]) :is(ol, ul),
   .window[data-window="settings"][data-fill] .settings {
-    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(1rem + var(--view-safe-bottom, env(safe-area-inset-bottom)));
   }
 
   .window:is([data-window="todo"], [data-window="notice"]) .entry-form {

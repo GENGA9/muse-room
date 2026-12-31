@@ -421,7 +421,7 @@ export function createRoleplayPanel(options: RoleplayPanelOptions): RoleplayPane
   composeToggle.addEventListener("click", () => {
     composeOpen = true;
     render(controller.getSnapshot());
-    if (typeof actionInput.focus === "function") actionInput.focus();
+    if (typeof actionInput.focus === "function") actionInput.focus({ preventScroll: true });
   });
   composeClose.addEventListener("click", () => {
     composeOpen = false;

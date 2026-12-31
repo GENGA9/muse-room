@@ -751,9 +751,18 @@
 .rp-story {
   position: relative;
   overflow: hidden;
+  overflow: clip;
   container-name: rp-story;
   container-type: size;
   --rp-talk-inset: 0.75rem;
+}
+
+.window[data-fill]:has(.rp-story:not([hidden])) {
+  --window-keyboard-color: #171b27;
+}
+
+.window[data-fill]:has(.rd-root:not([hidden])) {
+  --window-keyboard-color: var(--view-reader-background, #0c0d0f);
 }
 
 .rp-backdrop {
@@ -871,7 +880,7 @@
   gap: 0.45rem;
   width: min(100%, max(46rem, 74cqw));
   margin-inline: auto;
-  padding: 0 var(--rp-talk-inset) calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  padding: 0 var(--rp-talk-inset) calc(0.65rem + var(--view-safe-bottom, env(safe-area-inset-bottom, 0px)));
 }
 
 .rp-talk[data-text-size="150"] {
@@ -2011,7 +2020,7 @@
   .rp-talk {
     --rp-dialogue-min: calc(46px + 6.85rem);
     gap: 0.35rem;
-    padding: 0 var(--rp-talk-inset) calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    padding: 0 var(--rp-talk-inset) calc(0.5rem + var(--view-safe-bottom, env(safe-area-inset-bottom, 0px)));
   }
 
   .rp-talk[data-compose="collapsed"] .rp-input-form {
@@ -2155,7 +2164,7 @@
     --rp-dialogue-target: min(7.73rem, 32cqh);
     --rp-dialogue-min: calc(46px + 6.55rem);
     gap: 0.25rem;
-    padding-bottom: calc(0.35rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(0.35rem + var(--view-safe-bottom, env(safe-area-inset-bottom, 0px)));
   }
 
   .rp-dialogue {

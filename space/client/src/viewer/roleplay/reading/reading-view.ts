@@ -553,7 +553,10 @@ export function createReadingView(options: ReadingViewOptions): ReadingView {
       choices.scrollLeft = 0;
     }
     if (input.value !== current.draft) input.value = current.draft;
-    if (busy && document.activeElement === input) restoreFocus = true;
+    if (busy && document.activeElement === input) {
+      restoreFocus = true;
+      element.focus({ preventScroll: true });
+    }
     input.disabled = busy;
     sendButton.disabled = busy;
     sendButton.textContent = busy && !session.overdue ? "전송 중…" : "전송";

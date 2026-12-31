@@ -43,6 +43,7 @@
 
   position: relative;
   overflow: hidden;
+  overflow: clip;
   color: var(--rd-ink);
   background: var(--rd-bg);
   font-family: var(--rd-font);
@@ -1023,7 +1024,7 @@
   }
 
   .rd-dock {
-    padding: 0.55rem 0.7rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.55rem 0.7rem calc(0.7rem + var(--view-safe-bottom, env(safe-area-inset-bottom, 0px)));
   }
 
   .rd-choices {
@@ -1099,7 +1100,7 @@
   }
 
   .rd-tab-bodies {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-bottom: var(--view-safe-bottom, env(safe-area-inset-bottom, 0px));
   }
 
   .rd-sheet {
