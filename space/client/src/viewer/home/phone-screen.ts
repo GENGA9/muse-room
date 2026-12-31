@@ -3,6 +3,7 @@ export const PHONE_QUERY = "(max-width: 640px) and (max-aspect-ratio: 1)";
 
 const SHELLS = "#muse-room, #desk, .window[data-fill], .window[data-fill] :is(.window-body, .rp-story, .rd-root)";
 const SCROLLING_FORMS = ".window[data-fill] :is(.rp-start-body, .settings, .routine-window, .rd-sheet-body, .photo-album)";
+const IOS_KEYBOARD_ACCESSORY_HEIGHT = 64;
 let viewportDocument: Document | undefined;
 
 export function isPhoneViewport(): boolean {
@@ -15,13 +16,18 @@ function isTextEditor(target: EventTarget | null): target is HTMLElement {
   ));
 }
 
-function revealTextEditor(editor: HTMLElement): void {
+function revealTextEditor(editor: HTMLElement, includeSubmit: boolean): void {
   const scroller = editor.closest(SCROLLING_FORMS);
   if (!scroller) return;
   const field = editor.getBoundingClientRect();
   const area = scroller.getBoundingClientRect();
-  const above = field.top - area.top - 4;
-  const below = field.bottom - area.bottom + 4;
+  const submit = includeSubmit ? editor.closest("form")?.querySelector('button[type="submit"]:not([hidden])') : null;
+  const button = submit && scroller.contains(submit) ? submit.getBoundingClientRect() : null;
+  const top = button ? Math.min(field.top, button.top) : field.top;
+  const bottom = button ? Math.max(field.bottom, button.bottom) : field.bottom;
+  const fits = bottom - top + 8 <= area.height;
+  const above = (fits ? top : field.top) - area.top - 4;
+  const below = (fits ? bottom : field.bottom) - area.bottom + 4;
   if (above < 0) scroller.scrollTop += above;
   else if (below > 0) scroller.scrollTop += below;
 }
@@ -30,6 +36,8 @@ function followVisualViewport(isPhone: () => boolean): void {
   const viewport = window.visualViewport;
   const root = document.documentElement;
   const style = root.style;
+  const { userAgent } = window.navigator;
+  const iosWebKit = /\b(?:iPhone|iPad|iPod)\b/.test(userAgent) && /\bAppleWebKit\//.test(userAgent);
   let width = window.innerWidth;
   let restingHeight = window.innerHeight;
   let keyboard = false;
@@ -49,16 +57,19 @@ function followVisualViewport(isPhone: () => boolean): void {
     const top = !useLayout && viewport ? Math.max(0, Math.min(viewport.offsetTop, layoutHeight - height)) : 0;
     keyboard = isPhone() && (viewport?.scale ?? 1) === 1 && (editing || keyboard) &&
       Math.max(layoutHeight, restingHeight) - height > 80;
+    const keyboardAccessory = iosWebKit && keyboard && editing;
+    const usableHeight = keyboardAccessory ? Math.max(0, height - IOS_KEYBOARD_ACCESSORY_HEIGHT) : height;
     style.setProperty("--view-top", `${top}px`);
-    style.setProperty("--view-height", `${height}px`);
+    style.setProperty("--view-height", `${usableHeight}px`);
     root.toggleAttribute("data-keyboard-open", keyboard);
+    if (iosWebKit) root.toggleAttribute("data-keyboard-accessory", keyboardAccessory);
     if (keyboard) {
       style.setProperty("--view-safe-bottom", "0px");
       if (editing) {
         const reader = focused.closest(".rd-root");
         if (reader) style.setProperty("--view-reader-background", window.getComputedStyle(reader).backgroundColor);
         else style.removeProperty("--view-reader-background");
-        revealTextEditor(focused);
+        revealTextEditor(focused, keyboardAccessory);
       }
     } else {
       style.removeProperty("--view-safe-bottom");

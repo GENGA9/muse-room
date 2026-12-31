@@ -863,6 +863,57 @@
   }
 }
 
+@container (max-width: 46rem) {
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) {
+    --pm-cast: clamp(3rem, calc(var(--view-height) - 19rem), 8.7rem);
+  }
+
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) .rd-flow {
+    padding-block: 0;
+  }
+
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) .rd-footer-slot {
+    max-height: 20%;
+    overflow-y: auto;
+  }
+
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) .pm-core {
+    gap: 0.5rem;
+  }
+
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) .pm-dial {
+    width: 2.5rem;
+  }
+
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) .pm-core-words {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 0.5rem;
+    line-height: 1.2;
+  }
+
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) .pm-core-numbers {
+    grid-column: 1 / -1;
+  }
+
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) .pm-ledger-toggle {
+    min-height: 32px;
+  }
+
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) .rd-dock {
+    padding-block: 0.25rem;
+  }
+
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) .rd-choices {
+    margin-bottom: 0.25rem;
+  }
+
+  .rd-root[data-shell="party-masthead"]:is([data-keyboard-accessory] *) .rd-choice {
+    min-height: 2.1rem;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .rd-root[data-shell="party-masthead"] .pm-ring {
     transition: stroke-dasharray 0.6s ease, stroke-dashoffset 0.6s ease;

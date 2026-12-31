@@ -1,7 +1,7 @@
 {
  "name": "muse-room-space-repo",
- "source": "432846f",
- "builtAt": "2026-12-31T05:41:35.808Z",
+ "source": "f8df2eb",
+ "builtAt": "2026-12-31T06:48:17.572Z",
  "generated": [
   ".gitattributes",
   "CARDS.md",
@@ -5341,8 +5341,8 @@
   },
   {
    "path": "client/src/viewer/home/phone-screen.ts",
-   "size": 5368,
-   "sha256": "0b239a765eaa5d554d7667eaeec641b111ad08c0a1c64345733b9f85758c209d"
+   "size": 6301,
+   "sha256": "7ab974da424afe9f407b4da3281cf2c0ea5f9fee719f043e406f0a97b9b58b82"
   },
   {
    "path": "client/src/viewer/home/pose-bridge.ts",
@@ -5926,8 +5926,8 @@
   },
   {
    "path": "client/src/viewer/roleplay/shells/party-masthead.css",
-   "size": 20441,
-   "sha256": "dfdd2c8d1be6d047b56284765d93ee0f4ebb94d113244a78462a07b0c49ef45e"
+   "size": 21896,
+   "sha256": "1f2c91e4cd0f7cd30cab4996acd763ee91e5a6265a35f545e190614b785a93c3"
   },
   {
    "path": "client/src/viewer/roleplay/shells/party-masthead.ts",
